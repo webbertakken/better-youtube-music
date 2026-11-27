@@ -1,0 +1,11 @@
+{
+  "name": "@music-wall/pear",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@music-wall/contracts": "workspace:*"
+  }
+}

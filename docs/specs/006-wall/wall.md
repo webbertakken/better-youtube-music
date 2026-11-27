@@ -1,0 +1,34 @@
+# Wall
+
+The wall is the left screen (`DP-2`, 2560×1440) split into four 1280×720 quarters; each is exactly 16:9.
+
+| Quarter      | Window                           | Found by                                  |
+| ------------ | -------------------------------- | ----------------------------------------- |
+| Top left     | Pear, in cinema                  | WM class `com.github.th-ch.youtube-music` |
+| Top right    | Camera (mpv, RTSPS, low latency) | title `Music wall · Camera`               |
+| Bottom left  | Queue panel                      | title `Music wall · Queue`                |
+| Bottom right | Controls panel                   | title `Music wall · Controls`             |
+
+## Restore
+
+`music-wall restore` brings the wall to that state, whatever state it is in, and is safe to run again.
+
+1. Configure Pear when it is stopped (see [architecture.md](../003-system-architecture/architecture.md#pear)).
+   When it runs with a stale config, log that a Pear restart applies it, and carry on.
+2. Start Pear when it is not running, and wait (up to 30 s) for its API.
+3. Start `music-wall-bridge` in PM2 when it is not online.
+4. Open each missing panel window and the camera window; wait up to 15 s for each, Pear's included.
+   The camera opens only after one frame decodes (8 s at most): mpv would otherwise show a window and quit.
+5. Place every window in its quarter: unmaximised, undecorated, exact geometry.
+
+Each step logs `[wall] <step> <outcome>`; a failed step is logged and the others still run.
+The command exits non-zero when any step failed.
+
+The camera URL is a secret in `~/.secrets/unifi-protect-g4-pro-rtsps-url`.
+Without it the camera step fails with a message naming that file; the rest of the wall still restores.
+When Protect refuses the stream, the step says to enable RTSP (High) for the camera in Protect and save.
+
+## Stream Deck
+
+Key 10 (page 0) runs `music-wall restore`: icon `layout-grid`, label `Wall`, palette `apps`.
+Its output goes to `~/.local/state/music-wall/restore.log`.

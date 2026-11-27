@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { changesLikeState, changesQueue, parseCommand, toPearCall } from './commands.ts'
+
+const ok = (body: unknown) => {
+  const parsed = parseCommand(body)
+  if (!parsed.ok) throw new Error(parsed.error)
+  return parsed.command
+}
+
+describe('parseCommand', () => {
+  it('accepts every command without arguments', () => {
+    for (const type of [
+      'toggle-play',
+      'next',
+      'previous',
+      'toggle-mute',
+      'shuffle',
+      'cycle-repeat',
+      'like',
+      'dislike',
+    ]) {
+      expect(ok({ type })).toEqual({ type })
+    }
+  })
+
+  it('accepts commands with valid arguments, and drops extra fields', () => {
+    expect(ok({ type: 'seek', seconds: 12.5, extra: 1 })).toEqual({ type: 'seek', seconds: 12.5 })
+    expect(ok({ type: 'volume', volume: 0 })).toEqual({ type: 'volume', volume: 0 })
+    expect(ok({ type: 'volume', volume: 100 })).toEqual({ type: 'volume', volume: 100 })
+    expect(ok({ type: 'play-queue-item', index: 0 })).toEqual({ type: 'play-queue-item', index: 0 })
+    expect(ok({ type: 'remove-queue-item', index: 3 })).toEqual({
+      type: 'remove-queue-item',
+      index: 3,
+    })
+    expect(ok({ type: 'enqueue', videoId: 'h5nDeMvPJZE', position: 'next' })).toEqual({
+      type: 'enqueue',
+      videoId: 'h5nDeMvPJZE',
+      position: 'next',
+    })
+  })
+
+  it.each([
+    [null, 'command.type missing'],
+    [[], 'command.type missing'],
+    [{ type: 3 }, 'command.type missing'],
+    [{ type: 'explode' }, 'unknown command explode'],
+    [{ type: 'seek', seconds: -1 }, 'seek.seconds must be a number ≥ 0'],
+    [{ type: 'seek', seconds: Number.POSITIVE_INFINITY }, 'seek.seconds must be a number ≥ 0'],
+    [{ type: 'seek' }, 'seek.seconds must be a number ≥ 0'],
+    [{ type: 'volume', volume: 101 }, 'volume.volume must be a number from 0 to 100'],
+    [{ type: 'volume', volume: -1 }, 'volume.volume must be a number from 0 to 100'],
+    [{ type: 'volume', volume: Number.NaN }, 'volume.volume must be a number from 0 to 100'],
+    [{ type: 'volume', volume: '5' }, 'volume.volume must be a number from 0 to 100'],
+    [{ type: 'play-queue-item', index: 1.5 }, 'play-queue-item.index must be an index'],
+    [{ type: 'remove-queue-item', index: -1 }, 'remove-queue-item.index must be an index'],
+    [{ type: 'enqueue', videoId: '../x', position: 'next' }, 'enqueue.videoId is not a video id'],
+    [{ type: 'enqueue', videoId: 5, position: 'next' }, 'enqueue.videoId is not a video id'],
+    [
+      { type: 'enqueue', videoId: 'abc', position: 'first' },
+      'enqueue.position must be next or end',
+    ],
+  ])('rejects %j with its reason', (body, error) => {
+    expect(parseCommand(body)).toEqual({ ok: false, error })
+  })
+})
+
+describe('toPearCall', () => {
+  it.each([
+    [{ type: 'toggle-play' }, { method: 'POST', path: '/toggle-play' }],
+    [{ type: 'next' }, { method: 'POST', path: '/next' }],
+    [{ type: 'previous' }, { method: 'POST', path: '/previous' }],
+    [{ type: 'toggle-mute' }, { method: 'POST', path: '/toggle-mute' }],
+    [{ type: 'shuffle' }, { method: 'POST', path: '/shuffle' }],
+    [{ type: 'cycle-repeat' }, { method: 'POST', path: '/switch-repeat', body: { iteration: 1 } }],
+    [{ type: 'like' }, { method: 'POST', path: '/like' }],
+    [{ type: 'dislike' }, { method: 'POST', path: '/dislike' }],
+    [
+      { type: 'seek', seconds: 4 },
+      { method: 'POST', path: '/seek-to', body: { seconds: 4 } },
+    ],
+    [
+      { type: 'volume', volume: 30 },
+      { method: 'POST', path: '/volume', body: { volume: 30 } },
+    ],
+    [
+      { type: 'play-queue-item', index: 2 },
+      { method: 'PATCH', path: '/queue', body: { index: 2 } },
+    ],
+    [
+      { type: 'remove-queue-item', index: 2 },
+      { method: 'DELETE', path: '/queue/2' },
+    ],
+    [
+      { type: 'enqueue', videoId: 'v', position: 'next' },
+      {
+        method: 'POST',
+        path: '/queue',
+        body: { videoId: 'v', insertPosition: 'INSERT_AFTER_CURRENT_VIDEO' },
+      },
+    ],
+    [
+      { type: 'enqueue', videoId: 'v', position: 'end' },
+      { method: 'POST', path: '/queue', body: { videoId: 'v', insertPosition: 'INSERT_AT_END' } },
+    ],
+  ] as const)('maps %j to its Pear call', (command, call) => {
+    expect(toPearCall(command)).toEqual(call)
+  })
+})
+
+describe('what a command changes', () => {
+  it('names the commands that change the queue', () => {
+    expect(changesQueue({ type: 'enqueue', videoId: 'v', position: 'end' })).toBe(true)
+    expect(changesQueue({ type: 'next' })).toBe(true)
+    expect(changesQueue({ type: 'toggle-play' })).toBe(false)
+  })
+
+  it('names the commands that change the like state', () => {
+    expect(changesLikeState({ type: 'like' })).toBe(true)
+    expect(changesLikeState({ type: 'dislike' })).toBe(true)
+    expect(changesLikeState({ type: 'next' })).toBe(false)
+  })
+})
