@@ -1,0 +1,17 @@
+{
+  "name": "@music-wall/bridge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@music-wall/contracts": "workspace:*",
+    "@music-wall/log": "workspace:*",
+    "@music-wall/pear": "workspace:*",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2"
+  }
+}

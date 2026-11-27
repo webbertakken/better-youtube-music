@@ -1,0 +1,111 @@
+import type { SearchResult, SearchResultKind } from '@music-wall/contracts'
+import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+
+const SEGMENT_SEPARATOR = ' • '
+/** The type word YouTube Music puts first in a result's subtitle. */
+const TYPE_WORDS = new Set(['Song', 'Video', 'Episode'])
+const DURATION = /^\d{1,2}:\d{2}(?::\d{2})?$/u
+/** Official audio tracks; every other music video type is a video. */
+const SONG_VIDEO_TYPE = 'MUSIC_VIDEO_TYPE_ATV'
+
+const segmentsOf = (subtitle: string): string[] =>
+  subtitle === '' ? [] : subtitle.split(SEGMENT_SEPARATOR)
+
+/** Counts YouTube Music shows beside a result: "22M plays", "164K views", "113K likes". */
+const STATISTIC = /\s(?:plays|views|likes)$/u
+/** An upload date YouTube Music shows for some videos: "Apr 17, 2021". */
+const DATE = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/u
+
+/** The first segment that is not the type word, a duration or a statistic; songs under an artist card have none. */
+const artistOf = (segments: readonly string[]): string =>
+  segments.find(
+    (segment) =>
+      !TYPE_WORDS.has(segment) &&
+      !DURATION.test(segment) &&
+      !STATISTIC.test(segment) &&
+      !DATE.test(segment),
+  ) ?? ''
+
+const durationOf = (segments: readonly string[]): string | null =>
+  segments.find((segment) => DURATION.test(segment)) ?? null
+
+const kindOf = (watchEndpoint: Json): SearchResultKind =>
+  at(
+    watchEndpoint,
+    'watchEndpointMusicSupportedConfigs',
+    'watchEndpointMusicConfig',
+    'musicVideoType',
+  ) === SONG_VIDEO_TYPE
+    ? 'song'
+    : 'video'
+
+/** The card at the top of a search: the best match. */
+const fromCard = (card: Json): SearchResult | null => {
+  const titleRun = at(card, 'title', 'runs', 0)
+  const watchEndpoint = at(titleRun, 'navigationEndpoint', 'watchEndpoint')
+  const videoId = asString(at(watchEndpoint, 'videoId'))
+  if (videoId === null) return null
+  const segments = segmentsOf(runsText(at(card, 'subtitle')))
+  return {
+    videoId,
+    kind: kindOf(watchEndpoint),
+    title: runsText(at(card, 'title')),
+    artist: artistOf(segments),
+    durationText: durationOf(segments),
+    thumbnailUrl: lastThumbnailUrl(at(card, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
+  }
+}
+
+const fromListItem = (item: Json): SearchResult | null => {
+  const columns = asArray(at(item, 'flexColumns')).map((column) =>
+    runsText(at(column, 'musicResponsiveListItemFlexColumnRenderer', 'text')),
+  )
+  const titleEndpoint = at(
+    item,
+    'flexColumns',
+    0,
+    'musicResponsiveListItemFlexColumnRenderer',
+    'text',
+    'runs',
+    0,
+    'navigationEndpoint',
+    'watchEndpoint',
+  )
+  const videoId =
+    asString(at(item, 'playlistItemData', 'videoId')) ??
+    asString(
+      at(
+        item,
+        'overlay',
+        'musicItemThumbnailOverlayRenderer',
+        'content',
+        'musicPlayButtonRenderer',
+        'playNavigationEndpoint',
+        'watchEndpoint',
+        'videoId',
+      ),
+    )
+  if (videoId === null) return null
+  const segments = columns.slice(1).flatMap(segmentsOf)
+  return {
+    videoId,
+    kind: kindOf(titleEndpoint),
+    title: columns[0] ?? '',
+    artist: artistOf(segmentsOf(columns[1] ?? '')),
+    durationText: durationOf(segments),
+    thumbnailUrl: lastThumbnailUrl(at(item, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
+  }
+}
+
+/**
+ * Pear's `POST /api/v1/search` (YouTube Music's raw search answer) as playable results:
+ * the top card first, then every song and video, each once. Artists, albums and playlists are left out.
+ */
+export const parseSearch = (raw: Json): SearchResult[] => {
+  const results = [
+    ...findAll(raw, 'musicCardShelfRenderer').map(fromCard),
+    ...findAll(raw, 'musicResponsiveListItemRenderer').map(fromListItem),
+  ].filter((result): result is SearchResult => result !== null)
+  const seen = new Set<string>()
+  return results.filter((result) => !seen.has(result.videoId) && seen.add(result.videoId))
+}

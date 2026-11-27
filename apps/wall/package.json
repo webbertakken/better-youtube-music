@@ -1,0 +1,12 @@
+{
+  "name": "@music-wall/wall",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "music-wall": "./src/main.ts"
+  },
+  "dependencies": {
+    "@music-wall/log": "workspace:*",
+    "@music-wall/pear": "workspace:*"
+  }
+}

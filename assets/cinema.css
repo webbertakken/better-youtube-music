@@ -1,0 +1,65 @@
+/*
+ * Cinema: while YouTube Music's player page is open, Pear's window is the video.
+ * Injected by Pear (options.themes); see docs/specs/003-system-architecture/architecture.md#cinema.
+ * The player bar stays one hover away, so Pear's own controls and the chevron back to browsing remain.
+ */
+
+/* The player page slides in with a transform, which would trap the fixed player inside it. */
+ytmusic-app-layout[player-page-open] ytmusic-player-page#player-page {
+  transform: none !important;
+  will-change: auto !important;
+  z-index: 1000 !important;
+}
+
+ytmusic-app-layout[player-page-open] ytmusic-player#player {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+  z-index: 1000 !important;
+}
+
+/* The player keeps its 16:9 box with a padding-top trick; the window is the box now. */
+ytmusic-app-layout[player-page-open] ytmusic-player#player #song-video,
+ytmusic-app-layout[player-page-open] ytmusic-player#player .player-wrapper,
+ytmusic-app-layout[player-page-open] ytmusic-player#player #movie_player,
+ytmusic-app-layout[player-page-open] ytmusic-player#player .html5-video-container,
+ytmusic-app-layout[player-page-open] ytmusic-player#player video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+}
+
+/* Everything but the video and the player bar steps aside. */
+ytmusic-app-layout[player-page-open] ytmusic-nav-bar,
+ytmusic-app-layout[player-page-open] tp-yt-app-drawer {
+  visibility: hidden !important;
+}
+
+/* The player bar rises above the video on hover or keyboard focus. */
+ytmusic-app-layout[player-page-open] ytmusic-player-bar {
+  z-index: 1001 !important;
+  opacity: 0 !important;
+  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+ytmusic-app-layout[player-page-open] ytmusic-player-bar:hover,
+ytmusic-app-layout[player-page-open] ytmusic-player-bar:focus-within {
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ytmusic-app-layout[player-page-open] ytmusic-player-bar {
+    transition: none;
+  }
+}

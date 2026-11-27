@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["apps/bridge/src", "apps/wall/src", "packages/*/src", "vitest.config.ts"]
+}

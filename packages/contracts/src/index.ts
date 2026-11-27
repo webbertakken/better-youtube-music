@@ -1,0 +1,91 @@
+/** What the bridge and the panels say to each other. Plain data and constants, no behaviour. */
+
+export type RepeatMode = 'NONE' | 'ALL' | 'ONE'
+
+export type LikeState = 'LIKE' | 'DISLIKE' | 'INDIFFERENT'
+
+export type PearStatus = 'online' | 'offline'
+
+export type Song = {
+  readonly videoId: string
+  readonly title: string
+  readonly artist: string
+  readonly album: string | null
+  readonly artworkUrl: string | null
+  readonly durationSeconds: number
+}
+
+export type Player = {
+  readonly song: Song | null
+  readonly isPlaying: boolean
+  readonly positionSeconds: number
+  readonly volume: number
+  readonly muted: boolean
+  readonly repeat: RepeatMode
+  readonly shuffle: boolean
+  readonly likeState: LikeState
+}
+
+/** Before Pear has said anything: nothing playing, full volume. */
+export const IDLE_PLAYER: Player = {
+  song: null,
+  isPlaying: false,
+  positionSeconds: 0,
+  volume: 100,
+  muted: false,
+  repeat: 'NONE',
+  shuffle: false,
+  likeState: 'INDIFFERENT',
+}
+
+export type QueueItem = {
+  /** Position in Pear's queue: the index its queue commands take. */
+  readonly index: number
+  readonly videoId: string
+  readonly title: string
+  readonly artist: string
+  readonly durationText: string
+  readonly thumbnailUrl: string | null
+  readonly isCurrent: boolean
+}
+
+export type Queue = {
+  readonly items: readonly QueueItem[]
+}
+
+export type SearchResultKind = 'song' | 'video'
+
+export type SearchResult = {
+  readonly videoId: string
+  readonly kind: SearchResultKind
+  readonly title: string
+  readonly artist: string
+  readonly durationText: string | null
+  readonly thumbnailUrl: string | null
+}
+
+/** Pushed by the bridge over `/ws`. A fresh socket first receives one of each. */
+export type BridgeMessage =
+  | { readonly type: 'pear'; readonly pear: PearStatus }
+  | { readonly type: 'player'; readonly player: Player }
+  | { readonly type: 'queue'; readonly queue: Queue }
+
+export type EnqueuePosition = 'next' | 'end'
+
+/** Sent by a panel as the body of `POST /api/commands`. */
+export type Command =
+  | { readonly type: 'toggle-play' }
+  | { readonly type: 'next' }
+  | { readonly type: 'previous' }
+  | { readonly type: 'seek'; readonly seconds: number }
+  | { readonly type: 'volume'; readonly volume: number }
+  | { readonly type: 'toggle-mute' }
+  | { readonly type: 'shuffle' }
+  | { readonly type: 'cycle-repeat' }
+  | { readonly type: 'like' }
+  | { readonly type: 'dislike' }
+  | { readonly type: 'play-queue-item'; readonly index: number }
+  | { readonly type: 'remove-queue-item'; readonly index: number }
+  | { readonly type: 'enqueue'; readonly videoId: string; readonly position: EnqueuePosition }
+
+export const BRIDGE_PORT = 26539

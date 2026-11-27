@@ -1,0 +1,103 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { IDLE_PLAYER } from '@music-wall/contracts'
+import {
+  type PanelSocket,
+  RECONNECT_MS,
+  WallConnection,
+  bridgeSocketUrl,
+} from './wall-connection.svelte.ts'
+
+const setup = () => {
+  const sockets: (PanelSocket & { closed: boolean })[] = []
+  const urls: string[] = []
+  const connection = new WallConnection('ws://wall/ws', (url) => {
+    urls.push(url)
+    const socket = {
+      onopen: null,
+      onmessage: null,
+      onclose: null,
+      closed: false,
+      close: () => {
+        socket.closed = true
+      },
+    }
+    sockets.push(socket)
+    return socket
+  })
+  return { connection, sockets, urls }
+}
+
+describe('WallConnection', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('connects, opens, and applies what the bridge says', () => {
+    const { connection, sockets, urls } = setup()
+    connection.start()
+    expect(urls).toEqual(['ws://wall/ws'])
+    expect(connection.link).toBe('connecting')
+    sockets[0]?.onopen?.()
+    expect(connection.link).toBe('open')
+    const send = (message: object) => sockets[0]?.onmessage?.({ data: JSON.stringify(message) })
+    send({ type: 'pear', pear: 'online' })
+    send({ type: 'player', player: { ...IDLE_PLAYER, isPlaying: true } })
+    send({ type: 'queue', queue: { items: [{ videoId: 'v' }] } })
+    expect(connection.pear).toBe('online')
+    expect(connection.player.isPlaying).toBe(true)
+    expect(connection.queue.items).toHaveLength(1)
+    connection.stop()
+  })
+
+  it('ignores binary, malformed and unknown messages', () => {
+    const { connection, sockets } = setup()
+    connection.start()
+    sockets[0]?.onmessage?.({ data: new ArrayBuffer(1) })
+    sockets[0]?.onmessage?.({ data: '{' })
+    sockets[0]?.onmessage?.({ data: '{"type":"other"}' })
+    expect(connection.pear).toBe('offline')
+    expect(connection.player).toEqual(IDLE_PLAYER)
+    connection.stop()
+  })
+
+  it('reconnects after the bridge goes away', async () => {
+    const { connection, sockets } = setup()
+    connection.start()
+    sockets[0]?.onclose?.()
+    expect(connection.link).toBe('closed')
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS)
+    expect(sockets).toHaveLength(2)
+    connection.stop()
+    expect(sockets[1]?.closed).toBe(true)
+  })
+
+  it('stops for good: no reconnect after stop, even when a retry was pending', async () => {
+    const { connection, sockets } = setup()
+    connection.start()
+    sockets[0]?.onclose?.()
+    connection.stop()
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS * 2)
+    expect(sockets).toHaveLength(1)
+
+    const other = setup()
+    other.connection.start()
+    other.connection.stop()
+    other.sockets[0]?.onclose?.()
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS * 2)
+    expect(other.sockets).toHaveLength(1)
+    other.connection.stop()
+  })
+})
+
+describe('bridgeSocketUrl', () => {
+  it('uses the page’s own host, secure when the page is', () => {
+    expect(bridgeSocketUrl({ protocol: 'http:', host: '127.0.0.1:26539' })).toBe(
+      'ws://127.0.0.1:26539/ws',
+    )
+    expect(bridgeSocketUrl({ protocol: 'https:', host: 'wall.local' })).toBe('wss://wall.local/ws')
+  })
+})

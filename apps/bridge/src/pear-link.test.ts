@@ -1,0 +1,218 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
+import { QUEUE_POLL_MS, RECONNECT_MS, type PearSocket, createPearLink } from './pear-link.ts'
+import { createWallState } from './wall-state.ts'
+
+const fakeSocket = (): PearSocket & { closed: boolean } => {
+  const socket = {
+    onopen: null,
+    onmessage: null,
+    onclose: null,
+    onerror: null,
+    closed: false,
+    close: () => {
+      socket.closed = true
+    },
+  }
+  return socket
+}
+
+const QUEUE = {
+  items: [
+    {
+      playlistPanelVideoRenderer: {
+        videoId: 'v',
+        selected: true,
+        title: { runs: [{ text: 'T' }] },
+      },
+    },
+  ],
+}
+
+const fakeClient = (tokens: PearResult<string>[] = [{ ok: true, value: 'tok' }]) => {
+  const calls: string[] = []
+  const answers: Record<string, PearResult<unknown>> = {
+    '/queue': { ok: true, value: QUEUE },
+    '/like-state': { ok: true, value: { state: 'LIKE' } },
+  }
+  let forgotten = 0
+  const client: PearClient = {
+    call: async (method: HttpMethod, path: string) => {
+      calls.push(`${method} ${path}`)
+      return answers[path] ?? { ok: false, reason: 'http', status: 404, detail: 'nope' }
+    },
+    token: async () => tokens.shift() ?? { ok: true, value: 'tok' },
+    forgetToken: () => {
+      forgotten += 1
+    },
+  }
+  return { client, calls, answers, forgotten: () => forgotten }
+}
+
+const setup = (tokens?: PearResult<string>[]) => {
+  const state = createWallState()
+  const sockets: (PearSocket & { closed: boolean })[] = []
+  const urls: string[] = []
+  const logs: string[] = []
+  const fake = fakeClient(tokens)
+  const link = createPearLink({
+    client: fake.client,
+    state,
+    openSocket: (url) => {
+      urls.push(url)
+      const socket = fakeSocket()
+      sockets.push(socket)
+      return socket
+    },
+    log: (event) => logs.push(event),
+  })
+  return { state, sockets, urls, logs, link, ...fake }
+}
+
+const flush = async () => {
+  await vi.advanceTimersByTimeAsync(0)
+}
+
+describe('createPearLink', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('opens Pear’s socket with the token, goes online and reads the queue and like state', async () => {
+    const { link, sockets, urls, state, logs } = setup([{ ok: true, value: 'a b' }])
+    link.start()
+    await flush()
+    expect(urls).toEqual(['ws://127.0.0.1:26538/api/v1/ws?token=a%20b'])
+    sockets[0]?.onopen?.()
+    await flush()
+    expect(state.snapshot()[0]).toEqual({ type: 'pear', pear: 'online' })
+    expect(state.player().likeState).toBe('LIKE')
+    expect(state.snapshot()[2]).toMatchObject({
+      queue: { items: [{ videoId: 'v', isCurrent: true }] },
+    })
+    expect(logs).toContain('pear.online')
+    link.stop()
+  })
+
+  it('applies player messages, and re-reads queue and like state when the song changes', async () => {
+    const { link, sockets, state, calls } = setup()
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    await flush()
+    calls.length = 0
+    sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'POSITION_CHANGED', position: 9 }) })
+    expect(state.player().positionSeconds).toBe(9)
+    expect(calls).toEqual([])
+    sockets[0]?.onmessage?.({
+      data: JSON.stringify({ type: 'VIDEO_CHANGED', song: { videoId: 'n' }, position: 0 }),
+    })
+    await flush()
+    expect(state.player().song?.videoId).toBe('n')
+    expect(calls).toEqual(['GET /queue', 'GET /like-state'])
+    link.stop()
+  })
+
+  it('ignores binary and unknown messages', async () => {
+    const { link, sockets, state } = setup()
+    link.start()
+    await flush()
+    const before = state.player()
+    sockets[0]?.onmessage?.({ data: new Uint8Array([1]) })
+    sockets[0]?.onmessage?.({ data: '{"type":"NEW"}' })
+    expect(state.player()).toBe(before)
+    link.stop()
+  })
+
+  it('polls the queue while online, and stops polling when Pear goes away', async () => {
+    const { link, sockets, calls } = setup()
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    await flush()
+    calls.length = 0
+    await vi.advanceTimersByTimeAsync(QUEUE_POLL_MS)
+    expect(calls).toEqual(['GET /queue'])
+    sockets[0]?.onclose?.({ code: 1006, reason: '' })
+    calls.length = 0
+    await vi.advanceTimersByTimeAsync(QUEUE_POLL_MS - RECONNECT_MS - 1)
+    expect(calls).toEqual([])
+    link.stop()
+  })
+
+  it('goes offline on close, forgets the token, logs the error and reconnects', async () => {
+    const { link, sockets, state, logs, forgotten } = setup()
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    sockets[0]?.onerror?.()
+    sockets[0]?.onclose?.({ code: 1008, reason: 'Unauthorized' })
+    expect(state.snapshot()[0]).toEqual({ type: 'pear', pear: 'offline' })
+    expect(forgotten()).toBe(1)
+    expect(logs).toEqual(expect.arrayContaining(['pear.socket.error', 'pear.offline']))
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS)
+    expect(sockets).toHaveLength(2)
+    link.stop()
+  })
+
+  it('stays offline and retries while there is no token', async () => {
+    const { link, sockets, logs } = setup([
+      { ok: false, reason: 'offline', detail: 'ECONNREFUSED' },
+      { ok: false, reason: 'offline', detail: 'ECONNREFUSED' },
+    ])
+    link.start()
+    await flush()
+    expect(sockets).toHaveLength(0)
+    expect(logs).toEqual(['pear.connect.failed'])
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS)
+    expect(logs).toEqual(['pear.connect.failed', 'pear.connect.failed'])
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS)
+    expect(sockets).toHaveLength(1)
+    link.stop()
+  })
+
+  it('logs failed reads and keeps what it had; reads an unknown like state as indifferent', async () => {
+    const { link, logs, answers, state } = setup()
+    answers['/queue'] = { ok: false, reason: 'offline', detail: 'down' }
+    answers['/like-state'] = { ok: false, reason: 'http', status: 500, detail: 'boom' }
+    await link.refreshQueue()
+    await link.refreshLikeState()
+    expect(logs).toEqual(['queue.read.failed', 'like.read.failed'])
+    state.setPlayer({ ...state.player(), likeState: 'LIKE' })
+    answers['/like-state'] = { ok: true, value: null }
+    await link.refreshLikeState()
+    expect(state.player().likeState).toBe('INDIFFERENT')
+  })
+
+  it('stops for good: closes the socket, cancels timers and ignores a late token', async () => {
+    const { link, sockets } = setup()
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    link.stop()
+    expect(sockets[0]?.closed).toBe(true)
+    sockets[0]?.onclose?.({ code: 1000, reason: '' })
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS * 3)
+    expect(sockets).toHaveLength(1)
+
+    const late = setup()
+    late.link.start()
+    late.link.stop()
+    await flush()
+    expect(late.sockets).toHaveLength(0)
+  })
+
+  it('stops cleanly before anything was opened, and while a reconnect is pending', async () => {
+    const { link, sockets } = setup([{ ok: false, reason: 'offline', detail: 'x' }])
+    link.stop()
+    link.start()
+    await flush()
+    link.stop()
+    await vi.advanceTimersByTimeAsync(RECONNECT_MS * 2)
+    expect(sockets).toHaveLength(0)
+  })
+})

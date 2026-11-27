@@ -1,0 +1,11 @@
+node_modules/
+.yarn/*
+!.yarn/releases
+dist/
+coverage/
+test-results/
+playwright-report/
+plans/
+AMBIGUITIES.md
+DECISIONS.md
+*.log
