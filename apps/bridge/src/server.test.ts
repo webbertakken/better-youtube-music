@@ -36,7 +36,7 @@ const start = async (options: { panels?: boolean } = {}) => {
   const logs: string[] = []
   const state = createWallState()
   const allowedHosts = new Set<string>()
-  const server = createBridgeServer({
+  const { server, close } = createBridgeServer({
     state,
     client,
     link: {
@@ -52,7 +52,7 @@ const start = async (options: { panels?: boolean } = {}) => {
   const host = `127.0.0.1:${port}`
   allowedHosts.add(host)
   const base = `http://${host}`
-  return { server, base, host, calls, answers, refreshed, logs, state, panelsDir }
+  return { server, close, base, host, calls, answers, refreshed, logs, state, panelsDir }
 }
 
 const post = (base: string, body: string, headers: Record<string, string> = {}) =>
@@ -69,8 +69,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  harness.server.closeAllConnections()
-  await new Promise((resolve) => harness.server.close(resolve))
+  await harness.close()
   await rm(harness.panelsDir, { recursive: true, force: true })
 })
 
@@ -221,7 +220,7 @@ describe('bridge without built panels', () => {
     const response = await fetch(`${bare.base}/queue`)
     expect(response.status).toBe(500)
     expect(bare.logs).toContain('panels.missing')
-    await new Promise((resolve) => bare.server.close(resolve))
+    await bare.close()
   })
 })
 
@@ -241,6 +240,15 @@ describe('bridge socket', () => {
     await new Promise((resolve) => panel.once('close', resolve))
     await new Promise((resolve) => setTimeout(resolve, 20))
     harness.state.setPear('offline')
+  })
+
+  it('closes promptly even while a panel is connected', async () => {
+    const panel = open(`ws://${harness.host}/ws`)
+    await new Promise((resolve) => panel.once('open', resolve))
+    const closed = new Promise<number>((resolve) => panel.once('close', resolve))
+    await harness.close()
+    expect(await closed).toBe(1006)
+    harness = await start()
   })
 
   it('refuses another path or another origin', async () => {

@@ -82,6 +82,12 @@ const hostOf = (request: IncomingMessage): string => request.headers.host ?? ''
 /** Always set on a request a server received; only client-side messages lack it. */
 const targetOf = (request: IncomingMessage): string => request.url as string
 
+export type BridgeServer = {
+  readonly server: Server
+  /** Ends every panel socket and connection, then stops listening: an open socket would hold the close forever. */
+  readonly close: () => Promise<void>
+}
+
 export const createBridgeServer = ({
   state,
   client,
@@ -89,7 +95,7 @@ export const createBridgeServer = ({
   panelsDir,
   allowedHosts,
   log,
-}: BridgeServerOptions): Server => {
+}: BridgeServerOptions): BridgeServer => {
   const handleCommand = async (
     request: IncomingMessage,
     response: ServerResponse,
@@ -188,6 +194,12 @@ export const createBridgeServer = ({
       panel.on('close', unsubscribe)
     })
   })
-  server.on('close', () => sockets.close())
-  return server
+  const close = (): Promise<void> =>
+    new Promise((resolve) => {
+      sockets.clients.forEach((panel) => panel.terminate())
+      sockets.close()
+      server.close(() => resolve())
+      server.closeAllConnections()
+    })
+  return { server, close }
 }

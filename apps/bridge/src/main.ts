@@ -29,7 +29,7 @@ const link = createPearLink({
   openSocket: (url) => new WebSocket(url) as unknown as PearSocket,
   log,
 })
-const server = createBridgeServer({
+const { server, close } = createBridgeServer({
   state,
   client,
   link,
@@ -54,8 +54,7 @@ server.listen(BRIDGE_PORT, HOST, () => {
 const shutdown = (signal: string): void => {
   log('stopping', { signal })
   link.stop()
-  server.close(() => process.exit(0))
-  server.closeAllConnections()
+  void close().then(() => process.exit(0))
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'))
 process.on('SIGINT', () => shutdown('SIGINT'))
