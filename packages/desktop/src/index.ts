@@ -60,3 +60,35 @@ export const placeWindow = async (run: Run, id: string, rect: Rect): Promise<voi
 export const raiseWindow = async (run: Run, id: string): Promise<void> => {
   await run('wmctrl', ['-i', '-a', id])
 }
+
+/** Where a window stands among others: `above` every normal window, `below` them, or `normal`. */
+export type Stacking = 'above' | 'below' | 'normal'
+
+const OTHER_STACKING: Readonly<Record<Stacking, string>> = {
+  above: 'remove,below',
+  below: 'remove,above',
+  normal: 'remove,above,below',
+}
+
+/** Restacks a window without giving it focus. */
+export const stackWindow = async (run: Run, id: string, stacking: Stacking): Promise<void> => {
+  await run('wmctrl', ['-i', '-r', id, '-b', OTHER_STACKING[stacking]])
+  if (stacking !== 'normal') await run('wmctrl', ['-i', '-r', id, '-b', `add,${stacking}`])
+}
+
+/** `xprop -id <id> _NET_WM_STATE`: `_NET_WM_STATE(ATOM) = _NET_WM_STATE_ABOVE, _NET_WM_STATE_FOCUSED`. */
+export const readStacking = async (run: Run, id: string): Promise<Stacking> => {
+  const { stdout } = await run('xprop', ['-id', id, '_NET_WM_STATE'])
+  if (stdout.includes('_NET_WM_STATE_ABOVE')) return 'above'
+  return stdout.includes('_NET_WM_STATE_BELOW') ? 'below' : 'normal'
+}
+
+export type Point = { readonly x: number; readonly y: number }
+
+/** Where the pointer is (`xdotool getmouselocation --shell`); read only, never moved. Null when unknown. */
+export const readPointer = async (run: Run): Promise<Point | null> => {
+  const { stdout } = await run('xdotool', ['getmouselocation', '--shell'])
+  const x = /^X=(-?\d+)$/mu.exec(stdout)?.[1]
+  const y = /^Y=(-?\d+)$/mu.exec(stdout)?.[1]
+  return x === undefined || y === undefined ? null : { x: Number(x), y: Number(y) }
+}

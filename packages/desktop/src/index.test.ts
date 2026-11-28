@@ -5,6 +5,9 @@ import {
   parseWindows,
   placeWindow,
   raiseWindow,
+  readPointer,
+  readStacking,
+  stackWindow,
   type Run,
 } from './index.ts'
 
@@ -69,5 +72,40 @@ describe('desktop calls', () => {
       'wmctrl -i -r 0x01 -e 0,0,720,1668,720',
       'wmctrl -i -a 0x01',
     ])
+  })
+})
+
+const state = (atoms: string) => recorder(`_NET_WM_STATE(ATOM) = ${atoms}`).run
+
+describe('stacking', () => {
+  it('stacks a window above or below the others, or back among them, without focusing it', async () => {
+    const { run, runs } = recorder()
+    await stackWindow(run, '0x1', 'above')
+    await stackWindow(run, '0x1', 'below')
+    await stackWindow(run, '0x1', 'normal')
+    expect(runs).toEqual([
+      'wmctrl -i -r 0x1 -b remove,below',
+      'wmctrl -i -r 0x1 -b add,above',
+      'wmctrl -i -r 0x1 -b remove,above',
+      'wmctrl -i -r 0x1 -b add,below',
+      'wmctrl -i -r 0x1 -b remove,above,below',
+    ])
+  })
+
+  it('reads how a window is stacked', async () => {
+    expect(await readStacking(state('_NET_WM_STATE_ABOVE, _NET_WM_STATE_FOCUSED'), '0x1')).toBe(
+      'above',
+    )
+    expect(await readStacking(state('_NET_WM_STATE_BELOW'), '0x1')).toBe('below')
+    expect(await readStacking(state(''), '0x1')).toBe('normal')
+  })
+})
+
+describe('readPointer', () => {
+  it('reads where the pointer is, or null when xdotool says nothing', async () => {
+    const { run, runs } = recorder('X=120\nY=-4\nSCREEN=0\nWINDOW=1\n')
+    expect(await readPointer(run)).toEqual({ x: 120, y: -4 })
+    expect(runs).toEqual(['xdotool getmouselocation --shell'])
+    expect(await readPointer(recorder('X=1\n').run)).toBeNull()
   })
 })
