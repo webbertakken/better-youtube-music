@@ -3,6 +3,7 @@ node_modules/
 !.yarn/releases
 dist/
 coverage/
+.svelte-check/
 test-results/
 playwright-report/
 plans/
