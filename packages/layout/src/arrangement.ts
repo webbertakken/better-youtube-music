@@ -19,30 +19,30 @@ const WIDESCREEN = 9 / 16
 
 type Cell = { readonly column: 0 | 1; readonly row: 0 | 1 }
 
-/** Player, Panel and Stream quarters per side: the Stream takes the free half's quarter beside the Player. */
-const HALF_SCREEN_CELLS: Readonly<
-  Record<Settings['halfScreen']['side'], { player: Cell; panel: Cell; stream: Cell }>
-> = {
-  left: {
-    player: { column: 0, row: 0 },
-    panel: { column: 0, row: 1 },
-    stream: { column: 1, row: 0 },
-  },
-  right: {
-    player: { column: 1, row: 0 },
-    panel: { column: 1, row: 1 },
-    stream: { column: 0, row: 0 },
-  },
-  top: {
-    player: { column: 0, row: 0 },
-    panel: { column: 1, row: 0 },
-    stream: { column: 0, row: 1 },
-  },
-  bottom: {
-    player: { column: 0, row: 1 },
-    panel: { column: 1, row: 1 },
-    stream: { column: 0, row: 0 },
-  },
+type HalfScreen = Settings['halfScreen']
+
+/** The half's two quarters per side: the first above (Left, Right) or on the left (Top, Bottom). */
+const HALF_SCREEN_CELLS: Readonly<Record<HalfScreen['side'], { first: Cell; second: Cell }>> = {
+  left: { first: { column: 0, row: 0 }, second: { column: 0, row: 1 } },
+  right: { first: { column: 1, row: 0 }, second: { column: 1, row: 1 } },
+  top: { first: { column: 0, row: 0 }, second: { column: 1, row: 0 } },
+  bottom: { first: { column: 0, row: 1 }, second: { column: 1, row: 1 } },
+}
+
+const other = (index: 0 | 1): 0 | 1 => (index === 0 ? 1 : 0)
+
+/** Player, Panel and Stream quarters: the Stream takes the free half's quarter beside the Player. */
+const halfScreenCells = ({
+  side,
+  order,
+}: HalfScreen): { player: Cell; panel: Cell; stream: Cell } => {
+  const { first, second } = HALF_SCREEN_CELLS[side]
+  const [player, panel] = order === 'player-first' ? [first, second] : [second, first]
+  const stream =
+    side === 'left' || side === 'right'
+      ? { column: other(player.column), row: player.row }
+      : { column: player.column, row: other(player.row) }
+  return { player, panel, stream }
 }
 
 /** A quarter of the screen; the odd pixel goes to the right column and the bottom row. */
@@ -86,7 +86,7 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
   if (mode === 'half-screen') {
     const screen = named(screens, settings.halfScreen.screen)
     if (screen === null) return null
-    const cells = HALF_SCREEN_CELLS[settings.halfScreen.side]
+    const cells = halfScreenCells(settings.halfScreen)
     return {
       mode,
       player: quarter(screen, cells.player),

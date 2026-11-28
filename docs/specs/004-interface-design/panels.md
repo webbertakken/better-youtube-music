@@ -132,7 +132,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   "Done" closes it. Every change applies at once (see [layouts.md](../006-wall/layouts.md#applying)).
 - First a switch of three: Half screen (default), Whole screen, Multi-screen.
   Under it, only the chosen mode's controls:
-  - Half screen: the screen, and the side (Left, Right, Top, Bottom).
+  - Half screen: the screen, the side (Left, Right, Top, Bottom), and the order: "Video above" or "Panel above"
+    for Left and Right, "Video left" or "Panel left" for Top and Bottom.
   - Whole screen: the screen, and Cinema (Studio later).
   - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
 - Then Stream: on or off; its source is a secret file, named but never shown.

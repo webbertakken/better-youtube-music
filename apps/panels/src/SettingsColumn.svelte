@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     type Command,
+    type HalfScreenOrder,
     type HalfScreenSide,
     type LayoutMode,
     MULTI_SCREEN_MIN,
@@ -41,6 +42,13 @@
     right: 'Right',
     top: 'Top',
     bottom: 'Bottom',
+  }
+
+  const ORDERS: readonly HalfScreenOrder[] = ['player-first', 'panel-first']
+  /** Which comes first, said the way the side lays them out: above for Left and Right, left for Top and Bottom. */
+  const orderLabels = (side: HalfScreenSide): Readonly<Record<HalfScreenOrder, string>> => {
+    const place = side === 'left' || side === 'right' ? 'above' : 'left'
+    return { 'player-first': `Video ${place}`, 'panel-first': `Panel ${place}` }
   }
 
   const ROLES: readonly ScreenRole[] = ['player', 'panel', 'stream', 'off']
@@ -106,6 +114,16 @@
               labels={SIDE_LABELS}
               value={current.halfScreen.side}
               onPick={(side) => change({ ...current, halfScreen: { ...current.halfScreen, side } })}
+            />
+          </div>
+          <div class="field">
+            <span>Order</span>
+            <Segmented
+              label="Order"
+              options={ORDERS}
+              labels={orderLabels(current.halfScreen.side)}
+              value={current.halfScreen.order}
+              onPick={(order) => change({ ...current, halfScreen: { ...current.halfScreen, order } })}
             />
           </div>
         {:else if current.mode === 'whole-screen'}

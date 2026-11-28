@@ -466,7 +466,7 @@ describe('restore', () => {
     const system = fake({ pearRunning: false })
     const settings = {
       ...defaultSettings([]),
-      halfScreen: { screen: 'DP-2', side: 'right' as const },
+      halfScreen: { screen: 'DP-2', side: 'right' as const, order: 'player-first' as const },
       stream: true,
     }
     system.files.set(SETTINGS_FILE, settingsText(settings))

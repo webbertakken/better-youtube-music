@@ -14,7 +14,7 @@ const DESK = [screen('DP-0', 2560, true), screen('HDMI-1', 7680), screen('DP-2',
 
 const DEFAULTS: Settings = {
   mode: 'half-screen',
-  halfScreen: { screen: 'DP-2', side: 'left' },
+  halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first' },
   wholeScreen: { screen: 'DP-2', style: 'cinema' },
   multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
   stream: false,
@@ -50,7 +50,7 @@ describe('resolveSettings', () => {
   it('takes valid settings as they are', () => {
     const chosen: Settings = {
       mode: 'multi-screen',
-      halfScreen: { screen: 'DP-0', side: 'bottom' },
+      halfScreen: { screen: 'DP-0', side: 'bottom', order: 'panel-first' },
       wholeScreen: { screen: 'HDMI-1', style: 'cinema' },
       multiScreen: { roles: { 'DP-0': 'stream', 'DP-2': 'panel', 'HDMI-1': 'player' } },
       stream: true,
@@ -74,7 +74,7 @@ describe('resolveSettings', () => {
     const { settings, problems } = resolveSettings(
       {
         mode: 'quarter',
-        halfScreen: { screen: 'DP-4', side: 'left' },
+        halfScreen: { screen: 'DP-4', side: 'left', order: 'player-first' },
         wholeScreen: { screen: 'DP-0', style: 'studio' },
         multiScreen: { roles: { 'DP-0': 'player' } },
         stream: 'yes',
@@ -92,6 +92,15 @@ describe('resolveSettings', () => {
     ])
   })
 
+  it('takes the Player first for a stored half screen without an order', () => {
+    const { settings, problems } = resolveSettings(
+      { ...DEFAULTS, halfScreen: { screen: 'DP-0', side: 'top' } },
+      DESK,
+    )
+    expect(settings.halfScreen).toEqual({ screen: 'DP-0', side: 'top', order: 'player-first' })
+    expect(problems).toEqual([])
+  })
+
   it('names what is wrong with a part', () => {
     expect(problemsOf({ halfScreen: null })).toEqual([
       { part: 'halfScreen', reason: 'not an object' },
@@ -102,6 +111,9 @@ describe('resolveSettings', () => {
     expect(problemsOf({ halfScreen: { screen: 'DP-2', side: 'middle' } })).toEqual([
       { part: 'halfScreen', reason: 'unknown side' },
     ])
+    expect(
+      problemsOf({ halfScreen: { screen: 'DP-2', side: 'left', order: 'video-last' } }),
+    ).toEqual([{ part: 'halfScreen', reason: 'unknown order' }])
     expect(problemsOf({ wholeScreen: 'DP-2' })).toEqual([
       { part: 'wholeScreen', reason: 'not an object' },
     ])

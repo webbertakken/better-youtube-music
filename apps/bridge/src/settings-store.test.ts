@@ -80,16 +80,24 @@ describe('createSettingsStore', () => {
     const half = {
       ...WHOLE,
       mode: 'half-screen' as const,
-      halfScreen: { screen: 'HDMI-1', side: 'top' as const },
+      halfScreen: { screen: 'HDMI-1', side: 'top' as const, order: 'player-first' as const },
     }
     const harness = setup(settingsText(half))
     await harness.store.load()
     harness.screens = [screen('DP-2', 0)]
     await harness.store.refreshScreens()
-    expect(harness.state.settings().halfScreen).toEqual({ screen: 'DP-2', side: 'left' })
+    expect(harness.state.settings().halfScreen).toEqual({
+      screen: 'DP-2',
+      side: 'left',
+      order: 'player-first',
+    })
     harness.screens = DESK
     await harness.store.refreshScreens()
-    expect(harness.state.settings().halfScreen).toEqual({ screen: 'HDMI-1', side: 'top' })
+    expect(harness.state.settings().halfScreen).toEqual({
+      screen: 'HDMI-1',
+      side: 'top',
+      order: 'player-first',
+    })
     harness.logs.length = 0
     await harness.store.refreshScreens()
     expect(harness.logs).toEqual([])

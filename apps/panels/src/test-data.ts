@@ -74,7 +74,7 @@ export const SCREENS: readonly Screen[] = [
 
 export const SETTINGS: Settings = {
   mode: 'half-screen',
-  halfScreen: { screen: 'DP-2', side: 'left' },
+  halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first' },
   wholeScreen: { screen: 'DP-2', style: 'cinema' },
   multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
   stream: false,

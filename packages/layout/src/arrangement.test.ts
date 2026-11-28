@@ -14,8 +14,11 @@ const screen = (name: string, x: number, width = 2560, primary = false): Screen 
 const DESK = [screen('DP-0', 2560, 5120, true), screen('HDMI-1', 7680), screen('DP-2', 0)]
 const DEFAULTS = defaultSettings(DESK)
 const changed = (changes: Partial<Settings>): Settings => ({ ...DEFAULTS, ...changes })
-const half = (side: Settings['halfScreen']['side'], stream = false) =>
-  arrange(changed({ halfScreen: { screen: 'DP-2', side }, stream }), DESK)
+const half = (
+  side: Settings['halfScreen']['side'],
+  stream = false,
+  order: Settings['halfScreen']['order'] = 'player-first',
+) => arrange(changed({ halfScreen: { screen: 'DP-2', side, order }, stream }), DESK)
 
 describe('arrange, half screen', () => {
   it('puts the Player above the Panel on the left, a 1280×720 quarter each, the Stream across', () => {
@@ -50,6 +53,29 @@ describe('arrange, half screen', () => {
       player: { x: 0, y: 720 },
       panel: { x: 1280, y: 720 },
       stream: { x: 0, y: 0 },
+    })
+  })
+
+  it('puts the Panel first when asked, the Stream still beside the Player', () => {
+    expect(half('left', true, 'panel-first')).toMatchObject({
+      player: { x: 0, y: 720 },
+      panel: { x: 0, y: 0 },
+      stream: { x: 1280, y: 720 },
+    })
+    expect(half('right', true, 'panel-first')).toMatchObject({
+      player: { x: 1280, y: 720 },
+      panel: { x: 1280, y: 0 },
+      stream: { x: 0, y: 720 },
+    })
+    expect(half('top', true, 'panel-first')).toMatchObject({
+      player: { x: 1280, y: 0 },
+      panel: { x: 0, y: 0 },
+      stream: { x: 1280, y: 720 },
+    })
+    expect(half('bottom', true, 'panel-first')).toMatchObject({
+      player: { x: 1280, y: 720 },
+      panel: { x: 0, y: 720 },
+      stream: { x: 1280, y: 0 },
     })
   })
 

@@ -194,6 +194,9 @@ export type LayoutMode = 'half-screen' | 'whole-screen' | 'multi-screen'
 
 export type HalfScreenSide = 'left' | 'right' | 'top' | 'bottom'
 
+/** Which of the two comes first in the half: above, or on the left. */
+export type HalfScreenOrder = 'player-first' | 'panel-first'
+
 /** Studio comes later. */
 export type WholeScreenStyle = 'cinema'
 
@@ -212,7 +215,11 @@ export type Screen = {
 /** The operator's layout, as `~/.config/better-youtube-music/settings.json` holds it. */
 export type Settings = {
   readonly mode: LayoutMode
-  readonly halfScreen: { readonly screen: string; readonly side: HalfScreenSide }
+  readonly halfScreen: {
+    readonly screen: string
+    readonly side: HalfScreenSide
+    readonly order: HalfScreenOrder
+  }
   readonly wholeScreen: { readonly screen: string; readonly style: WholeScreenStyle }
   /** Each screen's role, by screen name; a screen left out is Off. */
   readonly multiScreen: { readonly roles: Readonly<Record<string, ScreenRole>> }

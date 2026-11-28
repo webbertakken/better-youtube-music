@@ -22,8 +22,10 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 ## Half screen (default mode)
 
 - Side: Left (default), Right, Top or Bottom of the chosen screen (default: `DP-2`).
-- Left or Right: the Player above, the Panel below, each a 16:9 quarter of the screen.
-- Top or Bottom: the Player and the Panel side by side, the Player on the left (default).
+- Left or Right: the Player and the Panel one above the other, each a 16:9 quarter of the screen.
+- Top or Bottom: the Player and the Panel side by side.
+- Order: the Player first (above, or on the left) (default), or the Panel first.
+  A stored half screen without an order takes the Player first (default).
 - The other half is free for other windows. A turned-on Stream takes the free half's quarter beside the Player:
   across from it for Left and Right, under or above it for Top and Bottom (default).
 
