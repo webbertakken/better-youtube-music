@@ -85,6 +85,8 @@
         {selected}
         {pinned}
         song={player.song}
+        positionSeconds={player.positionSeconds}
+        isPlaying={player.isPlaying}
         {onCommand}
         onClose={() => (selected = null)}
         load={loadCollection}

@@ -39,7 +39,7 @@ const answered = (result: ApiResult<SongAbout>) => vi.fn(async () => result)
 describe('NowPlaying', () => {
   it('says nothing is playing, and reads nothing', () => {
     const load = answered({ ok: true, value: ABOUT })
-    render(NowPlaying, { song: null, load })
+    render(NowPlaying, { onCommand: vi.fn(), song: null, load })
     expect(screen.getByRole('status')).toHaveTextContent(
       'Nothing is playing. Play something to read about it here.',
     )
@@ -48,6 +48,7 @@ describe('NowPlaying', () => {
 
   it('shows the player’s song while it reads about it', () => {
     render(NowPlaying, {
+      onCommand: vi.fn(),
       song: SONG,
       load: vi.fn(() => new Promise<ApiResult<SongAbout>>(() => undefined)),
     })
@@ -57,7 +58,11 @@ describe('NowPlaying', () => {
   })
 
   it('tells of the album and the artist, folding a long story behind Read more', async () => {
-    render(NowPlaying, { song: SONG, load: answered({ ok: true, value: ABOUT }) })
+    render(NowPlaying, {
+      onCommand: vi.fn(),
+      song: SONG,
+      load: answered({ ok: true, value: ABOUT }),
+    })
     expect(await screen.findByText('Album · Deceivers · 2022')).toBeInTheDocument()
     expect(screen.getByText('Arch Enemy', { selector: '.artists' })).toBeInTheDocument()
     const album = screen.getByRole('region', { name: 'About the album' })
@@ -89,7 +94,11 @@ describe('NowPlaying', () => {
       album: null,
       artist: { ...ABOUT.artist!, description: null, audience: null, thumbnailUrl: null },
     }
-    render(NowPlaying, { song: SONG, load: answered({ ok: true, value: video }) })
+    render(NowPlaying, {
+      onCommand: vi.fn(),
+      song: SONG,
+      load: answered({ ok: true, value: video }),
+    })
     expect(await screen.findByText('Video · 2.7m views • 40k likes')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
       'YouTube Music tells nothing more about this song.',
@@ -99,7 +108,11 @@ describe('NowPlaying', () => {
 
   it('names the year alone without an album, and a bare video as Video', async () => {
     const bare: SongAbout = { ...ABOUT, kind: 'video', album: null, stats: null }
-    render(NowPlaying, { song: SONG, load: answered({ ok: true, value: bare }) })
+    render(NowPlaying, {
+      onCommand: vi.fn(),
+      song: SONG,
+      load: answered({ ok: true, value: bare }),
+    })
     expect(await screen.findByText('2022')).toBeInTheDocument()
     expect(screen.getByText('Video')).toBeInTheDocument()
   })
@@ -112,6 +125,7 @@ describe('NowPlaying', () => {
       artist: { ...ABOUT.artist!, audience: null, thumbnailUrl: null },
     }
     render(NowPlaying, {
+      onCommand: vi.fn(),
       song: { ...SONG, artworkUrl: null },
       load: answered({ ok: true, value: plain }),
     })
@@ -123,7 +137,7 @@ describe('NowPlaying', () => {
   it('says why it could not read, and drops an answer for a song no longer playing', async () => {
     const pending: ((result: ApiResult<SongAbout>) => void)[] = []
     const load = vi.fn(() => new Promise<ApiResult<SongAbout>>((resolve) => pending.push(resolve)))
-    const view = render(NowPlaying, { song: SONG, load })
+    const view = render(NowPlaying, { onCommand: vi.fn(), song: SONG, load })
     await view.rerender({ song: { ...SONG, videoId: 'other000000', title: 'Other' } })
     pending[0]?.({ ok: true, value: ABOUT })
     pending[1]?.({ ok: false, error: 'YouTube Music’s page is not ready' })
@@ -137,7 +151,11 @@ describe('NowPlaying', () => {
       story:
         '"The Watcher" is a song by Arch Enemy.\n\nFrom Wikipedia (https://en.wikipedia.org/wiki/The_Watcher) under CC BY-SA 4.0',
     }
-    render(NowPlaying, { song: SONG, load: answered({ ok: true, value: withStory }) })
+    render(NowPlaying, {
+      onCommand: vi.fn(),
+      song: SONG,
+      load: answered({ ok: true, value: withStory }),
+    })
     const story = await screen.findByRole('region', { name: 'About the song' })
     expect(story).toHaveTextContent('"The Watcher" is a song by Arch Enemy.')
     expect(story).toHaveTextContent('From Wikipedia')
@@ -153,6 +171,7 @@ describe('NowPlaying', () => {
         : { ok: true as const, value: null },
     )
     const view = render(NowPlaying, {
+      onCommand: vi.fn(),
       song: SONG,
       load: answered({ ok: true, value: ABOUT }),
       loadLyrics,
@@ -176,6 +195,7 @@ describe('NowPlaying', () => {
       () => new Promise<{ ok: false; error: string }>((resolve) => pending.push(resolve)),
     )
     const view = render(NowPlaying, {
+      onCommand: vi.fn(),
       song: SONG,
       load: answered({ ok: true, value: ABOUT }),
       loadLyrics,

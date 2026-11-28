@@ -1,7 +1,7 @@
 <script lang="ts">
   import MicVocal from '@lucide/svelte/icons/mic-vocal'
   import X from '@lucide/svelte/icons/x'
-  import type { Lyrics, Song, SongAbout } from '@better-youtube-music/contracts'
+  import type { Command, Lyrics, Song, SongAbout } from '@better-youtube-music/contracts'
   import LyricsView from './LyricsView.svelte'
   import Story from './Story.svelte'
   import { type ApiResult, fetchLyrics, fetchNowPlaying } from './lib/bridge-api.ts'
@@ -9,11 +9,22 @@
   type Props = {
     /** What Pear plays now; null when nothing is. */
     song: Song | null
+    /** Where the song is and whether it plays: the lyrics sing along. */
+    positionSeconds?: number
+    isPlaying?: boolean
+    onCommand: (command: Command) => void
     load?: (videoId: string) => Promise<ApiResult<SongAbout>>
     loadLyrics?: (videoId: string) => Promise<ApiResult<Lyrics | null>>
   }
 
-  let { song, load = fetchNowPlaying, loadLyrics = fetchLyrics }: Props = $props()
+  let {
+    song,
+    positionSeconds = 0,
+    isPlaying = false,
+    onCommand,
+    load = fetchNowPlaying,
+    loadLyrics = fetchLyrics,
+  }: Props = $props()
 
   /** Lyrics or info; lyrics stay shown as songs change. */
   let showLyrics = $state(false)
@@ -89,7 +100,7 @@
     </div>
 
     {#if showLyrics}
-      <LyricsView videoId={song.videoId} load={loadLyrics} />
+      <LyricsView videoId={song.videoId} load={loadLyrics} {positionSeconds} {isPlaying} {onCommand} />
     {:else if result === null}
       <p class="note" role="status">{`Reading about ${song.title}…`}</p>
     {:else if !result.ok}

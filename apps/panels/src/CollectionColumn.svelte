@@ -19,6 +19,9 @@
     pinned: boolean
     /** What Pear plays now: told about while nothing is picked. */
     song: Song | null
+    /** Where the song is and whether it plays: the lyrics sing along. */
+    positionSeconds?: number
+    isPlaying?: boolean
     onCommand: (command: Command) => void
     /** Closes the picked collection, so what plays now shows again. */
     onClose: () => void
@@ -30,6 +33,8 @@
     selected,
     pinned,
     song,
+    positionSeconds = 0,
+    isPlaying = false,
     onCommand,
     onClose,
     load = fetchCollection,
@@ -59,7 +64,7 @@
 
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
-    <NowPlaying {song} load={loadNowPlaying} />
+    <NowPlaying {song} {positionSeconds} {isPlaying} {onCommand} load={loadNowPlaying} />
   {:else}
     <header>
       <button class="close" aria-label={`Close ${selected.title}`} onclick={onClose}>
