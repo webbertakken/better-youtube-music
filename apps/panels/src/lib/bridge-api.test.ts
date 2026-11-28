@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchCollection, searchYouTubeMusic, sendCommand } from './bridge-api.ts'
+import {
+  fetchCollection,
+  fetchLyrics,
+  fetchNowPlaying,
+  searchYouTubeMusic,
+  sendCommand,
+} from './bridge-api.ts'
 
 const answer = (status: number, body?: unknown) =>
   vi.fn(
@@ -83,5 +89,40 @@ describe('searchYouTubeMusic', () => {
       value: { tracks: [], collections: [] },
     })
     expect(fetchImpl).toHaveBeenCalledWith('/api/search?q=arch%20%26%20enemy')
+  })
+})
+
+describe('fetchNowPlaying', () => {
+  it('asks the bridge about a song by its video id', async () => {
+    const fetchImpl = answer(200, { videoId: 'v' })
+    expect(await fetchNowPlaying('h5nDeMvPJZE', fetchImpl)).toEqual({
+      ok: true,
+      value: { videoId: 'v' },
+    })
+    expect(fetchImpl).toHaveBeenCalledWith('/api/now-playing?videoId=h5nDeMvPJZE')
+  })
+})
+
+describe('fetchLyrics', () => {
+  it('reads the words, none on a 404, and explains a failure', async () => {
+    const lyrics = { text: 'Words', source: 'Source: LRCLIB' }
+    const fetchImpl = answer(200, lyrics)
+    expect(await fetchLyrics('h5nDeMvPJZE', fetchImpl)).toEqual({ ok: true, value: lyrics })
+    expect(fetchImpl).toHaveBeenCalledWith('/api/lyrics?videoId=h5nDeMvPJZE')
+    expect(await fetchLyrics('v', answer(404, { error: 'none' }))).toEqual({
+      ok: true,
+      value: null,
+    })
+    expect(await fetchLyrics('v', answer(503, { error: 'no port' }))).toEqual({
+      ok: false,
+      error: 'no port',
+    })
+    const unreachable = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }) as unknown as typeof fetch
+    expect(await fetchLyrics('v', unreachable)).toEqual({
+      ok: false,
+      error: 'Better YouTube Music is not running.',
+    })
   })
 })

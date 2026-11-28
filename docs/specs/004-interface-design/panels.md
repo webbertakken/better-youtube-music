@@ -79,13 +79,18 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   page, its album's page and its artist's page (`GET /api/now-playing`, see architecture.md):
   - the cover (the album's, else the song's), the title, the artists, then "{Album kind} · {album} · {year}",
     and for a video "Video · {views • likes}";
-  - "About the album": its description; "About {artist}": their picture as a banner, their monthly audience and
-    their description; a part YouTube Music says nothing of is left out.
+  - "About the song": Wikipedia's introduction to the song, when Wikipedia has an article on it; else
+    "About the album": the album's description. Then "About {artist}": their picture as a banner, their monthly
+    audience and their description. A part nobody tells of is left out.
   - A description shows 5 lines, then "Read more" / "Show less" (default).
   - States: "Nothing is playing. Play something to read about it here."; while reading, the player's own title,
     artists and artwork with "Reading about {title}…"; a failure in the danger ink; with no description at all,
     "YouTube Music tells nothing more about this song."
-  - YouTube Music has no description of a song itself (a video's description answers empty), so none is shown.
+  - YouTube Music has no description of a song itself (a video's description answers empty); Wikipedia is the
+    song's source.
+  - A "Lyrics" button at the top right shows the song's words in place of the info, with their source;
+    a close button there ("Close lyrics") returns to the info. Lyrics stay shown as songs change (default).
+    States: "Finding the lyrics…", "No lyrics found for this song.", a failure in the danger ink.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
   a close button at its top right ("Close {title}") clears the pick, so "Playing now" shows again.

@@ -1,6 +1,7 @@
 import type {
   Command,
   CollectionContents,
+  Lyrics,
   SearchResults,
   SongAbout,
 } from '@better-youtube-music/contracts'
@@ -67,3 +68,19 @@ export const fetchNowPlaying = (
   fetchImpl: typeof fetch = fetch,
 ): Promise<ApiResult<SongAbout>> =>
   getJson(`/api/now-playing?videoId=${encodeURIComponent(videoId)}`, fetchImpl)
+
+/** A song's words through the bridge; null when no source has them (404). */
+export const fetchLyrics = async (
+  videoId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<Lyrics | null>> => {
+  try {
+    const response = await fetchImpl(`/api/lyrics?videoId=${encodeURIComponent(videoId)}`)
+    if (response.status === 404) return { ok: true, value: null }
+    return response.ok
+      ? { ok: true, value: (await response.json()) as Lyrics }
+      : { ok: false, error: await errorOf(response) }
+  } catch {
+    return { ok: false, error: UNREACHABLE }
+  }
+}

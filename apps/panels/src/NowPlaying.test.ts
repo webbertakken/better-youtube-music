@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { SongAbout } from '@better-youtube-music/contracts'
+import type { Lyrics, SongAbout } from '@better-youtube-music/contracts'
 import NowPlaying from './NowPlaying.svelte'
 import type { ApiResult } from './lib/bridge-api.ts'
 import { SONG } from './test-data.ts'
@@ -129,5 +129,63 @@ describe('NowPlaying', () => {
     pending[1]?.({ ok: false, error: 'YouTube Music’s page is not ready' })
     expect(await screen.findByText('YouTube Music’s page is not ready')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Other' })).toBeInTheDocument()
+  })
+
+  it('tells the song’s own story in place of the album’s', async () => {
+    const withStory: SongAbout = {
+      ...ABOUT,
+      story:
+        '"The Watcher" is a song by Arch Enemy.\n\nFrom Wikipedia (https://en.wikipedia.org/wiki/The_Watcher) under CC BY-SA 4.0',
+    }
+    render(NowPlaying, { song: SONG, load: answered({ ok: true, value: withStory }) })
+    const story = await screen.findByRole('region', { name: 'About the song' })
+    expect(story).toHaveTextContent('"The Watcher" is a song by Arch Enemy.')
+    expect(story).toHaveTextContent('From Wikipedia')
+    expect(screen.queryByRole('region', { name: 'About the album' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'About Arch Enemy' })).toBeInTheDocument()
+  })
+
+  it('switches to the lyrics and back, and keeps them shown as songs change', async () => {
+    const words: Lyrics = { text: 'Line one\nLine two', source: 'Source: Musixmatch' }
+    const loadLyrics = vi.fn(async (videoId: string) =>
+      videoId === SONG.videoId
+        ? { ok: true as const, value: words }
+        : { ok: true as const, value: null },
+    )
+    const view = render(NowPlaying, {
+      song: SONG,
+      load: answered({ ok: true, value: ABOUT }),
+      loadLyrics,
+    })
+    await screen.findByRole('region', { name: 'About the album' })
+    await userEvent.click(screen.getByRole('button', { name: 'Lyrics' }))
+    const lyrics = await screen.findByRole('region', { name: 'Lyrics' })
+    expect(await screen.findByText(/Line one/u)).toBeInTheDocument()
+    expect(lyrics).toHaveTextContent('Source: Musixmatch')
+    expect(screen.queryByRole('region', { name: 'About the album' })).toBeNull()
+    await view.rerender({ song: { ...SONG, videoId: 'other000000', title: 'Other' } })
+    expect(await screen.findByText('No lyrics found for this song.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close lyrics' }))
+    expect(screen.queryByRole('region', { name: 'Lyrics' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Lyrics' })).toBeInTheDocument()
+  })
+
+  it('says it is finding the lyrics, and why it could not', async () => {
+    const pending: ((result: { ok: false; error: string }) => void)[] = []
+    const loadLyrics = vi.fn(
+      () => new Promise<{ ok: false; error: string }>((resolve) => pending.push(resolve)),
+    )
+    const view = render(NowPlaying, {
+      song: SONG,
+      load: answered({ ok: true, value: ABOUT }),
+      loadLyrics,
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Lyrics' }))
+    expect(screen.getByText('Finding the lyrics…')).toBeInTheDocument()
+    await view.rerender({ song: { ...SONG, videoId: 'other000000', title: 'Other' } })
+    pending[0]?.({ ok: false, error: 'an answer for the song before' })
+    pending[1]?.({ ok: false, error: 'YouTube Music’s page is not ready' })
+    expect(await screen.findByText('YouTube Music’s page is not ready')).toBeInTheDocument()
+    expect(screen.queryByText('an answer for the song before')).toBeNull()
   })
 })

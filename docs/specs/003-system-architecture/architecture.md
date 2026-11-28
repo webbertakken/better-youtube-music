@@ -81,6 +81,13 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   (`/next`) names the artist, the album (a video names it through its song counterpart), the year and a video's
   counts; the album's and the artist's pages add their descriptions, cover and audience. The id is validated (400);
   a failed watch page is a 503; a failed album or artist page only leaves that part out. Cached 10 min (32 songs).
+  The song's own story is Wikipedia's: Wikidata's search for the title, an item that is a song, single or musical
+  work, performed by the artist, with an English article; then that article's introduction, ending with its source
+  and licence (CC BY-SA 4.0).
+- Answers `GET /api/lyrics?videoId=` (`Lyrics`): the watch page's Lyrics tab (`MPLYt_…`), else LRCLIB
+  (`lrclib.net`), the recording of the same album and within 3 s of the length; 404 when neither has them.
+- Calls Wikidata, Wikipedia and LRCLIB with a named User-Agent, 6 s at most each. What leaves the machine: the title
+  and artists of the song playing (and its album and length, to LRCLIB). Nothing about the account.
 - Answers `GET /api/search?q=` with YouTube Music's songs and videos and its artists, albums and playlists
   (`SearchResults`); profiles, podcasts and episodes are left out.
 - Carries `play-collection`, `play-track` and `play-song` (a search's song, alone) through the page:

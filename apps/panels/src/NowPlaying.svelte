@@ -1,15 +1,22 @@
 <script lang="ts">
-  import type { Song, SongAbout } from '@better-youtube-music/contracts'
+  import MicVocal from '@lucide/svelte/icons/mic-vocal'
+  import X from '@lucide/svelte/icons/x'
+  import type { Lyrics, Song, SongAbout } from '@better-youtube-music/contracts'
+  import LyricsView from './LyricsView.svelte'
   import Story from './Story.svelte'
-  import { type ApiResult, fetchNowPlaying } from './lib/bridge-api.ts'
+  import { type ApiResult, fetchLyrics, fetchNowPlaying } from './lib/bridge-api.ts'
 
   type Props = {
     /** What Pear plays now; null when nothing is. */
     song: Song | null
     load?: (videoId: string) => Promise<ApiResult<SongAbout>>
+    loadLyrics?: (videoId: string) => Promise<ApiResult<Lyrics | null>>
   }
 
-  let { song, load = fetchNowPlaying }: Props = $props()
+  let { song, load = fetchNowPlaying, loadLyrics = fetchLyrics }: Props = $props()
+
+  /** Lyrics or info; lyrics stay shown as songs change. */
+  let showLyrics = $state(false)
 
   let loaded = $state<{ videoId: string; result: ApiResult<SongAbout> } | null>(null)
   const videoId = $derived(song?.videoId ?? null)
@@ -42,7 +49,9 @@
   const videoLine = $derived(
     about?.kind === 'video' ? ['Video', about.stats].filter((part) => part !== null).join(' · ') : null,
   )
-  const albumStory = $derived(about?.album?.description ?? null)
+  const songStory = $derived(about?.story ?? null)
+  /** The album's story stands in only when the song has none of its own. */
+  const albumStory = $derived(songStory === null ? (about?.album?.description ?? null) : null)
   const artistStory = $derived(about?.artist?.description ?? null)
 </script>
 
@@ -51,6 +60,16 @@
   <p class="note idle" role="status">Nothing is playing. Play something to read about it here.</p>
 {:else}
   <div class="now">
+    {#if showLyrics}
+      <button class="toggle" aria-label="Close lyrics" onclick={() => (showLyrics = false)}>
+        <X size={20} aria-hidden="true" />
+      </button>
+    {:else}
+      <button class="toggle lyrics-button" onclick={() => (showLyrics = true)}>
+        <MicVocal size={18} aria-hidden="true" />
+        Lyrics
+      </button>
+    {/if}
     <div class="hero">
       <span class="cover">
         {#if artworkUrl !== null}
@@ -69,21 +88,29 @@
       </div>
     </div>
 
-    {#if result === null}
+    {#if showLyrics}
+      <LyricsView videoId={song.videoId} load={loadLyrics} />
+    {:else if result === null}
       <p class="note" role="status">{`Reading about ${song.title}…`}</p>
     {:else if !result.ok}
       <p class="note failure" role="status">{result.error}</p>
-    {:else if albumStory === null && artistStory === null}
+    {:else if songStory === null && albumStory === null && artistStory === null}
       <p class="note" role="status">YouTube Music tells nothing more about this song.</p>
     {/if}
 
-    {#if about !== null && albumStory !== null}
+    {#if !showLyrics && songStory !== null}
+      <section aria-labelledby="song-story">
+        <h4 id="song-story">About the song</h4>
+        <Story text={songStory} />
+      </section>
+    {/if}
+    {#if !showLyrics && albumStory !== null}
       <section aria-labelledby="album-story">
         <h4 id="album-story">About the album</h4>
         <Story text={albumStory} />
       </section>
     {/if}
-    {#if about?.artist && artistStory !== null}
+    {#if !showLyrics && about?.artist && artistStory !== null}
       <section aria-labelledby="artist-story">
         <h4 id="artist-story">{`About ${about.artist.name}`}</h4>
         {#if about.artist.thumbnailUrl !== null}
@@ -100,13 +127,44 @@
 
 <style>
   .now {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     padding: var(--space-5);
   }
 
+  .toggle {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    color: var(--ink-muted);
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
+  }
+
+  .lyrics-button {
+    padding: 0 var(--space-4);
+    font-weight: 600;
+    border: 1px solid var(--line);
+  }
+
+  .toggle:hover {
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+
   .hero {
+    /* Room on the right for the Lyrics toggle. */
+    padding-right: 112px;
     display: flex;
     gap: var(--space-5);
     align-items: flex-end;
