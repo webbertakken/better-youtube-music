@@ -65,10 +65,31 @@ const tile = (browseId: string) => ({
     navigationEndpoint: { browseEndpoint: { browseId } },
   },
 })
+const artistRow = (browseId: string) => ({
+  musicResponsiveListItemRenderer: {
+    flexColumns: [
+      { musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: browseId }] } } },
+    ],
+    navigationEndpoint: { browseEndpoint: { browseId } },
+  },
+})
+const collection = (kind: 'playlist' | 'artist' | 'album', browseId: string) => ({
+  kind,
+  browseId,
+  title: browseId,
+  subtitle: '',
+  thumbnailUrl: null,
+})
 
-/** Answers per script: the first library page, its continuation, and the automix items. */
+/** Answers per script: the first library page, its continuation, the other shelves and the automix items. */
 const fakePage = () => {
-  const answers: { library: PageResult; next: PageResult[]; autoplay: PageResult } = {
+  const answers: {
+    library: PageResult
+    next: PageResult[]
+    artists: PageResult
+    albums: PageResult
+    autoplay: PageResult
+  } = {
     library: {
       ok: true,
       value: {
@@ -80,6 +101,8 @@ const fakePage = () => {
       },
     },
     next: [{ ok: true, value: { items: [tile('VLPL1')] } }],
+    artists: { ok: true, value: { items: [artistRow('MPLAUCX1')] } },
+    albums: { ok: true, value: { items: [tile('MPREb_X2')] } },
     autoplay: { ok: true, value: AUTOMIX },
   }
   const scripts: string[] = []
@@ -92,6 +115,8 @@ const fakePage = () => {
       evaluate: async (expression: string): Promise<PageResult> => {
         scripts.push(expression)
         if (expression.includes('FEmusic_liked_playlists')) return answers.library
+        if (expression.includes('FEmusic_library_corpus_track_artists')) return answers.artists
+        if (expression.includes('FEmusic_liked_albums')) return answers.albums
         if (expression.includes('continuation:'))
           return answers.next.shift() ?? { ok: true, value: {} }
         return answers.autoplay
@@ -186,16 +211,15 @@ describe('createPearLink', () => {
     expect(logs.filter((event) => event === 'autoplay.read.failed')).toHaveLength(1)
   })
 
-  it('reads every library page, sets the library and refreshes the pins from it', async () => {
+  it('reads every page of the three shelves, sets the library and refreshes the pins from it', async () => {
     const { link, state, logs } = setup()
-    state.setPins([{ playlistId: 'PL1', title: 'old', subtitle: '', thumbnailUrl: null }])
+    state.setPins([{ ...collection('playlist', 'VLPL1'), title: 'old' }])
     await link.refreshLibrary()
     expect(state.library()).toEqual({
       status: 'ready',
-      playlists: [
-        { playlistId: 'LM', title: 'VLLM', subtitle: '', thumbnailUrl: null },
-        { playlistId: 'PL1', title: 'VLPL1', subtitle: '', thumbnailUrl: null },
-      ],
+      playlists: [collection('playlist', 'VLLM'), collection('playlist', 'VLPL1')],
+      artists: [collection('artist', 'MPLAUCX1')],
+      albums: [collection('album', 'MPREb_X2')],
     })
     expect(state.pins()[0]?.title).toBe('VLPL1')
     expect(logs).toContain('library.read')
@@ -205,19 +229,45 @@ describe('createPearLink', () => {
     const { link, state, pageFake, logs } = setup()
     pageFake.answers.next = [{ ok: false, reason: 'timeout', detail: 'slow' }]
     await link.refreshLibrary()
-    expect(state.library().playlists.map((each) => each.playlistId)).toEqual(['LM'])
+    expect(state.library().playlists.map((each) => each.browseId)).toEqual(['VLLM'])
     expect(logs).toContain('library.page.failed')
   })
 
-  it('stops after the page cap even if YouTube Music keeps offering more', async () => {
-    const { link, pageFake } = setup()
+  it('keeps the last artists and albums when their shelf fails', async () => {
+    const { link, state, pageFake, logs } = setup()
+    await link.refreshLibrary()
+    pageFake.answers.artists = { ok: false, reason: 'timeout', detail: 'slow' }
+    pageFake.answers.albums = { ok: false, reason: 'script', detail: 'threw' }
+    await link.refreshLibrary()
+    expect(state.library().artists.map((each) => each.browseId)).toEqual(['MPLAUCX1'])
+    expect(state.library().albums.map((each) => each.browseId)).toEqual(['MPREb_X2'])
+    expect(logs.filter((event) => event === 'library.shelf.failed')).toHaveLength(2)
+  })
+
+  it('stops after the page cap even if YouTube Music keeps offering more, and says so', async () => {
+    const { link, pageFake, logs } = setup()
     const endless = {
       ok: true as const,
       value: { continuations: [{ nextContinuationData: { continuation: 'again' } }] },
     }
     pageFake.answers.next = Array.from({ length: 50 }, () => endless)
+    pageFake.answers.artists = { ok: true, value: {} }
+    pageFake.answers.albums = { ok: true, value: {} }
     await link.refreshLibrary()
     expect(pageFake.scripts.filter((script) => script.includes('continuation:'))).toHaveLength(19)
+    expect(logs).toContain('library.capped')
+  })
+
+  it('reads the library once at a time: a read asked for meanwhile joins the running one', async () => {
+    const { link, pageFake } = setup()
+    await Promise.all([link.refreshLibrary(), link.refreshLibrary()])
+    expect(
+      pageFake.scripts.filter((script) => script.includes('FEmusic_liked_playlists')),
+    ).toHaveLength(1)
+    await link.refreshLibrary()
+    expect(
+      pageFake.scripts.filter((script) => script.includes('FEmusic_liked_playlists')),
+    ).toHaveLength(2)
   })
 
   it('says the library is signed out or unavailable, keeping what it had', async () => {
@@ -227,11 +277,17 @@ describe('createPearLink', () => {
     await link.refreshLibrary()
     expect(state.library()).toMatchObject({
       status: 'unavailable',
-      playlists: expect.arrayContaining([expect.objectContaining({ playlistId: 'LM' })]),
+      playlists: expect.arrayContaining([expect.objectContaining({ browseId: 'VLLM' })]),
+      albums: [collection('album', 'MPREb_X2')],
     })
     pageFake.answers.library = { ok: true, value: { signedIn: false, page: null } }
     await link.refreshLibrary()
-    expect(state.library()).toEqual({ status: 'signed-out', playlists: [] })
+    expect(state.library()).toEqual({
+      status: 'signed-out',
+      playlists: [],
+      artists: [],
+      albums: [],
+    })
     expect(logs).toEqual(expect.arrayContaining(['library.read.failed', 'library.signed-out']))
   })
 

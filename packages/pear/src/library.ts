@@ -1,36 +1,47 @@
-import type { Playlist } from '@music-wall/contracts'
+import type { Collection, CollectionKind } from '@music-wall/contracts'
+import { collectionKindOf } from './collection-ids.ts'
 import { type Json, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 
-/** Library pages read per refresh: about 25 tiles a page, so 500 playlists. */
+/** Library pages read per kind and refresh: about 25 items a page, so 500 of each. */
 export const MAX_LIBRARY_PAGES = 20
 
-/** A playlist's browse id is its playlist id behind this prefix (`VLLM` is Liked music). */
-const PLAYLIST_BROWSE_PREFIX = 'VL'
+/** The library page of each kind; its sort is the operator's own YouTube Music preference. */
+export const LIBRARY_BROWSE_IDS: Readonly<Record<CollectionKind, string>> = {
+  playlist: 'FEmusic_liked_playlists',
+  artist: 'FEmusic_library_corpus_track_artists',
+  album: 'FEmusic_liked_albums',
+}
 
-const toPlaylist = (item: Json): Playlist | null => {
+/** Playlists and albums are tiles; artists are rows of [name, "N songs"]. */
+const toCollection = (kind: CollectionKind, item: Json): Collection | null => {
   const browseId = asString(at(item, 'navigationEndpoint', 'browseEndpoint', 'browseId'))
-  if (browseId === null || !browseId.startsWith(PLAYLIST_BROWSE_PREFIX)) return null
+  if (browseId === null || collectionKindOf(browseId) !== kind) return null
+  const isRow = kind === 'artist'
+  const flexText = (column: number): string =>
+    runsText(at(item, 'flexColumns', column, 'musicResponsiveListItemFlexColumnRenderer', 'text'))
   return {
-    playlistId: browseId.slice(PLAYLIST_BROWSE_PREFIX.length),
-    title: runsText(at(item, 'title')),
-    subtitle: runsText(at(item, 'subtitle')),
+    kind,
+    browseId,
+    title: isRow ? flexText(0) : runsText(at(item, 'title')),
+    subtitle: isRow ? flexText(1) : runsText(at(item, 'subtitle')),
     thumbnailUrl: lastThumbnailUrl(
-      at(item, 'thumbnailRenderer', 'musicThumbnailRenderer', 'thumbnail'),
+      at(item, isRow ? 'thumbnail' : 'thumbnailRenderer', 'musicThumbnailRenderer', 'thumbnail'),
     ),
   }
 }
 
 /**
- * The pages of YouTube Music's library (`FEmusic_liked_playlists` and its continuations) as playlists, in
- * library order, each once. Tiles that are not playlists ("New playlist", albums) are left out.
+ * The pages of one library shelf (its `LIBRARY_BROWSE_IDS` page and continuations) as collections, in
+ * library order, each once. Anything not of the kind ("New playlist", stray tiles) is left out.
  */
-export const parseLibrary = (pages: readonly Json[]): Playlist[] => {
+export const parseLibrary = (kind: CollectionKind, pages: readonly Json[]): Collection[] => {
   const seen = new Set<string>()
+  const renderer = kind === 'artist' ? 'musicResponsiveListItemRenderer' : 'musicTwoRowItemRenderer'
   return pages
-    .flatMap((page) => findAll(page, 'musicTwoRowItemRenderer'))
-    .map(toPlaylist)
-    .filter((playlist): playlist is Playlist => playlist !== null)
-    .filter((playlist) => !seen.has(playlist.playlistId) && seen.add(playlist.playlistId))
+    .flatMap((page) => findAll(page, renderer))
+    .map((item) => toCollection(kind, item))
+    .filter((collection): collection is Collection => collection !== null)
+    .filter((collection) => !seen.has(collection.browseId) && seen.add(collection.browseId))
 }
 
 /** The token for the next page of a library answer, wherever YouTube Music put it this year. */

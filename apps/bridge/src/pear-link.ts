@@ -1,5 +1,7 @@
+import type { Collection, CollectionKind } from '@music-wall/contracts'
 import {
   AUTOPLAY_SCRIPT,
+  LIBRARY_BROWSE_IDS,
   LIBRARY_SCRIPT,
   MAX_LIBRARY_PAGES,
   PEAR_SOCKET_URL,
@@ -8,8 +10,9 @@ import {
   applyPearEvent,
   asLikeState,
   at,
+  browseScript,
+  continuationScript,
   libraryContinuation,
-  libraryPageScript,
   parseAutoplay,
   parseLibrary,
   parsePearEvent,
@@ -84,39 +87,70 @@ export const createPearLink = ({
     })
   }
 
-  const refreshLibrary = async (): Promise<void> => {
-    const first = await page.evaluate(LIBRARY_SCRIPT)
-    if (!first.ok) {
-      log('library.read.failed', { reason: first.reason, detail: first.detail })
-      state.setLibrary({ status: 'unavailable', playlists: state.library().playlists })
-      return
-    }
-    if (at(first.value, 'signedIn') !== true) {
-      log('library.signed-out')
-      state.setLibrary({ status: 'signed-out', playlists: [] })
-      return
-    }
-    const pages: Json[] = [at(first.value, 'page')]
-    for (
-      let token = libraryContinuation(pages[0]);
-      token !== null && pages.length < MAX_LIBRARY_PAGES;
-    ) {
-      const next = await page.evaluate(libraryPageScript(token))
+  /** A shelf's first page and its continuations, up to the cap; a failing page ends it with what it has. */
+  const readPages = async (kind: CollectionKind, first: Json): Promise<Json[]> => {
+    const pages: Json[] = [first]
+    let token = libraryContinuation(first)
+    while (token !== null && pages.length < MAX_LIBRARY_PAGES) {
+      const next = await page.evaluate(continuationScript(token))
       if (!next.ok) {
         log('library.page.failed', {
+          kind,
           page: pages.length + 1,
           reason: next.reason,
           detail: next.detail,
         })
-        break
+        return pages
       }
       pages.push(next.value)
       token = libraryContinuation(next.value)
     }
-    const playlists = parseLibrary(pages)
-    log('library.read', { playlists: playlists.length, pages: pages.length })
-    state.setLibrary({ status: 'ready', playlists })
-    state.setPins(refreshPins(state.pins(), playlists))
+    if (token !== null) log('library.capped', { kind, pages: pages.length })
+    return pages
+  }
+
+  /** The artists or albums shelf; null when its first page fails, so the last one read stays. */
+  const readShelf = async (kind: 'artist' | 'album'): Promise<Collection[] | null> => {
+    const first = await page.evaluate(browseScript(LIBRARY_BROWSE_IDS[kind]))
+    if (!first.ok) {
+      log('library.shelf.failed', { kind, reason: first.reason, detail: first.detail })
+      return null
+    }
+    return parseLibrary(kind, await readPages(kind, first.value))
+  }
+
+  const readLibrary = async (): Promise<void> => {
+    const first = await page.evaluate(LIBRARY_SCRIPT)
+    if (!first.ok) {
+      log('library.read.failed', { reason: first.reason, detail: first.detail })
+      state.setLibrary({ ...state.library(), status: 'unavailable' })
+      return
+    }
+    if (at(first.value, 'signedIn') !== true) {
+      log('library.signed-out')
+      state.setLibrary({ status: 'signed-out', playlists: [], artists: [], albums: [] })
+      return
+    }
+    const playlists = parseLibrary('playlist', await readPages('playlist', at(first.value, 'page')))
+    const artists = (await readShelf('artist')) ?? state.library().artists
+    const albums = (await readShelf('album')) ?? state.library().albums
+    log('library.read', {
+      playlists: playlists.length,
+      artists: artists.length,
+      albums: albums.length,
+    })
+    state.setLibrary({ status: 'ready', playlists, artists, albums })
+    state.setPins(refreshPins(state.pins(), [...playlists, ...artists, ...albums]))
+  }
+
+  let libraryReading: Promise<void> | null = null
+
+  /** One read at a time: a refresh asked for while one runs (a poll, Pear coming back) joins it. */
+  const refreshLibrary = (): Promise<void> => {
+    libraryReading ??= readLibrary().finally(() => {
+      libraryReading = null
+    })
+    return libraryReading
   }
 
   const refreshLikeState = async (): Promise<void> => {

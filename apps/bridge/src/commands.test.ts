@@ -41,12 +41,14 @@ describe('parseCommand', () => {
       type: 'remove-queue-item',
       index: 3,
     })
-    for (const type of ['play-playlist', 'pin-playlist', 'unpin-playlist']) {
-      expect(ok({ type, playlistId: 'RDAMVMh5nDeMvPJZE' })).toEqual({
-        type,
-        playlistId: 'RDAMVMh5nDeMvPJZE',
-      })
+    for (const type of ['play-collection', 'pin-collection', 'unpin-collection']) {
+      expect(ok({ type, browseId: 'MPREb_X0003' })).toEqual({ type, browseId: 'MPREb_X0003' })
     }
+    expect(ok({ type: 'play-track', browseId: 'VLLM', videoId: 'vV0241' })).toEqual({
+      type: 'play-track',
+      browseId: 'VLLM',
+      videoId: 'vV0241',
+    })
     expect(ok({ type: 'enqueue', videoId: 'h5nDeMvPJZE', position: 'next' })).toEqual({
       type: 'enqueue',
       videoId: 'h5nDeMvPJZE',
@@ -75,10 +77,18 @@ describe('parseCommand', () => {
       'enqueue.position must be next or end',
     ],
     [
-      { type: 'play-playlist', playlistId: '"); x' },
-      'play-playlist.playlistId is not a playlist id',
+      { type: 'play-collection', browseId: 'VL"); x' },
+      'play-collection.browseId is not a collection',
     ],
-    [{ type: 'pin-playlist' }, 'pin-playlist.playlistId is not a playlist id'],
+    [{ type: 'pin-collection' }, 'pin-collection.browseId is not a collection'],
+    [
+      { type: 'play-track', browseId: 'UCX1', videoId: 'v' },
+      'play-track.browseId is not a collection',
+    ],
+    [
+      { type: 'play-track', browseId: 'VLLM', videoId: '../x' },
+      'play-track.videoId is not a video id',
+    ],
     [
       { type: 'sign-in', area: { x: 0, y: 0, width: 100, height: 720 } },
       'sign-in.area is not a screen area',
@@ -93,7 +103,7 @@ describe('parseCommand', () => {
     ],
     [{ type: 'sign-in', area: { x: 0, y: 0, width: 800 } }, 'sign-in.area is not a screen area'],
     [{ type: 'sign-in', area: 'everywhere' }, 'sign-in.area is not a screen area'],
-    [{ type: 'unpin-playlist', playlistId: 7 }, 'unpin-playlist.playlistId is not a playlist id'],
+    [{ type: 'unpin-collection', browseId: 7 }, 'unpin-collection.browseId is not a collection'],
   ])('rejects %j with its reason', (body, error) => {
     expect(parseCommand(body)).toEqual({ ok: false, error })
   })
@@ -145,9 +155,10 @@ describe('toPearCall', () => {
 describe('isWallCommand', () => {
   it('knows the commands the page or the bridge carries out', () => {
     expect(isWallCommand({ type: 'sign-in' })).toBe(true)
-    expect(isWallCommand({ type: 'play-playlist', playlistId: 'LM' })).toBe(true)
-    expect(isWallCommand({ type: 'pin-playlist', playlistId: 'LM' })).toBe(true)
-    expect(isWallCommand({ type: 'unpin-playlist', playlistId: 'LM' })).toBe(true)
+    expect(isWallCommand({ type: 'play-collection', browseId: 'VLLM' })).toBe(true)
+    expect(isWallCommand({ type: 'play-track', browseId: 'VLLM', videoId: 'v' })).toBe(true)
+    expect(isWallCommand({ type: 'pin-collection', browseId: 'VLLM' })).toBe(true)
+    expect(isWallCommand({ type: 'unpin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'next' })).toBe(false)
   })
 })

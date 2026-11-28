@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { WebSocketServer } from 'ws'
-import { type PearClient, type PearFailure, parseSearch } from '@music-wall/pear'
+import { type PearClient, type PearFailure, collectionKindOf, parseSearch } from '@music-wall/pear'
+import type { CollectionReader } from './collection-reader.ts'
 import type { CommandRunner } from './command-runner.ts'
 import { parseCommand } from './commands.ts'
 import type { Log } from '@music-wall/log'
@@ -12,6 +13,7 @@ export type BridgeServerOptions = {
   readonly state: WallState
   readonly client: PearClient
   readonly runner: Pick<CommandRunner, 'run'>
+  readonly collections: CollectionReader
   /** The built panels (`apps/panels/dist`). */
   readonly panelsDir: string
   /** Host headers we answer to; anything else is a DNS-rebinding attempt and gets a 421. */
@@ -92,6 +94,7 @@ export const createBridgeServer = ({
   state,
   client,
   runner,
+  collections,
   panelsDir,
   allowedHosts,
   log,
@@ -132,6 +135,16 @@ export const createBridgeServer = ({
     json(response, 200, { results })
   }
 
+  /** A collection's contents, read from YouTube Music's page; a failure is a 503 the panel explains. */
+  const handleCollection = async (url: URL, response: ServerResponse): Promise<void> => {
+    const browseId = url.searchParams.get('browseId')
+    if (collectionKindOf(browseId) === null)
+      return json(response, 400, { error: 'browseId is not a playlist, artist or album' })
+    const read = await collections.read(browseId as string)
+    if (!read.ok) return json(response, 503, { error: read.detail, reason: read.reason })
+    json(response, 200, read.value.contents)
+  }
+
   const serveFile = async (pathname: string, response: ServerResponse): Promise<void> => {
     const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/u, '')
     const isAsset = relative !== '' && !relative.split(sep).includes('..')
@@ -169,6 +182,7 @@ export const createBridgeServer = ({
       return void handleCommand(request, response)
     }
     if (route === 'GET /api/search') return void handleSearch(url, response)
+    if (route === 'GET /api/collection') return void handleCollection(url, response)
     if (url.pathname.startsWith('/api/')) return json(response, 404, { error: 'no such route' })
     if (request.method !== 'GET') return json(response, 405, { error: 'method not allowed' })
     return void serveFile(url.pathname, response)

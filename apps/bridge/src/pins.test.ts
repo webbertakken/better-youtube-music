@@ -1,55 +1,71 @@
+import type { Collection } from '@music-wall/contracts'
 import { describe, expect, it } from 'vitest'
 import { MAX_PINS, parsePins, pin, refreshPins, unpin } from './pins.ts'
 
-const list = (playlistId: string, title = playlistId) => ({
-  playlistId,
+const pinned = (browseId: string, title = browseId): Collection => ({
+  kind: browseId.startsWith('VL') ? 'playlist' : browseId.startsWith('MPREb_') ? 'album' : 'artist',
+  browseId,
   title,
   subtitle: 'Playlist',
   thumbnailUrl: null,
 })
 
 describe('parsePins', () => {
-  it('reads valid pins and drops malformed ones', () => {
+  it('reads playlists, artists and albums, and drops malformed pins', () => {
     const text = JSON.stringify([
-      list('PL1'),
-      { playlistId: 'x' },
-      list('LM'),
-      { ...list('PL2'), thumbnailUrl: 'u' },
+      pinned('VLPL1'),
+      { browseId: 'VLx' },
+      pinned('MPREb_X1'),
+      { ...pinned('MPLAUCX2'), thumbnailUrl: 'u' },
+      { ...pinned('VLPL3'), kind: 'album' },
+      { ...pinned('UCX4'), kind: 'artist' },
       null,
     ])
-    expect(parsePins(text).map((each) => each.playlistId)).toEqual(['PL1', 'LM', 'PL2'])
+    expect(parsePins(text).map((each) => each.browseId)).toEqual(['VLPL1', 'MPREb_X1', 'MPLAUCX2'])
+  })
+
+  it('reads a pin of the playlist-only format as a playlist', () => {
+    const old = { playlistId: 'PL1', title: 'Metal', subtitle: 'Playlist', thumbnailUrl: 'u' }
+    expect(parsePins(JSON.stringify([old, { ...old, playlistId: 'x"' }]))).toEqual([
+      {
+        kind: 'playlist',
+        browseId: 'VLPL1',
+        title: 'Metal',
+        subtitle: 'Playlist',
+        thumbnailUrl: 'u',
+      },
+    ])
   })
 
   it('reads no file, bad JSON or a non-list as no pins, and caps the count', () => {
     expect(parsePins(null)).toEqual([])
     expect(parsePins('{')).toEqual([])
     expect(parsePins('{}')).toEqual([])
-    const many = Array.from({ length: MAX_PINS + 5 }, (_, index) => list(`PL${index}`))
+    const many = Array.from({ length: MAX_PINS + 5 }, (_, index) => pinned(`VLPL${index}`))
     expect(parsePins(JSON.stringify(many))).toHaveLength(MAX_PINS)
   })
 })
 
 describe('pin and unpin', () => {
   it('adds at the end, once', () => {
-    expect(pin([list('A1')], list('B2'))).toEqual([list('A1'), list('B2')])
-    expect(pin([list('A1')], list('A1'))).toEqual([list('A1')])
+    expect(pin([pinned('VLA1')], pinned('MPREb_B2'))).toEqual([pinned('VLA1'), pinned('MPREb_B2')])
+    expect(pin([pinned('VLA1')], pinned('VLA1'))).toEqual([pinned('VLA1')])
   })
 
   it('refuses a pin past the cap', () => {
-    const full = Array.from({ length: MAX_PINS }, (_, index) => list(`PL${index}`))
-    expect(pin(full, list('ZZ'))).toBeNull()
+    const full = Array.from({ length: MAX_PINS }, (_, index) => pinned(`VLPL${index}`))
+    expect(pin(full, pinned('VLZZ'))).toBeNull()
   })
 
-  it('removes by playlist id', () => {
-    expect(unpin([list('A1'), list('B2')], 'A1')).toEqual([list('B2')])
+  it('removes by browse id', () => {
+    expect(unpin([pinned('VLA1'), pinned('MPREb_B2')], 'VLA1')).toEqual([pinned('MPREb_B2')])
   })
 })
 
 describe('refreshPins', () => {
   it('takes the library’s newer title, and keeps a pin the library no longer has', () => {
-    expect(refreshPins([list('A1', 'old'), list('B2', 'gone')], [list('A1', 'new')])).toEqual([
-      list('A1', 'new'),
-      list('B2', 'gone'),
-    ])
+    expect(
+      refreshPins([pinned('VLA1', 'old'), pinned('MPREb_B2', 'gone')], [pinned('VLA1', 'new')]),
+    ).toEqual([pinned('VLA1', 'new'), pinned('MPREb_B2', 'gone')])
   })
 })

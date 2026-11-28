@@ -4,9 +4,9 @@ import {
   AUTOPLAY_SCRIPT,
   LIBRARY_SCRIPT,
   SIGN_IN_SCRIPT,
-  isPlaylistId,
-  libraryPageScript,
-  playPlaylistScript,
+  browseScript,
+  continuationScript,
+  playScript,
 } from './page-scripts.ts'
 
 /** A stand-in for YouTube Music's page: just the parts the scripts touch. */
@@ -90,13 +90,31 @@ describe('LIBRARY_SCRIPT', () => {
   })
 })
 
-describe('libraryPageScript', () => {
+describe('browseScript', () => {
+  it('asks for a library shelf or a collection by its browse id', async () => {
+    const page = fakePage()
+    await page.run(browseScript('FEmusic_liked_albums'))
+    await page.run(browseScript('MPLAUCX0137'))
+    expect(page.fetches).toEqual([
+      { path: '/browse', body: { browseId: 'FEmusic_liked_albums' } },
+      { path: '/browse', body: { browseId: 'MPLAUCX0137' } },
+    ])
+    expect(await fakePage({ app: false }).run(browseScript('VLLM'))).toBeNull()
+  })
+
+  it('refuses any other id, so nothing else is ever spliced in', () => {
+    expect(() => browseScript('VLx"); evil()')).toThrow('not a browse id')
+    expect(() => browseScript('FEmusic_history')).toThrow('not a browse id')
+  })
+})
+
+describe('continuationScript', () => {
   it('asks for the page after the token, the token spliced in as a string', async () => {
     const page = fakePage()
     const token = 'abc"); alert(1); ("'
-    await page.run(libraryPageScript(token))
+    await page.run(continuationScript(token))
     expect(page.fetches).toEqual([{ path: '/browse', body: { continuation: token } }])
-    expect(await fakePage({ app: false }).run(libraryPageScript('x'))).toBeNull()
+    expect(await fakePage({ app: false }).run(continuationScript('x'))).toBeNull()
   })
 })
 
@@ -107,27 +125,29 @@ describe('AUTOPLAY_SCRIPT', () => {
   })
 })
 
-describe('playPlaylistScript', () => {
-  it('navigates to the playlist’s watch endpoint, as a click would', () => {
+const navigation = (watchEndpoint: unknown) => ({
+  type: 'yt-navigate',
+  bubbles: true,
+  detail: { endpoint: { watchEndpoint } },
+})
+
+describe('playScript', () => {
+  it('navigates to a list, a song within a list, or a song, as a click would', () => {
     const page = fakePage()
-    expect(page.run(playPlaylistScript('PLe7NAU0z27etlUS65KGA1i12xef4Ds1J-'))).toBe(true)
+    expect(page.run(playScript({ playlistId: 'PLe7NAU0z27etlUS65KGA1i12xef4Ds1J-' }))).toBe(true)
+    page.run(playScript({ playlistId: 'OLAK5uy_P0767', videoId: 'vV0766' }))
+    page.run(playScript({ videoId: 'vV0873' }))
     expect(page.events).toEqual([
-      {
-        type: 'yt-navigate',
-        bubbles: true,
-        detail: {
-          endpoint: { watchEndpoint: { playlistId: 'PLe7NAU0z27etlUS65KGA1i12xef4Ds1J-' } },
-        },
-      },
+      navigation({ playlistId: 'PLe7NAU0z27etlUS65KGA1i12xef4Ds1J-' }),
+      navigation({ videoId: 'vV0766', playlistId: 'OLAK5uy_P0767' }),
+      navigation({ videoId: 'vV0873' }),
     ])
-    expect(fakePage({ app: false }).run(playPlaylistScript('LM'))).toBe(false)
+    expect(fakePage({ app: false }).run(playScript({ playlistId: 'LM' }))).toBe(false)
   })
 
-  it('refuses anything that is not a playlist id', () => {
-    expect(() => playPlaylistScript('x"); evil()')).toThrow('not a playlist id')
-    expect(isPlaylistId('LM')).toBe(true)
-    expect(isPlaylistId('L')).toBe(false)
-    expect(isPlaylistId(5)).toBe(false)
+  it('refuses anything that is not a playlist or video id', () => {
+    expect(() => playScript({ playlistId: 'x"); evil()' })).toThrow('not a playlist id')
+    expect(() => playScript({ videoId: 'x"); evil()' })).toThrow('not a video id')
   })
 })
 

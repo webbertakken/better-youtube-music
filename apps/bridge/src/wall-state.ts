@@ -1,10 +1,11 @@
 import {
   type BridgeMessage,
+  type Collection,
   IDLE_PLAYER,
   type Library,
+  LOADING_LIBRARY,
   type PearStatus,
   type Player,
-  type Playlist,
   type Queue,
 } from '@music-wall/contracts'
 
@@ -17,12 +18,12 @@ export type WallState = {
   readonly player: () => Player
   readonly queue: () => Queue
   readonly library: () => Library
-  readonly pins: () => readonly Playlist[]
+  readonly pins: () => readonly Collection[]
   readonly setPear: (pear: PearStatus) => void
   readonly setPlayer: (player: Player) => void
   readonly setQueue: (queue: Queue) => void
   readonly setLibrary: (library: Library) => void
-  readonly setPins: (pins: readonly Playlist[]) => void
+  readonly setPins: (pins: readonly Collection[]) => void
 }
 
 /** One slice of state that emits its message when its value really changed. */
@@ -54,11 +55,11 @@ export const createWallState = (): WallState => {
     emit,
   )
   const library = slice<Library>(
-    { status: 'loading', playlists: [] },
+    LOADING_LIBRARY,
     (value) => ({ type: 'library', library: value }),
     emit,
   )
-  const pins = slice<readonly Playlist[]>([], (value) => ({ type: 'pins', pins: value }), emit)
+  const pins = slice<readonly Collection[]>([], (value) => ({ type: 'pins', pins: value }), emit)
 
   return {
     snapshot: () => [

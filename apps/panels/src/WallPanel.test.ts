@@ -1,30 +1,63 @@
-import { render, screen } from '@testing-library/svelte'
+import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import WallPanel from './WallPanel.svelte'
-import { playlist, queueItem } from './test-data.ts'
+import { collection, queueItem, track } from './test-data.ts'
 
 const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
+const LIBRARY = {
+  status: 'ready' as const,
+  playlists: [collection('playlist', 'LM'), collection('playlist', 'PL1')],
+  artists: [],
+  albums: [],
+}
 
 describe('WallPanel', () => {
-  it('lays out pinned lists, playlists and up next, left to right', () => {
+  it('lays out the library, its contents, pinned and up next, left to right', () => {
     render(WallPanel, {
       queue: QUEUE,
-      library: { status: 'ready', playlists: [playlist('LM')] },
-      pins: [playlist('PL1')],
+      library: LIBRARY,
+      pins: [collection('playlist', 'PL1')],
       onCommand: vi.fn(),
     })
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Pinned', 'Playlists', 'Up next'])
+    ).toEqual(['Library', 'Contents', 'Pinned', 'Up next'])
   })
 
-  it('puts sign-in in place of pinned lists and playlists while signed out', async () => {
+  it('opens a picked collection in the second column, with its pin state', async () => {
+    const loadCollection = vi.fn(async (browseId: string) => ({
+      ok: true as const,
+      value: { browseId, summary: '1 song', tracks: [track('v1')] },
+    }))
+    render(WallPanel, {
+      queue: QUEUE,
+      library: LIBRARY,
+      pins: [collection('playlist', 'PL1')],
+      onCommand: vi.fn(),
+      loadCollection,
+    })
+    const library = within(screen.getByRole('list', { name: 'Playlists' }))
+    await userEvent.click(library.getByRole('button', { name: /playlist PL1/u }))
+    expect(loadCollection).toHaveBeenCalledWith('VLPL1')
+    expect(await screen.findByRole('list', { name: 'Songs in playlist PL1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pin playlist PL1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(library.getByRole('button', { name: /playlist LM/u }))
+    expect(screen.getByRole('button', { name: 'Pin playlist LM' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('puts sign-in in place of the library and pinned while signed out', async () => {
     const onCommand = vi.fn()
     render(WallPanel, {
       queue: QUEUE,
-      library: { status: 'signed-out', playlists: [] },
-      pins: [playlist('PL1')],
+      library: { status: 'signed-out', playlists: [], artists: [], albums: [] },
+      pins: [collection('playlist', 'PL1')],
       onCommand,
     })
     expect(
@@ -45,7 +78,7 @@ describe('WallPanel', () => {
       .mockReturnValue({ left: 0, top: 0, width: 1668, height: 720 } as DOMRect)
     render(WallPanel, {
       queue: QUEUE,
-      library: { status: 'signed-out', playlists: [] },
+      library: { status: 'signed-out', playlists: [], artists: [], albums: [] },
       pins: [],
       onCommand,
     })

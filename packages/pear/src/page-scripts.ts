@@ -3,6 +3,9 @@
  * Each is a fixed text; the only value ever spliced in is JSON-encoded after validation.
  */
 
+import { collectionKindOf, isPlaylistId, isVideoId } from './collection-ids.ts'
+import { LIBRARY_BROWSE_IDS } from './library.ts'
+
 /**
  * Whether the page is signed in, and the first library page. The page's network manager carries the
  * account's credentials, which is why this runs there rather than in the bridge.
@@ -14,8 +17,19 @@ export const LIBRARY_SCRIPT = `(async () => {
   return { signedIn, page: await app.networkManager.fetch('/browse', { browseId: 'FEmusic_liked_playlists' }) }
 })()`
 
-/** The library page after `token`. The token is spliced in as a JSON string literal. */
-export const libraryPageScript = (token: string): string => `(() => {
+/** A browse page: a library shelf or a collection. Only those ids are ever spliced in, JSON-encoded. */
+export const browseScript = (browseId: string): string => {
+  const isLibrary = Object.values(LIBRARY_BROWSE_IDS).includes(browseId)
+  if (!isLibrary && collectionKindOf(browseId) === null)
+    throw new Error(`not a browse id: ${browseId}`)
+  return `(() => {
+  const app = document.querySelector('ytmusic-app')
+  return app ? app.networkManager.fetch('/browse', { browseId: ${JSON.stringify(browseId)} }) : null
+})()`
+}
+
+/** The page after `token` (library or collection). The token is spliced in as a JSON string literal. */
+export const continuationScript = (token: string): string => `(() => {
   const app = document.querySelector('ytmusic-app')
   return app ? app.networkManager.fetch('/browse', { continuation: ${JSON.stringify(token)} }) : null
 })()`
@@ -39,21 +53,28 @@ export const SIGN_IN_SCRIPT = `(() => {
   return 'started'
 })()`
 
-const PLAYLIST_ID = /^[\w-]{2,128}$/u
+/** What a click in YouTube Music plays: a list from its start, or a song within a list (or alone). */
+export type WatchTarget =
+  | { readonly playlistId: string; readonly videoId?: string }
+  | { readonly videoId: string; readonly playlistId?: string }
 
-export const isPlaylistId = (value: unknown): value is string =>
-  typeof value === 'string' && PLAYLIST_ID.test(value)
-
-/** Starts a playlist the way a click in YouTube Music does: a navigation to its watch endpoint. */
-export const playPlaylistScript = (playlistId: string): string => {
-  if (!isPlaylistId(playlistId)) throw new Error(`not a playlist id: ${playlistId}`)
+/** Starts playing the way a click in YouTube Music does: a navigation to a watch endpoint of validated ids. */
+export const playScript = (target: WatchTarget): string => {
+  const { playlistId, videoId } = target
+  if (playlistId !== undefined && !isPlaylistId(playlistId))
+    throw new Error(`not a playlist id: ${playlistId}`)
+  if (videoId !== undefined && !isVideoId(videoId)) throw new Error(`not a video id: ${videoId}`)
+  const watchEndpoint = {
+    ...(videoId === undefined ? {} : { videoId }),
+    ...(playlistId === undefined ? {} : { playlistId }),
+  }
   return `(() => {
   const app = document.querySelector('ytmusic-app')
   if (!app) return false
   app.dispatchEvent(new CustomEvent('yt-navigate', {
     bubbles: true,
     composed: true,
-    detail: { endpoint: { watchEndpoint: { playlistId: ${JSON.stringify(playlistId)} } } },
+    detail: { endpoint: { watchEndpoint: ${JSON.stringify(watchEndpoint)} } },
   }))
   return true
 })()`

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { sendCommand } from './bridge-api.ts'
+import { fetchCollection, sendCommand } from './bridge-api.ts'
 
 const answer = (status: number, body?: unknown) =>
   vi.fn(
@@ -43,6 +43,32 @@ describe('sendCommand', () => {
       throw new TypeError('Failed to fetch')
     }) as unknown as typeof fetch
     expect(await sendCommand({ type: 'next' }, fetchImpl)).toEqual({
+      ok: false,
+      error: 'Music wall is not running.',
+    })
+  })
+})
+
+describe('fetchCollection', () => {
+  const CONTENTS = { browseId: 'VLPL1', summary: '0 songs', tracks: [] }
+
+  it('asks the bridge for a collection by its browse id', async () => {
+    const fetchImpl = answer(200, CONTENTS)
+    expect(await fetchCollection('VLPL-1_x', fetchImpl)).toEqual({ ok: true, value: CONTENTS })
+    expect(fetchImpl).toHaveBeenCalledWith('/api/collection?browseId=VLPL-1_x')
+  })
+
+  it('explains why it could not', async () => {
+    expect(
+      await fetchCollection('VLPL1', answer(503, { error: 'the page did not answer' })),
+    ).toEqual({
+      ok: false,
+      error: 'the page did not answer',
+    })
+    const unreachable = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }) as unknown as typeof fetch
+    expect(await fetchCollection('VLPL1', unreachable)).toEqual({
       ok: false,
       error: 'Music wall is not running.',
     })

@@ -1,4 +1,4 @@
-import type { Command } from '@music-wall/contracts'
+import type { Command, CollectionContents } from '@music-wall/contracts'
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -25,6 +25,21 @@ export const sendCommand = async (
       body: JSON.stringify(command),
     })
     return response.ok ? { ok: true, value: null } : { ok: false, error: await errorOf(response) }
+  } catch {
+    return { ok: false, error: UNREACHABLE }
+  }
+}
+
+/** What a collection holds, read through the bridge from YouTube Music. */
+export const fetchCollection = async (
+  browseId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<CollectionContents>> => {
+  try {
+    const response = await fetchImpl(`/api/collection?browseId=${encodeURIComponent(browseId)}`)
+    return response.ok
+      ? { ok: true, value: (await response.json()) as CollectionContents }
+      : { ok: false, error: await errorOf(response) }
   } catch {
     return { ok: false, error: UNREACHABLE }
   }

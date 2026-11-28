@@ -1,5 +1,11 @@
 import type { Command, ScreenArea } from '@music-wall/contracts'
-import { type PearClient, SIGN_IN_SCRIPT, playPlaylistScript } from '@music-wall/pear'
+import {
+  type PearClient,
+  SIGN_IN_SCRIPT,
+  type WatchTarget,
+  playScript,
+  playlistIdOf,
+} from '@music-wall/pear'
 import type { Log } from '@music-wall/log'
 import {
   type WallCommand,
@@ -8,8 +14,9 @@ import {
   isWallCommand,
   toPearCall,
 } from './commands.ts'
+import type { CollectionReader } from './collection-reader.ts'
 import type { PearLink } from './pear-link.ts'
-import type { PearPage } from './pear-page.ts'
+import type { PageFailure, PearPage } from './pear-page.ts'
 import { MAX_PINS, pin, unpin } from './pins.ts'
 import type { WallState } from './wall-state.ts'
 
@@ -30,28 +37,69 @@ export type CommandRunnerOptions = {
   readonly pearWindow: PearWindow
   readonly client: PearClient
   readonly page: PearPage
+  readonly collections: CollectionReader
   readonly state: WallState
   readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState'>
   readonly log: Log
 }
 
-/** YouTube Music takes a moment to load a playlist's queue after the navigation. */
-export const PLAYLIST_SETTLE_MS = 1_500
+/** YouTube Music takes a moment to load the new queue after a navigation to play. */
+export const QUEUE_SETTLE_MS = 1_500
+
+const pageFailure = (failure: PageFailure): CommandOutcome => ({
+  ok: false,
+  status: 503,
+  error: failure.detail,
+  reason: failure.reason,
+})
 
 export const createCommandRunner = ({
   client,
   page,
+  collections,
   pearWindow,
   state,
   link,
   log,
 }: CommandRunnerOptions) => {
+  /** A navigation to play, as a click does; the queue is re-read once YouTube Music has loaded it. */
+  const startPlaying = async (target: WatchTarget): Promise<CommandOutcome> => {
+    const result = await page.evaluate(playScript(target))
+    if (!result.ok) return pageFailure(result)
+    if (result.value !== true)
+      return { ok: false, status: 503, error: 'YouTube Music’s page is not ready' }
+    setTimeout(() => void link.refreshQueue(), QUEUE_SETTLE_MS)
+    return { ok: true }
+  }
+
+  /** A playlist plays by its own id; an album or an artist by the list its page names, or its first song. */
+  const playCollection = async (browseId: string): Promise<CommandOutcome> => {
+    const playlistId = playlistIdOf(browseId)
+    if (playlistId !== null) return startPlaying({ playlistId })
+    const read = await collections.read(browseId)
+    if (!read.ok) return pageFailure(read)
+    const listed = read.value.playlistId
+    const first = read.value.contents.tracks[0]
+    if (listed !== null) return startPlaying({ playlistId: listed })
+    if (first !== undefined) return startPlaying({ videoId: first.videoId })
+    return { ok: false, status: 404, error: 'that collection has nothing to play' }
+  }
+
+  /** A song within its collection, so what follows is the rest of it. */
+  const playTrack = async (browseId: string, videoId: string): Promise<CommandOutcome> => {
+    const read = await collections.read(browseId)
+    if (!read.ok) return pageFailure(read)
+    if (!read.value.contents.tracks.some((track) => track.videoId === videoId))
+      return { ok: false, status: 404, error: 'that song is not in the collection' }
+    const { playlistId } = read.value
+    return startPlaying(playlistId === null ? { videoId } : { videoId, playlistId })
+  }
+
   const runWallCommand = async (command: WallCommand): Promise<CommandOutcome> => {
     switch (command.type) {
       case 'sign-in': {
         const result = await page.evaluate(SIGN_IN_SCRIPT)
-        if (!result.ok)
-          return { ok: false, status: 503, error: result.detail, reason: result.reason }
+        if (!result.ok) return pageFailure(result)
         if (result.value === 'no-link') {
           return {
             ok: false,
@@ -69,30 +117,26 @@ export const createCommandRunner = ({
         }
         return { ok: true }
       }
-      case 'play-playlist': {
-        const result = await page.evaluate(playPlaylistScript(command.playlistId))
-        if (!result.ok)
-          return { ok: false, status: 503, error: result.detail, reason: result.reason }
-        if (result.value !== true)
-          return { ok: false, status: 503, error: 'YouTube Music’s page is not ready' }
-        setTimeout(() => void link.refreshQueue(), PLAYLIST_SETTLE_MS)
-        return { ok: true }
-      }
-      case 'pin-playlist': {
-        const playlist = state
-          .library()
-          .playlists.find((each) => each.playlistId === command.playlistId)
-        if (playlist === undefined)
-          return { ok: false, status: 404, error: 'that playlist is not in the library' }
-        const pinned = pin(state.pins(), playlist)
+      case 'play-collection':
+        return playCollection(command.browseId)
+      case 'play-track':
+        return playTrack(command.browseId, command.videoId)
+      case 'pin-collection': {
+        const { playlists, artists, albums } = state.library()
+        const collection = [...playlists, ...artists, ...albums].find(
+          (each) => each.browseId === command.browseId,
+        )
+        if (collection === undefined)
+          return { ok: false, status: 404, error: 'that is not in the library' }
+        const pinned = pin(state.pins(), collection)
         if (pinned === null)
-          return { ok: false, status: 409, error: `at most ${MAX_PINS} lists can be pinned` }
+          return { ok: false, status: 409, error: `at most ${MAX_PINS} can be pinned` }
         state.setPins(pinned)
         return { ok: true }
       }
-      // unpin-playlist: the last wall command, so no path falls out of the switch.
+      // unpin-collection: the last wall command, so no path falls out of the switch.
       default:
-        state.setPins(unpin(state.pins(), command.playlistId))
+        state.setPins(unpin(state.pins(), command.browseId))
         return { ok: true }
     }
   }

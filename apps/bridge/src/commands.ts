@@ -1,5 +1,5 @@
 import type { Command, ScreenArea } from '@music-wall/contracts'
-import { type HttpMethod, isPlaylistId } from '@music-wall/pear'
+import { type HttpMethod, collectionKindOf, isVideoId } from '@music-wall/pear'
 
 export type CommandParse =
   | { readonly ok: true; readonly command: Command }
@@ -21,7 +21,6 @@ const SIMPLE = new Set([
   'like',
   'dislike',
 ])
-const VIDEO_ID = /^[\w-]{1,64}$/u
 const MAX_VOLUME = 100
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -76,8 +75,7 @@ export const parseCommand = (body: unknown): CommandParse => {
     }
     case 'enqueue': {
       const { videoId, position } = body
-      if (typeof videoId !== 'string' || !VIDEO_ID.test(videoId))
-        return rejected('enqueue.videoId is not a video id')
+      if (!isVideoId(videoId)) return rejected('enqueue.videoId is not a video id')
       if (position !== 'next' && position !== 'end')
         return rejected('enqueue.position must be next or end')
       return { ok: true, command: { type, videoId, position } }
@@ -89,13 +87,20 @@ export const parseCommand = (body: unknown): CommandParse => {
         ? { ok: true, command: { type, area } }
         : rejected('sign-in.area is not a screen area')
     }
-    case 'play-playlist':
-    case 'pin-playlist':
-    case 'unpin-playlist': {
-      const playlistId = body['playlistId']
-      return isPlaylistId(playlistId)
-        ? { ok: true, command: { type, playlistId } }
-        : rejected(`${type}.playlistId is not a playlist id`)
+    case 'play-collection':
+    case 'pin-collection':
+    case 'unpin-collection': {
+      const browseId = body['browseId']
+      return collectionKindOf(browseId) === null
+        ? rejected(`${type}.browseId is not a collection`)
+        : { ok: true, command: { type, browseId: browseId as string } }
+    }
+    case 'play-track': {
+      const { browseId, videoId } = body
+      if (collectionKindOf(browseId) === null)
+        return rejected('play-track.browseId is not a collection')
+      if (!isVideoId(videoId)) return rejected('play-track.videoId is not a video id')
+      return { ok: true, command: { type, browseId: browseId as string, videoId } }
     }
     default:
       return rejected(`unknown command ${type}`)
@@ -105,15 +110,18 @@ export const parseCommand = (body: unknown): CommandParse => {
 /** Commands YouTube Music's page or the bridge itself carries out, rather than Pear's API. */
 export type WallCommand = Extract<
   Command,
-  { type: 'sign-in' | 'play-playlist' | 'pin-playlist' | 'unpin-playlist' }
+  {
+    type: 'sign-in' | 'play-collection' | 'play-track' | 'pin-collection' | 'unpin-collection'
+  }
 >
 export type PearCommand = Exclude<Command, WallCommand>
 
 const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'sign-in',
-  'play-playlist',
-  'pin-playlist',
-  'unpin-playlist',
+  'play-collection',
+  'play-track',
+  'pin-collection',
+  'unpin-collection',
 ])
 
 export const isWallCommand = (command: Command): command is WallCommand =>

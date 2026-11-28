@@ -1,19 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PearClient, PearResult } from '@music-wall/pear'
-import { PLAYLIST_SETTLE_MS, createCommandRunner } from './command-runner.ts'
+import type { Collection } from '@music-wall/contracts'
+import type { CollectionRead } from './collection-reader.ts'
+import { QUEUE_SETTLE_MS, createCommandRunner } from './command-runner.ts'
 import type { PageResult, PearPage } from './pear-page.ts'
 import { MAX_PINS } from './pins.ts'
 import { createWallState } from './wall-state.ts'
 
-const LIST = (playlistId: string) => ({
-  playlistId,
-  title: playlistId,
+const LIST = (browseId: string): Collection => ({
+  kind: browseId.startsWith('VL') ? 'playlist' : browseId.startsWith('MPREb_') ? 'album' : 'artist',
+  browseId,
+  title: browseId,
   subtitle: '',
   thumbnailUrl: null,
 })
+const TRACK = (videoId: string) => ({
+  videoId,
+  title: videoId,
+  subtitle: '',
+  durationText: '1:00',
+  thumbnailUrl: null,
+})
+const ALBUM: CollectionRead = {
+  ok: true,
+  value: {
+    contents: { browseId: 'MPREb_X1', summary: '2 songs', tracks: [TRACK('v1'), TRACK('v2')] },
+    playlistId: 'OLAK5uy_P1',
+  },
+}
 
 const setup = (
-  options: { pear?: PearResult<unknown>; page?: PageResult; pearWindow?: boolean } = {},
+  options: {
+    pear?: PearResult<unknown>
+    page?: PageResult
+    pearWindow?: boolean
+    collection?: CollectionRead
+  } = {},
 ) => {
   const calls: string[] = []
   const scripts: string[] = []
@@ -35,11 +57,23 @@ const setup = (
     close: () => undefined,
   }
   const state = createWallState()
-  state.setLibrary({ status: 'ready', playlists: [LIST('LM'), LIST('PL1')] })
+  state.setLibrary({
+    status: 'ready',
+    playlists: [LIST('VLLM'), LIST('VLPL1')],
+    artists: [LIST('MPLAUCX1')],
+    albums: [LIST('MPREb_X1')],
+  })
+  const read: string[] = []
   const shown: unknown[] = []
   const runner = createCommandRunner({
     client,
     page,
+    collections: {
+      read: async (browseId) => {
+        read.push(browseId)
+        return options.collection ?? ALBUM
+      },
+    },
     pearWindow: {
       showAt: async (area) => {
         shown.push(area)
@@ -53,7 +87,7 @@ const setup = (
     },
     log: (event) => logs.push(event),
   })
-  return { runner, calls, scripts, refreshed, logs, state, shown }
+  return { runner, calls, scripts, refreshed, logs, state, shown, read }
 }
 
 describe('createCommandRunner', () => {
@@ -132,26 +166,89 @@ describe('createCommandRunner', () => {
     expect(noWindow.logs).toContain('sign-in.window.missing')
   })
 
-  it('plays a playlist in the page, then re-reads the queue once it has loaded', async () => {
-    const { runner, scripts, refreshed } = setup()
-    expect(await runner.run({ type: 'play-playlist', playlistId: 'PL1' })).toEqual({ ok: true })
-    expect(scripts[0]).toContain('"PL1"')
+  it('plays a playlist by its own id, then re-reads the queue once it has loaded', async () => {
+    const { runner, scripts, refreshed, read } = setup()
+    expect(await runner.run({ type: 'play-collection', browseId: 'VLPL1' })).toEqual({ ok: true })
+    expect(scripts[0]).toContain('{"playlistId":"PL1"}')
+    expect(read).toEqual([])
     expect(refreshed).toEqual([])
-    await vi.advanceTimersByTimeAsync(PLAYLIST_SETTLE_MS)
+    await vi.advanceTimersByTimeAsync(QUEUE_SETTLE_MS)
     expect(refreshed).toEqual(['queue'])
   })
 
-  it('says why a playlist did not start', async () => {
+  it('plays an album or artist by the list its page names, else by its first song', async () => {
+    const album = setup()
+    expect(await album.runner.run({ type: 'play-collection', browseId: 'MPREb_X1' })).toEqual({
+      ok: true,
+    })
+    expect(album.read).toEqual(['MPREb_X1'])
+    expect(album.scripts[0]).toContain('{"playlistId":"OLAK5uy_P1"}')
+    const unlisted = setup({
+      collection: { ok: true, value: { ...ALBUM.value, playlistId: null } } as CollectionRead,
+    })
+    await unlisted.runner.run({ type: 'play-collection', browseId: 'MPLAUCX1' })
+    expect(unlisted.scripts[0]).toContain('{"videoId":"v1"}')
+  })
+
+  it('says when a collection has nothing to play, or could not be read', async () => {
+    const empty = setup({
+      collection: {
+        ok: true,
+        value: {
+          contents: { browseId: 'MPLAUCX1', summary: '0 songs', tracks: [] },
+          playlistId: null,
+        },
+      },
+    })
+    expect(await empty.runner.run({ type: 'play-collection', browseId: 'MPLAUCX1' })).toEqual({
+      ok: false,
+      status: 404,
+      error: 'that collection has nothing to play',
+    })
+    const down = setup({ collection: { ok: false, reason: 'timeout', detail: 'slow' } })
+    expect(await down.runner.run({ type: 'play-collection', browseId: 'MPREb_X1' })).toEqual({
+      ok: false,
+      status: 503,
+      error: 'slow',
+      reason: 'timeout',
+    })
+    expect(
+      await down.runner.run({ type: 'play-track', browseId: 'MPREb_X1', videoId: 'v1' }),
+    ).toMatchObject({ status: 503, reason: 'timeout' })
+  })
+
+  it('plays a song within its collection, so the rest of it follows', async () => {
+    const { runner, scripts } = setup()
+    expect(await runner.run({ type: 'play-track', browseId: 'MPREb_X1', videoId: 'v2' })).toEqual({
+      ok: true,
+    })
+    expect(scripts[0]).toContain('{"videoId":"v2","playlistId":"OLAK5uy_P1"}')
+    const unlisted = setup({
+      collection: { ok: true, value: { ...ALBUM.value, playlistId: null } } as CollectionRead,
+    })
+    await unlisted.runner.run({ type: 'play-track', browseId: 'MPLAUCX1', videoId: 'v2' })
+    expect(unlisted.scripts[0]).toContain('{"videoId":"v2"}')
+  })
+
+  it('refuses a song that is not in the collection', async () => {
+    const { runner, scripts } = setup()
+    expect(
+      await runner.run({ type: 'play-track', browseId: 'MPREb_X1', videoId: 'elsewhere' }),
+    ).toEqual({ ok: false, status: 404, error: 'that song is not in the collection' })
+    expect(scripts).toEqual([])
+  })
+
+  it('says why playing did not start', async () => {
     expect(
       await setup({ page: { ok: false, reason: 'unavailable', detail: 'no port' } }).runner.run({
-        type: 'play-playlist',
-        playlistId: 'PL1',
+        type: 'play-collection',
+        browseId: 'VLPL1',
       }),
     ).toEqual({ ok: false, status: 503, error: 'no port', reason: 'unavailable' })
     expect(
       await setup({ page: { ok: true, value: false } }).runner.run({
-        type: 'play-playlist',
-        playlistId: 'PL1',
+        type: 'play-collection',
+        browseId: 'VLPL1',
       }),
     ).toEqual({
       ok: false,
@@ -160,27 +257,27 @@ describe('createCommandRunner', () => {
     })
   })
 
-  it('pins a library playlist, once, and unpins it', async () => {
+  it('pins a playlist, an artist and an album from the library, once, and unpins', async () => {
     const { runner, state } = setup()
-    expect(await runner.run({ type: 'pin-playlist', playlistId: 'PL1' })).toEqual({ ok: true })
-    expect(await runner.run({ type: 'pin-playlist', playlistId: 'PL1' })).toEqual({ ok: true })
-    expect(state.pins()).toEqual([LIST('PL1')])
-    expect(await runner.run({ type: 'unpin-playlist', playlistId: 'PL1' })).toEqual({ ok: true })
-    expect(state.pins()).toEqual([])
+    for (const browseId of ['VLPL1', 'MPLAUCX1', 'MPREb_X1', 'VLPL1'])
+      expect(await runner.run({ type: 'pin-collection', browseId })).toEqual({ ok: true })
+    expect(state.pins()).toEqual([LIST('VLPL1'), LIST('MPLAUCX1'), LIST('MPREb_X1')])
+    expect(await runner.run({ type: 'unpin-collection', browseId: 'VLPL1' })).toEqual({ ok: true })
+    expect(state.pins()).toEqual([LIST('MPLAUCX1'), LIST('MPREb_X1')])
   })
 
   it('refuses to pin what is not in the library, or past the cap', async () => {
     const { runner, state } = setup()
-    expect(await runner.run({ type: 'pin-playlist', playlistId: 'PLmissing' })).toEqual({
+    expect(await runner.run({ type: 'pin-collection', browseId: 'VLPLmissing' })).toEqual({
       ok: false,
       status: 404,
-      error: 'that playlist is not in the library',
+      error: 'that is not in the library',
     })
-    state.setPins(Array.from({ length: MAX_PINS }, (_, index) => LIST(`PX${index}`)))
-    expect(await runner.run({ type: 'pin-playlist', playlistId: 'LM' })).toEqual({
+    state.setPins(Array.from({ length: MAX_PINS }, (_, index) => LIST(`VLPX${index}`)))
+    expect(await runner.run({ type: 'pin-collection', browseId: 'VLLM' })).toEqual({
       ok: false,
       status: 409,
-      error: `at most ${MAX_PINS} lists can be pinned`,
+      error: `at most ${MAX_PINS} can be pinned`,
     })
   })
 })

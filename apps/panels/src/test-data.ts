@@ -1,4 +1,11 @@
-import { IDLE_PLAYER, type Player, type Playlist, type QueueItem } from '@music-wall/contracts'
+import {
+  type Collection,
+  type CollectionKind,
+  IDLE_PLAYER,
+  type Player,
+  type QueueItem,
+  type Track,
+} from '@music-wall/contracts'
 
 export const SONG = {
   videoId: 'h5nDeMvPJZE',
@@ -28,10 +35,31 @@ export const queueItem = (index: number, overrides: Partial<QueueItem> = {}): Qu
   ...overrides,
 })
 
-export const playlist = (playlistId: string, overrides: Partial<Playlist> = {}): Playlist => ({
-  playlistId,
-  title: `List ${playlistId}`,
-  subtitle: 'Playlist • Webber',
-  thumbnailUrl: `https://lh3.googleusercontent.com/${playlistId}`,
+const PREFIX: Readonly<Record<CollectionKind, string>> = {
+  playlist: 'VL',
+  artist: 'MPLAUC',
+  album: 'MPREb_',
+}
+
+/** A collection of the kind, its browse id the kind's prefix and `id`. */
+export const collection = (
+  kind: CollectionKind,
+  id: string,
+  overrides: Partial<Collection> = {},
+): Collection => ({
+  kind,
+  browseId: `${PREFIX[kind]}${id}`,
+  title: `${kind} ${id}`,
+  subtitle: kind === 'artist' ? '3 songs' : 'Playlist • Webber',
+  thumbnailUrl: `https://lh3.googleusercontent.com/${id}`,
+  ...overrides,
+})
+
+export const track = (videoId: string, overrides: Partial<Track> = {}): Track => ({
+  videoId,
+  title: `Song ${videoId}`,
+  subtitle: `Band ${videoId}`,
+  durationText: '4:01',
+  thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hq.jpg`,
   ...overrides,
 })

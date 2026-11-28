@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type BridgeMessage, IDLE_PLAYER } from '@music-wall/contracts'
+import { type BridgeMessage, IDLE_PLAYER, LOADING_LIBRARY } from '@music-wall/contracts'
 import { createWallState } from './wall-state.ts'
 
 const ITEM = {
@@ -11,7 +11,13 @@ const ITEM = {
   thumbnailUrl: null,
   isCurrent: true,
 }
-const LIST = { playlistId: 'LM', title: 'Liked music', subtitle: '', thumbnailUrl: null }
+const LIST = {
+  kind: 'playlist' as const,
+  browseId: 'VLLM',
+  title: 'Liked music',
+  subtitle: '',
+  thumbnailUrl: null,
+}
 
 describe('createWallState', () => {
   it('starts offline, idle, empty and loading the library', () => {
@@ -19,7 +25,7 @@ describe('createWallState', () => {
       { type: 'pear', pear: 'offline' },
       { type: 'player', player: IDLE_PLAYER },
       { type: 'queue', queue: { items: [], autoplay: [] } },
-      { type: 'library', library: { status: 'loading', playlists: [] } },
+      { type: 'library', library: LOADING_LIBRARY },
       { type: 'pins', pins: [] },
     ])
   })
@@ -36,7 +42,7 @@ describe('createWallState', () => {
     state.setQueue({ items: [], autoplay: [] })
     state.setQueue({ items: [ITEM], autoplay: [] })
     state.setQueue({ items: [{ ...ITEM }], autoplay: [] })
-    state.setLibrary({ status: 'ready', playlists: [LIST] })
+    state.setLibrary({ ...LOADING_LIBRARY, status: 'ready', playlists: [LIST] })
     state.setPins([LIST])
     state.setPins([{ ...LIST }])
     unsubscribe()

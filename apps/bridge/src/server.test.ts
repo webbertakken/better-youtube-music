@@ -8,6 +8,7 @@ import { WebSocket } from 'ws'
 import type { BridgeMessage } from '@music-wall/contracts'
 import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
+import type { CollectionRead } from './collection-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { MAX_BODY_BYTES, createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
@@ -37,12 +38,18 @@ const start = async (options: { panels?: boolean } = {}) => {
   const logs: string[] = []
   const state = createWallState()
   const allowedHosts = new Set<string>()
+  const collectionReads = new Map<string, CollectionRead>()
+  const collections = {
+    read: async (browseId: string): Promise<CollectionRead> =>
+      collectionReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
+  }
   const { server, close } = createBridgeServer({
     state,
     client,
     runner: createCommandRunner({
       client,
       page: { evaluate: async () => ({ ok: true, value: true }), close: () => undefined },
+      collections,
       pearWindow: { showAt: async () => true },
       state,
       link: {
@@ -51,6 +58,7 @@ const start = async (options: { panels?: boolean } = {}) => {
       },
       log: (event) => logs.push(event),
     }),
+    collections,
     panelsDir,
     allowedHosts,
     log: (event) => logs.push(event),
@@ -60,7 +68,19 @@ const start = async (options: { panels?: boolean } = {}) => {
   const host = `127.0.0.1:${port}`
   allowedHosts.add(host)
   const base = `http://${host}`
-  return { server, close, base, host, calls, answers, refreshed, logs, state, panelsDir }
+  return {
+    server,
+    close,
+    base,
+    host,
+    calls,
+    answers,
+    refreshed,
+    logs,
+    state,
+    panelsDir,
+    collectionReads,
+  }
 }
 
 const post = (base: string, body: string, headers: Record<string, string> = {}) =>
@@ -134,13 +154,44 @@ describe('bridge commands', () => {
     expect(await down.json()).toEqual({ error: 'ECONNREFUSED', reason: 'offline' })
     const missing = await post(
       harness.base,
-      JSON.stringify({ type: 'pin-playlist', playlistId: 'PLnope' }),
+      JSON.stringify({ type: 'pin-collection', browseId: 'VLPLnope' }),
     )
     expect(missing.status).toBe(404)
-    expect(await missing.json()).toEqual({ error: 'that playlist is not in the library' })
+    expect(await missing.json()).toEqual({ error: 'that is not in the library' })
     harness.answers.set('/next', { ok: false, reason: 'http', status: 500, detail: 'boom' })
     expect((await post(harness.base, '{"type":"next"}')).status).toBe(502)
     expect(harness.logs).toContain('command.failed')
+  })
+})
+
+describe('bridge collection', () => {
+  const CONTENTS = {
+    browseId: 'MPREb_X1',
+    summary: '1 song',
+    tracks: [
+      { videoId: 'v1', title: 'One', subtitle: 'Band', durationText: '1:00', thumbnailUrl: null },
+    ],
+  }
+
+  it('answers a collection’s contents, never its list id', async () => {
+    harness.collectionReads.set('MPREb_X1', {
+      ok: true,
+      value: { contents: CONTENTS, playlistId: 'OLAK5uy_P1' },
+    })
+    const response = await fetch(`${harness.base}/api/collection?browseId=MPREb_X1`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual(CONTENTS)
+  })
+
+  it('refuses what is not a collection with 400, and explains an unread one with 503', async () => {
+    for (const query of ['', '?browseId=', '?browseId=UCX1', '?browseId=VL%22x']) {
+      const response = await fetch(`${harness.base}/api/collection${query}`)
+      expect(response.status).toBe(400)
+    }
+    const down = await fetch(`${harness.base}/api/collection?browseId=VLPL1`)
+    expect(down.status).toBe(503)
+    expect(await down.json()).toEqual({ error: 'no port', reason: 'unavailable' })
   })
 })
 

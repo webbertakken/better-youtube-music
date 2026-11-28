@@ -1,10 +1,11 @@
 import {
   type BridgeMessage,
   IDLE_PLAYER,
+  type Collection,
   type Library,
+  LOADING_LIBRARY,
   type PearStatus,
   type Player,
-  type Playlist,
   type Queue,
 } from '@music-wall/contracts'
 
@@ -36,8 +37,8 @@ export class WallConnection {
   pear = $state<PearStatus>('offline')
   player = $state<Player>(IDLE_PLAYER)
   queue = $state<Queue>({ items: [], autoplay: [] })
-  library = $state<Library>({ status: 'loading', playlists: [] })
-  pins = $state<readonly Playlist[]>([])
+  library = $state<Library>(LOADING_LIBRARY)
+  pins = $state<readonly Collection[]>([])
 
   readonly #url: string
   readonly #open: (url: string) => PanelSocket

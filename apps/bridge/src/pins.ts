@@ -1,40 +1,61 @@
-import type { Playlist } from '@music-wall/contracts'
-import { isPlaylistId } from '@music-wall/pear'
+import type { Collection } from '@music-wall/contracts'
+import { collectionKindOf, isPlaylistId } from '@music-wall/pear'
 
-/** At most this many pinned lists: the middle column shows them as tiles, not a scroll. */
+/** At most this many pins: the Pinned column shows them as tiles, not a scroll. */
 export const MAX_PINS = 24
 
-const isPlaylist = (value: unknown): value is Playlist => {
-  if (typeof value !== 'object' || value === null) return false
-  const { playlistId, title, subtitle, thumbnailUrl } = value as Record<string, unknown>
-  return (
-    isPlaylistId(playlistId) &&
-    typeof title === 'string' &&
-    typeof subtitle === 'string' &&
-    (thumbnailUrl === null || typeof thumbnailUrl === 'string')
-  )
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+const hasText = (value: Record<string, unknown>): boolean =>
+  typeof value['title'] === 'string' &&
+  typeof value['subtitle'] === 'string' &&
+  (value['thumbnailUrl'] === null || typeof value['thumbnailUrl'] === 'string')
+
+/** A pin as stored, or as the playlist-only format stored it (`playlistId`); anything else is null. */
+const toPin = (value: unknown): Collection | null => {
+  if (!isRecord(value) || !hasText(value)) return null
+  const { title, subtitle, thumbnailUrl } = value as Omit<Collection, 'kind' | 'browseId'>
+  if ('playlistId' in value) {
+    const { playlistId } = value
+    return isPlaylistId(playlistId)
+      ? { kind: 'playlist', browseId: `VL${playlistId}`, title, subtitle, thumbnailUrl }
+      : null
+  }
+  const kind = collectionKindOf(value['browseId'])
+  return kind !== null && kind === value['kind']
+    ? { kind, browseId: value['browseId'] as string, title, subtitle, thumbnailUrl }
+    : null
 }
 
 /** The pins file's text as pins: anything malformed is dropped, never trusted. */
-export const parsePins = (text: string | null): Playlist[] => {
+export const parsePins = (text: string | null): Collection[] => {
   if (text === null) return []
   try {
     const value: unknown = JSON.parse(text)
-    return Array.isArray(value) ? value.filter(isPlaylist).slice(0, MAX_PINS) : []
+    return Array.isArray(value)
+      ? value
+          .map(toPin)
+          .filter((each): each is Collection => each !== null)
+          .slice(0, MAX_PINS)
+      : []
   } catch {
     return []
   }
 }
 
-/** Pins with this playlist added at the end; pinning twice changes nothing. */
-export const pin = (pins: readonly Playlist[], playlist: Playlist): Playlist[] | null => {
-  if (pins.some((each) => each.playlistId === playlist.playlistId)) return [...pins]
-  return pins.length >= MAX_PINS ? null : [...pins, playlist]
+/** Pins with this collection added at the end; pinning twice changes nothing. */
+export const pin = (pins: readonly Collection[], collection: Collection): Collection[] | null => {
+  if (pins.some((each) => each.browseId === collection.browseId)) return [...pins]
+  return pins.length >= MAX_PINS ? null : [...pins, collection]
 }
 
-export const unpin = (pins: readonly Playlist[], playlistId: string): Playlist[] =>
-  pins.filter((each) => each.playlistId !== playlistId)
+export const unpin = (pins: readonly Collection[], browseId: string): Collection[] =>
+  pins.filter((each) => each.browseId !== browseId)
 
-/** A pin takes the library's newer title and artwork, when the library still has the playlist. */
-export const refreshPins = (pins: readonly Playlist[], library: readonly Playlist[]): Playlist[] =>
-  pins.map((each) => library.find((playlist) => playlist.playlistId === each.playlistId) ?? each)
+/** A pin takes the library's newer title and artwork, when the library still has the collection. */
+export const refreshPins = (
+  pins: readonly Collection[],
+  library: readonly Collection[],
+): Collection[] =>
+  pins.map((each) => library.find((collection) => collection.browseId === each.browseId) ?? each)

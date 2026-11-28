@@ -1,40 +1,35 @@
 <script lang="ts">
-  import ListMusic from '@lucide/svelte/icons/list-music'
   import PinOff from '@lucide/svelte/icons/pin-off'
-  import type { Command, Playlist } from '@music-wall/contracts'
+  import type { Collection, Command } from '@music-wall/contracts'
+  import CollectionArt from './CollectionArt.svelte'
 
-  let { pins, onCommand }: { pins: readonly Playlist[]; onCommand: (command: Command) => void } = $props()
+  let { pins, onCommand }: { pins: readonly Collection[]; onCommand: (command: Command) => void } =
+    $props()
 </script>
 
-<section class="column" aria-labelledby="pinned-heading">
+<section class="pinned" aria-labelledby="pinned-heading">
   <header>
     <h2 id="pinned-heading">Pinned</h2>
   </header>
 
   {#if pins.length === 0}
-    <p class="note">Pin a playlist with its pin button to keep it here.</p>
+    <p class="note">Pin a playlist, artist or album to keep it here.</p>
   {:else}
     <ul>
-      {#each pins as playlist (playlist.playlistId)}
+      {#each pins as collection (collection.browseId)}
         <li>
           <button
             class="tile"
-            onclick={() => onCommand({ type: 'play-playlist', playlistId: playlist.playlistId })}
-            aria-label={`Play ${playlist.title}`}
+            onclick={() => onCommand({ type: 'play-collection', browseId: collection.browseId })}
+            aria-label={`Play ${collection.title}`}
           >
-            <span class="art">
-              {#if playlist.thumbnailUrl !== null}
-                <img src={playlist.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
-              {:else}
-                <ListMusic size={40} aria-hidden="true" />
-              {/if}
-            </span>
-            <span class="title">{playlist.title}</span>
+            <span class="art"><CollectionArt {collection} size={40} /></span>
+            <span class="title">{collection.title}</span>
           </button>
           <button
             class="unpin"
-            aria-label={`Unpin ${playlist.title}`}
-            onclick={() => onCommand({ type: 'unpin-playlist', playlistId: playlist.playlistId })}
+            aria-label={`Unpin ${collection.title}`}
+            onclick={() => onCommand({ type: 'unpin-collection', browseId: collection.browseId })}
           >
             <PinOff size={16} aria-hidden="true" />
           </button>
@@ -45,7 +40,7 @@
 </section>
 
 <style>
-  .column {
+  .pinned {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -73,7 +68,7 @@
     flex: 1;
     overflow-y: auto;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
     align-content: start;
     gap: var(--space-4);
     margin: 0;
@@ -94,25 +89,15 @@
   }
 
   .art {
-    display: grid;
-    place-items: center;
+    display: block;
     aspect-ratio: 1;
     border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--surface-raised);
-    color: var(--ink-muted);
     box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
     transition: transform 200ms var(--ease-out);
   }
 
   .tile:hover .art {
     transform: translateY(-2px);
-  }
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 
   .title {

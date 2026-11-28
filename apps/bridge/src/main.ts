@@ -7,6 +7,7 @@ import { createPearClient } from '@music-wall/pear'
 import { execFile, spawn } from 'node:child_process'
 import { hostname } from 'node:os'
 import type { Run } from '@music-wall/desktop'
+import { createCollectionReader } from './collection-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { createPearWindow } from './pear-window.ts'
 import { watchSignIn } from './sign-in-watch.ts'
@@ -56,6 +57,7 @@ const link = createPearLink({
   openSocket: (url) => new WebSocket(url) as unknown as PearSocket,
   log,
 })
+const collections = createCollectionReader({ page, log })
 const run: Run = (command, args) =>
   new Promise((resolve) => {
     execFile(command, [...args], (error, stdout, stderr) => {
@@ -65,6 +67,7 @@ const run: Run = (command, args) =>
 const runner = createCommandRunner({
   client,
   page,
+  collections,
   pearWindow: createPearWindow(run, hostname()),
   state,
   link,
@@ -83,6 +86,7 @@ const { server, close } = createBridgeServer({
   state,
   client,
   runner,
+  collections,
   panelsDir: PANELS_DIR,
   allowedHosts: new Set([`${HOST}:${BRIDGE_PORT}`, `localhost:${BRIDGE_PORT}`]),
   log,

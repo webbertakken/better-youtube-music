@@ -57,12 +57,36 @@ export type Queue = {
   readonly autoplay: readonly AutoplayItem[]
 }
 
-/** One of the operator's YouTube Music playlists (Liked music included). */
-export type Playlist = {
-  readonly playlistId: string
+/** What a library shelf holds: YouTube Music's saved playlists, artists (of saved songs) and albums. */
+export type CollectionKind = 'playlist' | 'artist' | 'album'
+
+/**
+ * A playlist, artist or album in the operator's library, named by its YouTube Music browse id:
+ * `VL…` a playlist, `MPLAUC…` the library's songs by an artist, `MPREb_…` an album.
+ */
+export type Collection = {
+  readonly kind: CollectionKind
+  readonly browseId: string
   readonly title: string
   readonly subtitle: string
   readonly thumbnailUrl: string | null
+}
+
+/** One song of a collection. `subtitle`: the artist, or the album for an artist's songs. */
+export type Track = {
+  readonly videoId: string
+  readonly title: string
+  readonly subtitle: string
+  readonly durationText: string
+  readonly thumbnailUrl: string | null
+}
+
+/** What a collection holds, as `GET /api/collection?browseId=` answers it. */
+export type CollectionContents = {
+  readonly browseId: string
+  /** Its size as YouTube Music words it: "93 tracks • 6 hours", "9 songs • 52 minutes", "5 songs". */
+  readonly summary: string
+  readonly tracks: readonly Track[]
 }
 
 /**
@@ -71,9 +95,19 @@ export type Playlist = {
  */
 export type LibraryStatus = 'loading' | 'ready' | 'signed-out' | 'unavailable'
 
+/** Before the library is first read. */
+export const LOADING_LIBRARY: Library = {
+  status: 'loading',
+  playlists: [],
+  artists: [],
+  albums: [],
+}
+
 export type Library = {
   readonly status: LibraryStatus
-  readonly playlists: readonly Playlist[]
+  readonly playlists: readonly Collection[]
+  readonly artists: readonly Collection[]
+  readonly albums: readonly Collection[]
 }
 
 export type SearchResultKind = 'song' | 'video'
@@ -93,7 +127,7 @@ export type BridgeMessage =
   | { readonly type: 'player'; readonly player: Player }
   | { readonly type: 'queue'; readonly queue: Queue }
   | { readonly type: 'library'; readonly library: Library }
-  | { readonly type: 'pins'; readonly pins: readonly Playlist[] }
+  | { readonly type: 'pins'; readonly pins: readonly Collection[] }
 
 /** A rectangle on the X11 screen, in pixels: where a panel asks Pear's window to stand. */
 export type ScreenArea = {
@@ -121,9 +155,10 @@ export type Command =
   | { readonly type: 'remove-queue-item'; readonly index: number }
   | { readonly type: 'enqueue'; readonly videoId: string; readonly position: EnqueuePosition }
   | { readonly type: 'sign-in'; readonly area?: ScreenArea }
-  | { readonly type: 'play-playlist'; readonly playlistId: string }
-  | { readonly type: 'pin-playlist'; readonly playlistId: string }
-  | { readonly type: 'unpin-playlist'; readonly playlistId: string }
+  | { readonly type: 'play-collection'; readonly browseId: string }
+  | { readonly type: 'play-track'; readonly browseId: string; readonly videoId: string }
+  | { readonly type: 'pin-collection'; readonly browseId: string }
+  | { readonly type: 'unpin-collection'; readonly browseId: string }
 
 export const BRIDGE_PORT = 26539
 
