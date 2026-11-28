@@ -146,7 +146,7 @@ describe('NowPlaying', () => {
   })
 
   it('switches to the lyrics and back, and keeps them shown as songs change', async () => {
-    const words: Lyrics = { text: 'Line one\nLine two', source: 'Source: Musixmatch' }
+    const words: Lyrics = { text: 'Line one\nLine two', source: 'Source: Musixmatch', lines: null }
     const loadLyrics = vi.fn(async (videoId: string) =>
       videoId === SONG.videoId
         ? { ok: true as const, value: words }

@@ -1,5 +1,6 @@
-import type { Lyrics } from '@better-youtube-music/contracts'
+import type { LyricLine, Lyrics } from '@better-youtube-music/contracts'
 import type { Log } from '@better-youtube-music/log'
+import { parseLrc, parseLyricsfile } from './lyric-timing.ts'
 import { type GetJson, normalise, plainTitle } from './web.ts'
 
 const LRCLIB = 'https://lrclib.net/api/search?'
@@ -22,9 +23,28 @@ type LrclibRecord = {
   readonly duration?: unknown
   readonly instrumental?: unknown
   readonly plainLyrics?: unknown
+  readonly syncedLyrics?: unknown
+  readonly hasWordSync?: unknown
+  readonly lyricsfile?: unknown
 }
 
-/** LRCLIB (lrclib.net): free, open lyrics, searched by title and artist, matched by length and album. */
+const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+
+/** How finely a recording is timed: word by word (2), line by line (1), or not at all (0). */
+const timingOf = (record: LrclibRecord): number =>
+  record.hasWordSync === true && typeof record.lyricsfile === 'string'
+    ? 2
+    : textOf(record.syncedLyrics) === ''
+      ? 0
+      : 1
+
+/** The finest timing the recording holds: its word file, else its LRC lines; null when untimed. */
+const linesOf = (record: LrclibRecord, songEndMs: number | null): LyricLine[] | null =>
+  (typeof record.lyricsfile === 'string' && record.hasWordSync === true
+    ? parseLyricsfile(record.lyricsfile)
+    : null) ?? parseLrc(textOf(record.syncedLyrics), songEndMs)
+
+/** LRCLIB (lrclib.net): free, open lyrics, searched by title and artist, matched by length, timing and album. */
 export const createLrclib = ({
   getJson,
   log,
@@ -45,21 +65,30 @@ export const createLrclib = ({
     const usable = records.filter(
       (each) =>
         each.instrumental !== true &&
-        typeof each.plainLyrics === 'string' &&
-        each.plainLyrics.trim() !== '' &&
+        (textOf(each.plainLyrics) !== '' || textOf(each.syncedLyrics) !== '') &&
         (durationSeconds === null ||
           (typeof each.duration === 'number' &&
             Math.abs(each.duration - durationSeconds) <= DURATION_TOLERANCE_SECONDS)),
     )
     const wantedAlbum = album === null ? null : normalise(album)
-    const chosen =
-      usable.find(
-        (each) => typeof each.albumName === 'string' && normalise(each.albumName) === wantedAlbum,
-      ) ?? usable[0]
+    const albumMatches = (each: LrclibRecord): number =>
+      typeof each.albumName === 'string' && normalise(each.albumName) === wantedAlbum ? 1 : 0
+    const [chosen] = usable.toSorted(
+      (one, other) => timingOf(other) - timingOf(one) || albumMatches(other) - albumMatches(one),
+    )
     if (chosen === undefined) {
       log('lyrics.lrclib.none', { title: name, records: records.length })
       return null
     }
-    return { text: (chosen.plainLyrics as string).trim(), source: LRCLIB_SOURCE }
+    const lines = linesOf(chosen, durationSeconds === null ? null : durationSeconds * 1000)
+    const text = textOf(chosen.plainLyrics) || (lines?.map((line) => line.text).join('\n') ?? '')
+    if (text === '') {
+      log('lyrics.lrclib.none', { title: name, records: records.length })
+      return null
+    }
+    const timing =
+      lines === null ? 'none' : lines.some((line) => line.words !== null) ? 'words' : 'lines'
+    log('lyrics.lrclib.found', { title: name, timing })
+    return { text, source: LRCLIB_SOURCE, lines }
   },
 })

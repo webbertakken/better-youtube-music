@@ -105,7 +105,7 @@ describe('fetchNowPlaying', () => {
 
 describe('fetchLyrics', () => {
   it('reads the words, none on a 404, and explains a failure', async () => {
-    const lyrics = { text: 'Words', source: 'Source: LRCLIB' }
+    const lyrics = { text: 'Words', source: 'Source: LRCLIB', lines: null }
     const fetchImpl = answer(200, lyrics)
     expect(await fetchLyrics('h5nDeMvPJZE', fetchImpl)).toEqual({ ok: true, value: lyrics })
     expect(fetchImpl).toHaveBeenCalledWith('/api/lyrics?videoId=h5nDeMvPJZE')

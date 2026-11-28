@@ -129,29 +129,36 @@ export const createNowPlayingReader = ({
     return result.ok ? { ok: true, value: result.value.about } : result
   }
 
-  /** YouTube Music's Lyrics tab first; LRCLIB when it offers none or answers none. */
+  /** YouTube Music's Lyrics tab, untimed; null when it offers none or answers none. */
+  const readTab = async (videoId: string, browseId: string | null): Promise<Lyrics | null> => {
+    if (browseId === null) return null
+    const tab = await page.evaluate(lyricsScript(browseId))
+    if (!tab.ok)
+      log('lyrics.youtube-music.failed', { videoId, reason: tab.reason, detail: tab.detail })
+    return tab.ok ? parseLyrics(tab.value) : null
+  }
+
+  /** Timed lines first (LRCLIB), for karaoke; then YouTube Music's Lyrics tab; then LRCLIB's untimed words. */
   const readLyrics = async (videoId: string): Promise<LyricsRead> => {
     const result = await song(videoId)
     if (!result.ok) return result
     const { about, item } = result.value
-    if (item.lyricsBrowseId !== null) {
-      const tab = await page.evaluate(lyricsScript(item.lyricsBrowseId))
-      const lyrics = tab.ok ? parseLyrics(tab.value) : null
-      if (!tab.ok)
-        log('lyrics.youtube-music.failed', { videoId, reason: tab.reason, detail: tab.detail })
-      if (lyrics !== null) {
-        log('lyrics.found', { videoId, source: 'youtube-music' })
-        return { ok: true, value: lyrics }
-      }
-    }
     const found = await lrclib.find({
       title: about.title,
       artists: about.artist?.name ?? about.artists,
       album: about.album?.title ?? null,
       durationSeconds: item.durationSeconds,
     })
-    log(found === null ? 'lyrics.none' : 'lyrics.found', { videoId, source: 'lrclib' })
-    return { ok: true, value: found }
+    const tab = found?.lines == null ? await readTab(videoId, item.lyricsBrowseId) : null
+    const lyrics = tab ?? found
+    if (lyrics === null) log('lyrics.none', { videoId, source: 'lrclib' })
+    else
+      log('lyrics.found', {
+        videoId,
+        source: tab === null ? 'lrclib' : 'youtube-music',
+        timed: lyrics.lines !== null,
+      })
+    return { ok: true, value: lyrics }
   }
 
   const lyrics = cached(readLyrics, () => undefined)

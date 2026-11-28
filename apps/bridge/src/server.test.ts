@@ -243,7 +243,7 @@ describe('bridge now playing', () => {
 
 describe('bridge lyrics', () => {
   it('answers a song’s words, 404 when none are found, 400 for no video id, 503 when unread', async () => {
-    const lyrics = { text: 'A grand oasis', source: 'Source: Musixmatch' }
+    const lyrics = { text: 'A grand oasis', source: 'Source: Musixmatch', lines: null }
     harness.lyricsReads.set('LYFdsz622wA', { ok: true, value: lyrics })
     harness.lyricsReads.set('h5nDeMvPJZE', { ok: true, value: null })
     const found = await fetch(`${harness.base}/api/lyrics?videoId=LYFdsz622wA`)

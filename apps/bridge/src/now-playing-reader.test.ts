@@ -36,7 +36,12 @@ const anySong = (script: string): PageResult => {
   return ok({ playlistPanelVideoRenderer: { videoId, title: { runs: [{ text: 'Song' }] } } })
 }
 
-const FROM_LRCLIB: Lyrics = { text: 'Words', source: 'Source: LRCLIB' }
+const FROM_LRCLIB: Lyrics = { text: 'Words', source: 'Source: LRCLIB', lines: null }
+const TIMED: Lyrics = {
+  text: 'Words',
+  source: 'Source: LRCLIB',
+  lines: [{ text: 'Words', startMs: 1_000, endMs: 2_000, words: null }],
+}
 
 const setup = (
   answer: (script: string) => PageResult,
@@ -188,23 +193,33 @@ describe('createNowPlayingReader', () => {
 })
 
 describe('lyrics', () => {
-  it('reads YouTube Music’s Lyrics tab first, once', async () => {
-    const { reader, lrclibAsked, logs } = setup(page(nextSong))
-    const lyrics = await reader.lyrics('LYFdsz622wA')
-    expect(lyrics.ok && lyrics.value?.source).toBe('Source: Musixmatch')
+  it('takes LRCLIB’s timed lines first, once, by the artist, album and length', async () => {
+    const { reader, lrclibAsked, logs } = setup(page(nextSong), { lrclib: TIMED })
+    expect(await reader.lyrics('LYFdsz622wA')).toEqual({ ok: true, value: TIMED })
     await reader.lyrics('LYFdsz622wA')
-    expect(lrclibAsked).toEqual([])
-    expect(logs.filter((each) => each.event === 'lyrics.found')).toHaveLength(1)
+    expect(lrclibAsked).toEqual([
+      { title: 'Stargazers', artists: 'Nightwish', album: 'Oceanborn', durationSeconds: 269 },
+    ])
+    expect(logs.filter((each) => each.event === 'lyrics.found')).toEqual([
+      { event: 'lyrics.found', fields: { videoId: 'LYFdsz622wA', source: 'lrclib', timed: true } },
+    ])
   })
 
-  it('asks LRCLIB by the artist, album and length when the tab fails or holds nothing', async () => {
+  it('takes YouTube Music’s Lyrics tab over LRCLIB’s untimed words', async () => {
+    const { reader, logs } = setup(page(nextSong))
+    const lyrics = await reader.lyrics('LYFdsz622wA')
+    expect(lyrics.ok && lyrics.value).toMatchObject({ source: 'Source: Musixmatch', lines: null })
+    expect(logs.at(-1)).toEqual({
+      event: 'lyrics.found',
+      fields: { videoId: 'LYFdsz622wA', source: 'youtube-music', timed: false },
+    })
+  })
+
+  it('falls back to LRCLIB’s untimed words when the tab fails or holds nothing', async () => {
     const failed = setup(
       page(nextSong, { lyrics: { ok: false, reason: 'unavailable', detail: 'gone' } }),
     )
     expect(await failed.reader.lyrics('LYFdsz622wA')).toEqual({ ok: true, value: FROM_LRCLIB })
-    expect(failed.lrclibAsked).toEqual([
-      { title: 'Stargazers', artists: 'Nightwish', album: 'Oceanborn', durationSeconds: 269 },
-    ])
     expect(failed.logs.map((each) => each.event)).toContain('lyrics.youtube-music.failed')
     const empty = setup(page(nextSong, { lyrics: ok({}) }), { lrclib: null })
     expect(await empty.reader.lyrics('LYFdsz622wA')).toEqual({ ok: true, value: null })

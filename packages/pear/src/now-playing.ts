@@ -146,5 +146,5 @@ export const parseArtistAbout = (page: Json, browseId: string): ArtistAbout | nu
 export const parseLyrics = (page: Json): Lyrics | null => {
   const [shelf] = findAll(page, 'musicDescriptionShelfRenderer')
   const text = runsText(at(shelf, 'description'))
-  return text.trim() === '' ? null : { text, source: runsText(at(shelf, 'footer')) }
+  return text.trim() === '' ? null : { text, source: runsText(at(shelf, 'footer')), lines: null }
 }

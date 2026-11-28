@@ -272,4 +272,20 @@ export type SongAbout = {
 }
 
 /** A song's words, as `GET /api/lyrics?videoId=` answers them; `source` names who provides them. */
-export type Lyrics = { readonly text: string; readonly source: string }
+/** A sung word, from `startMs` until the next word starts (the last: until its line ends). */
+export type LyricWord = { readonly text: string; readonly startMs: number }
+
+/** A sung line, from `startMs` until `endMs`; `words` when the source times each word, else null. */
+export type LyricLine = {
+  readonly text: string
+  readonly startMs: number
+  readonly endMs: number
+  readonly words: readonly LyricWord[] | null
+}
+
+/** A song's words and their source; `lines` when the source times them (karaoke), else null. */
+export type Lyrics = {
+  readonly text: string
+  readonly source: string
+  readonly lines: readonly LyricLine[] | null
+}

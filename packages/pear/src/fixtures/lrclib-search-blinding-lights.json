@@ -1,0 +1,41 @@
+[
+ {
+  "id": 8277104,
+  "name": "Blinding Lights",
+  "trackName": "Blinding Lights",
+  "artistName": "The Weeknd",
+  "albumName": "Happy Pop (2023)",
+  "duration": 200,
+  "instrumental": false,
+  "hasWordSync": true,
+  "plainLyrics": "Yeah\n\nI've been tryna call\nI've been on my own for long enough",
+  "syncedLyrics": "[00:13.48] Yeah\n[00:16.03] \n[00:27.14] I've been tryna call\n[00:29.88] I've been on my own for long enough",
+  "lyricsfile": "version: \"1.0\"\nmetadata:\n  title: Blinding Lights\n  artist: The Weeknd\n  album: Happy Pop (2023)\n  duration_ms: 200000\n  instrumental: false\n  language: en\nlines:\n  - text: Yeah\n    start_ms: 13140\n    end_ms: 14571\n    words:\n      - text: Yeah\n        start_ms: 13179\n  - text: I've been tryna call\n    start_ms: 27100\n    end_ms: 28198\n    words:\n      - text: \"I've \"\n        start_ms: 27139\n      - text: \"been \"\n        start_ms: 27528\n      - text: \"tryna \"\n        start_ms: 27819\n      - text: call\n        start_ms: 28130\n  - text: I've been on my own for long enough\n    start_ms: 29960\n    end_ms: 31779\n    words:\n      - text: \"I've \"\n        start_ms: 29999\n      - text: \"been \"\n        start_ms: 30160\n      - text: \"on \"\n        start_ms: 30380\n      - text: \"my \"\n        start_ms: 30578\n      - text: \"own \"\n        start_ms: 30759\n      - text: \"for \"\n        start_ms: 30988\n      - text: \"long \"\n        start_ms: 31271\n      - text: enough\n        start_ms: 31641\n  - text: Maybe you can show me how to love, maybe\n    start_ms: 32770\n    end_ms: 36331\n    words:\n      - text: \"Maybe \"\n        start_ms: 32809\n      - text: \"you \"\n        start_ms: 32959\n      - text: \"can \"\n        start_ms: 33040\n      - text: \"show \"\n        start_ms: 33120\n      - text: \"me \"\n        start_ms: 33440\n      - text: \"how \"\n        start_ms: 33640\n      - text: \"to \"\n        start_ms: 33809\n      - text: \"love, \"\n        start_ms: 34038\n      - text: maybe\n        start_ms: 35500\nplain: |-\n  Yeah\n\n  I've been tryna call\n  I've been on my own for long enough\n"
+ },
+ {
+  "id": 7178536,
+  "name": "Blinding Lights",
+  "trackName": "Blinding Lights",
+  "artistName": "The Weeknd",
+  "albumName": "The Weeknd Videos",
+  "duration": 263,
+  "instrumental": false,
+  "hasWordSync": false,
+  "plainLyrics": "Yeah\n\nI've been tryna call\nI've been on my own for long enough",
+  "syncedLyrics": "[00:35.95] Yeah\n[00:38.50] \n[00:46.03] \n[00:49.93] I've been tryna call",
+  "lyricsfile": "version: \"1.0\"\nmetadata:\n  title: Blinding Lights\n  artist: The Weeknd\n  album: The Weeknd Videos\n  duration_ms: 263000\n  instrumental: false\nlines:\n  - text: Yeah\n    start_ms: 35950\n    end_ms: 38500\n  - text: \"\"\n    start_ms: 38500\n    end_ms: 46030\n  - text: \"\"\n    start_ms: 46030\n    end_ms: 49930\n  - text: I've been tryna call\n    start_ms: 49930\n    end_ms: 53330\nplain: |-\n  Yeah\n\n  I've been tryna call\n  I've been on my own for long enough\n"
+ },
+ {
+  "id": 1,
+  "name": "Blinding Lights",
+  "trackName": "Blinding Lights",
+  "artistName": "The Weeknd",
+  "albumName": "Live",
+  "duration": 263,
+  "instrumental": false,
+  "hasWordSync": false,
+  "plainLyrics": "Yeah\n\nI've been tryna call\nI've been on my own for long enough",
+  "syncedLyrics": null,
+  "lyricsfile": null
+ }
+]

@@ -128,6 +128,7 @@ describe('parseLyrics', () => {
     expect(parseLyrics(lyricsStargazers)).toEqual({
       text: 'A grand oasis in the vastness of gloom\nChild of dew-spangled cobweb, Mother to the Moon',
       source: 'Source: Musixmatch',
+      lines: null,
     })
   })
 
