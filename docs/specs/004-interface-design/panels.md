@@ -140,8 +140,9 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
     The panel runs its own clock from the bridge's reads of the position (each second), frame by frame.
     Reduced motion: no sweep (the current line is lit whole in magenta) and the following jumps.
   - Untimed lyrics show as text, as before.
-- A pick opened by name knows only its name: once read, its header takes the subtitle, its artist's link and the
-  artwork from the collection's own page.
+- The header shows the pick as it was listed until the collection's page is read; then the page's own subtitle, its
+  names linked ("Album • Nightwish • 1998"), when it has one. The listed artwork stays; a pick opened by name has
+  none, so it takes the page's.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
   a close button in the Contents header line, before the cog ("Close {title}"), clears the pick, so "Playing now"

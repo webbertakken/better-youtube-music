@@ -5,17 +5,20 @@ export type CollectionHeader = Pick<
   'kind' | 'title' | 'subtitle' | 'links' | 'thumbnailUrl'
 >
 
-/** The pick as it was listed; a pick opened by name knows only its name, so its page fills in the rest once read. */
+/**
+ * The pick as it was listed until its page is read; then the page's own subtitle and names, which say more
+ * (an album listed by its year, or opened by its name alone). The listed artwork stays.
+ */
 export const headerOf = (
   selected: Collection,
   contents: CollectionContents | null,
 ): CollectionHeader => {
-  const byName = selected.subtitle === '' && contents !== null
+  const byPage = contents !== null && contents.subtitle !== ''
   return {
     kind: selected.kind,
     title: selected.title,
-    subtitle: byName ? contents.subtitle : selected.subtitle,
-    links: byName ? contents.links : selected.links,
+    subtitle: byPage ? contents.subtitle : selected.subtitle,
+    links: byPage ? contents.links : selected.links,
     thumbnailUrl: selected.thumbnailUrl ?? contents?.thumbnailUrl ?? null,
   }
 }

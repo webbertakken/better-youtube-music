@@ -45,7 +45,8 @@ evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
   each with its continuation pages (at most 20), paged by the bridge, in "Recently saved" order (below);
 - a collection's contents: its browse page (`VL…` a playlist, `MPLAUC…` an artist's songs in the library,
   `UC…` an artist's page, `MPREb_…` an album), then only its track shelf's continuations (at most 20 pages), never
-  the suggestions after it; an artist's page is read as the playlist of all their songs that its top songs link to;
+  the suggestions after it; an artist's page is read as the playlist of all their songs that its top songs link to,
+  each song subtitled with its album, played within that playlist;
 - an artist's discography: their Albums shelf's own browse (`MPADUC…` with its `params`), then its continuation
   pages (at most 20, 100 albums a page);
 - the autoplay items: the page's queue state, `automixItems`;
@@ -79,7 +80,7 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 - Reads the library when Pear comes online and every 10 min, one read at a time (a refresh meanwhile joins it);
   `signed-out` and `unavailable` are states, not errors; a failing artists or albums shelf keeps its last list.
 - Answers `GET /api/collection?browseId=` with a collection's contents (`@better-youtube-music/contracts`
-  `CollectionContents`);
+  `CollectionContents`, with its page's header: title, subtitle, names and artwork);
   the id is validated (400), a failed read is a 503 with its reason. Reads are cached 60 s (at most 32 collections),
   and overlapping reads of one collection are one read. Contents are not shared state: only the asking panel sees them.
 - Answers `GET /api/artist?browseId=` with an artist's page (`ArtistPage`): the header (`ArtistAbout`), all their

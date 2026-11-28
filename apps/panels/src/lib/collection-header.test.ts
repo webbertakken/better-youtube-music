@@ -15,15 +15,21 @@ const CONTENTS: CollectionContents = {
 }
 
 describe('headerOf', () => {
-  it('shows a picked row as it was listed, whatever its page says', () => {
-    const row = collection('album', 'X1', { subtitle: 'Album • Band • 2000' })
+  it('shows a picked row as it was listed until its page is read, then the page’s words', () => {
+    const row = collection('album', 'X1', { subtitle: '1998' })
+    expect(headerOf(row, null)).toMatchObject({ subtitle: '1998', links: [] })
     expect(headerOf(row, CONTENTS)).toEqual({
       kind: 'album',
       title: 'album X1',
-      subtitle: 'Album • Band • 2000',
-      links: [],
+      subtitle: 'Album • Nightwish • 1998',
+      links: [{ text: 'Nightwish', browseId: 'UCX1' }],
       thumbnailUrl: 'https://lh3.googleusercontent.com/X1',
     })
+  })
+
+  it('keeps the listed words when the page has none (the library’s songs by an artist)', () => {
+    const row = collection('artist', 'X2', { subtitle: '3 songs' })
+    expect(headerOf(row, { ...CONTENTS, subtitle: '', links: [] }).subtitle).toBe('3 songs')
   })
 
   it('fills a pick opened by name from its page once read (panels.md: Contents)', () => {
