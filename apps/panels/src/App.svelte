@@ -53,6 +53,7 @@
   <main class="panel">
     {#if panel === 'queue'}
       <WallPanel
+        player={connection.player}
         queue={connection.queue}
         library={connection.library}
         pins={connection.pins}

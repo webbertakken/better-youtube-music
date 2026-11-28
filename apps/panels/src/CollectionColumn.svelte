@@ -2,24 +2,39 @@
   import Pin from '@lucide/svelte/icons/pin'
   import Play from '@lucide/svelte/icons/play'
   import X from '@lucide/svelte/icons/x'
-  import type { Collection, CollectionContents, Command, Queue } from '@better-youtube-music/contracts'
+  import type {
+    Collection,
+    CollectionContents,
+    Command,
+    Song,
+    SongAbout,
+  } from '@better-youtube-music/contracts'
   import CollectionArt from './CollectionArt.svelte'
-  import UpNextList from './UpNextList.svelte'
-  import { type ApiResult, fetchCollection } from './lib/bridge-api.ts'
+  import NowPlaying from './NowPlaying.svelte'
+  import { type ApiResult, fetchCollection, fetchNowPlaying } from './lib/bridge-api.ts'
 
   type Props = {
     /** The collection picked in the library list; null until one is. */
     selected: Collection | null
     pinned: boolean
-    /** What plays now and next: shown while nothing is picked. */
-    queue: Queue
+    /** What Pear plays now: told about while nothing is picked. */
+    song: Song | null
     onCommand: (command: Command) => void
     /** Closes the picked collection, so what plays now shows again. */
     onClose: () => void
     load?: (browseId: string) => Promise<ApiResult<CollectionContents>>
+    loadNowPlaying?: (videoId: string) => Promise<ApiResult<SongAbout>>
   }
 
-  let { selected, pinned, queue, onCommand, onClose, load = fetchCollection }: Props = $props()
+  let {
+    selected,
+    pinned,
+    song,
+    onCommand,
+    onClose,
+    load = fetchCollection,
+    loadNowPlaying = fetchNowPlaying,
+  }: Props = $props()
 
   let loaded = $state<{ browseId: string; result: ApiResult<CollectionContents> } | null>(null)
 
@@ -44,8 +59,7 @@
 
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
-    <h2 id="collection-heading" class="playing-now">Playing now</h2>
-    <UpNextList {queue} {onCommand} />
+    <NowPlaying {song} load={loadNowPlaying} />
   {:else}
     <header>
       <button class="close" aria-label={`Close ${selected.title}`} onclick={onClose}>
@@ -128,12 +142,6 @@
     height: 100%;
   }
 
-  .playing-now {
-    margin: 0;
-    padding: var(--space-5) var(--space-5) var(--space-3);
-    font-size: 1.25rem;
-    font-weight: 650;
-  }
 
   .close {
     position: absolute;

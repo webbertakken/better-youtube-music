@@ -38,14 +38,14 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Browse (first column)
 
-- A switch of five: Playlists (default), Artists, Albums, Pinned, Up next; beside it, how many the view holds.
+- A switch of five: Playlists (default), Artists, Albums, Pinned, Playing; beside it, how many the view holds.
 - One search field, "Search everything", and a sort control (see Search and Sort).
 - Playlists, Artists and Albums: the library's rows: artwork (round for an artist), title, subtitle.
   Pressing a row selects it (raised ground, accent title, `aria-current`) and opens its contents in the second column;
   the selection is marked in whichever view or search group holds it.
 - Pinned: the pinned playlists, artists and albums as the same rows, in the order they were pinned.
   Pressing one opens it, like a library row (default); Play and the pin toggle are in its contents.
-- Up next: what plays now and next, starting at the current song; what has played drops off.
+- Playing: what plays now and next, starting at the current song; what has played drops off.
   The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
   Pressing a row plays it; each row has a remove button, shown on hover or focus.
   Below the queue, under "Autoplay", the songs YouTube Music will autoplay once the queue runs out, as plain rows.
@@ -57,7 +57,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 - While the field holds text, Browse shows grouped results in place of the view; no view is marked as chosen.
   Picking a view clears the search; so does Escape.
-- At once, from what is saved: Playlists, Artists, Albums (in the sort order), Pinned, and Up next
+- At once, from what is saved: Playlists, Artists, Albums (in the sort order), Pinned, and Playing
   (title or artist), each a group with its count, empty groups left out. Every word must appear, case and accents
   ignored. When none matches: "Nothing saved matches “query”."
 - Then "YouTube Music": once typing settles (300 ms) and the query has two letters or more, its artists, albums
@@ -75,8 +75,17 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Contents (second column)
 
-- While nothing is picked: "Playing now", the current song and what follows, as Up next shows them
-  (the same rows and actions).
+- While nothing is picked: "Playing now", what YouTube Music tells about the current song, read from its watch
+  page, its album's page and its artist's page (`GET /api/now-playing`, see architecture.md):
+  - the cover (the album's, else the song's), the title, the artists, then "{Album kind} · {album} · {year}",
+    and for a video "Video · {views • likes}";
+  - "About the album": its description; "About {artist}": their picture as a banner, their monthly audience and
+    their description; a part YouTube Music says nothing of is left out.
+  - A description shows 5 lines, then "Read more" / "Show less" (default).
+  - States: "Nothing is playing. Play something to read about it here."; while reading, the player's own title,
+    artists and artwork with "Reading about {title}…"; a failure in the danger ink; with no description at all,
+    "YouTube Music tells nothing more about this song."
+  - YouTube Music has no description of a song itself (a video's description answers empty), so none is shown.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
   a close button at its top right ("Close {title}") clears the pick, so "Playing now" shows again.
@@ -100,7 +109,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   - Whole screen: the screen, and Cinema (Studio later).
   - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
 - Then Stream: on or off; its source is a secret file, named but never shown.
-- Then Columns: "Separate columns" for Pinned and Up next when the Panel is wide.
+- Then Columns: "Separate columns" for Pinned and Playing when the Panel is wide.
 
 ## Shared states
 

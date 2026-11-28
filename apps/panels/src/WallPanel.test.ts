@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import WallPanel from './WallPanel.svelte'
+import { IDLE_PLAYER } from '@better-youtube-music/contracts'
 import { SCREENS, SETTINGS, collection, queueItem, track } from './test-data.ts'
 
 const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
@@ -15,6 +16,7 @@ const LIBRARY = {
 describe('WallPanel', () => {
   it('lays out browsing on the left and what is picked beside it', () => {
     render(WallPanel, {
+      player: IDLE_PLAYER,
       queue: QUEUE,
       library: LIBRARY,
       pins: [collection('playlist', 'PL1')],
@@ -29,6 +31,7 @@ describe('WallPanel', () => {
 
   it('opens Settings in place of the contents, and returns focus to the cog on Done', async () => {
     render(WallPanel, {
+      player: IDLE_PLAYER,
       queue: QUEUE,
       library: LIBRARY,
       pins: [],
@@ -56,6 +59,7 @@ describe('WallPanel', () => {
       value: { browseId, summary: '1 song', tracks: [track('v1')] },
     }))
     render(WallPanel, {
+      player: IDLE_PLAYER,
       queue: QUEUE,
       library: LIBRARY,
       pins: [collection('playlist', 'PL1')],
@@ -87,6 +91,7 @@ describe('WallPanel', () => {
   it('puts sign-in in place of the whole panel while signed out', async () => {
     const onCommand = vi.fn()
     render(WallPanel, {
+      player: IDLE_PLAYER,
       queue: QUEUE,
       library: { status: 'signed-out', playlists: [], artists: [], albums: [] },
       pins: [collection('playlist', 'PL1')],
@@ -111,6 +116,7 @@ describe('WallPanel', () => {
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
       .mockReturnValue({ left: 0, top: 0, width: 1668, height: 720 } as DOMRect)
     render(WallPanel, {
+      player: IDLE_PLAYER,
       queue: QUEUE,
       library: { status: 'signed-out', playlists: [], artists: [], albums: [] },
       pins: [],

@@ -70,7 +70,7 @@ describe('SearchResults', () => {
     vi.useRealTimers()
   })
 
-  it('shows what is saved, pinned and up next at once, grouped', () => {
+  it('shows what is saved, pinned and playing at once, grouped', () => {
     setup(
       'night',
       vi.fn(async () => ({ ok: true as const, value: FOUND })),
@@ -80,7 +80,7 @@ describe('SearchResults', () => {
     expect(screen.getByRole('region', { name: 'Artists' })).toHaveTextContent('Nightwish')
     expect(screen.queryByRole('region', { name: 'Albums' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Pinned' })).toBeNull()
-    const upNext = screen.getByRole('region', { name: 'Up next' })
+    const upNext = screen.getByRole('region', { name: 'Playing' })
     expect(upNext).toHaveTextContent('Storm')
     expect(upNext).not.toHaveTextContent('Night gone')
     expect(

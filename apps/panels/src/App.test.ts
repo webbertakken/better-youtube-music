@@ -41,7 +41,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Browse' })).toBeInTheDocument()
     expect(document.title).toBe('Better YouTube Music · Queue')
     await userEvent.click(screen.getByRole('button', { name: 'Pinned' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Playing' }))
     const browse = within(screen.getByRole('region', { name: 'Browse' }))
     expect(browse.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))

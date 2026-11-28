@@ -56,7 +56,7 @@ describe('BrowseColumn', () => {
     expect(titles()).toEqual(['Coder eN3rgie', 'Liked music', 'Yoga'])
   })
 
-  it('switches between playlists, artists, albums, pinned and up next', async () => {
+  it('switches between playlists, artists, albums, pinned and playing', async () => {
     const { props } = setup()
     await userEvent.click(screen.getByRole('button', { name: 'Albums' }))
     expect(screen.getByRole('list', { name: 'Albums' })).toBeInTheDocument()
@@ -68,8 +68,8 @@ describe('BrowseColumn', () => {
     expect(screen.queryByRole('combobox', { name: 'Sort' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: /Oceanborn/u }))
     expect(props.onSelect).toHaveBeenCalledWith(props.pins[0])
-    await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
-    expect(screen.getByLabelText('2 songs up next')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Playing' }))
+    expect(screen.getByLabelText('2 songs playing')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Play Song 2 by Artist 2' }))
     expect(props.onCommand).toHaveBeenCalledWith({ type: 'play-queue-item', index: 2 })
   })
@@ -111,7 +111,7 @@ describe('BrowseColumn', () => {
     await userEvent.type(box, '{Escape}')
     expect(box).toHaveValue('')
     await userEvent.type(box, 'x{Enter}')
-    await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Playing' }))
     expect(box).toHaveValue('')
     expect(screen.queryByRole('region', { name: 'YouTube Music' })).toBeNull()
   })

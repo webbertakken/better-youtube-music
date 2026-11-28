@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import UpNextList from './UpNextList.svelte'
+import PlayingList from './PlayingList.svelte'
 import { queueItem } from './test-data.ts'
 
-describe('UpNextList', () => {
+describe('PlayingList', () => {
   it('lists the queue, marks the current song and keeps it in view', () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
-    render(UpNextList, {
+    render(PlayingList, {
       queue: {
         items: [
           queueItem(0),
@@ -33,7 +33,7 @@ describe('UpNextList', () => {
       ...original(query),
       matches: true,
     })) as typeof window.matchMedia
-    render(UpNextList, {
+    render(PlayingList, {
       queue: { items: [queueItem(0, { isCurrent: true })], autoplay: [] },
       onCommand: vi.fn(),
     })
@@ -43,7 +43,7 @@ describe('UpNextList', () => {
   })
 
   it('starts at the current song: what has played drops off', () => {
-    render(UpNextList, {
+    render(PlayingList, {
       queue: {
         items: [queueItem(0), queueItem(1), queueItem(2, { isCurrent: true }), queueItem(3)],
         autoplay: [],
@@ -58,7 +58,7 @@ describe('UpNextList', () => {
 
   it('plays a song and removes a song by its queue index', async () => {
     const onCommand = vi.fn()
-    render(UpNextList, {
+    render(PlayingList, {
       queue: { items: [queueItem(0), queueItem(4)], autoplay: [] },
       onCommand,
     })
@@ -71,13 +71,13 @@ describe('UpNextList', () => {
   })
 
   it('explains an empty queue', () => {
-    render(UpNextList, { queue: { items: [], autoplay: [] }, onCommand: vi.fn() })
+    render(PlayingList, { queue: { items: [], autoplay: [] }, onCommand: vi.fn() })
     expect(screen.getByText('The queue is empty. Play something to fill it.')).toBeInTheDocument()
   })
 
   it('lists what YouTube Music will autoplay after the queue, as plain rows', () => {
     const { videoId, title, artist, durationText } = queueItem(7)
-    render(UpNextList, {
+    render(PlayingList, {
       queue: {
         items: [queueItem(0, { isCurrent: true })],
         autoplay: [
@@ -93,7 +93,7 @@ describe('UpNextList', () => {
   })
 
   it('shows autoplay even when nothing is queued', () => {
-    render(UpNextList, {
+    render(PlayingList, {
       queue: { items: [], autoplay: [{ ...queueItem(9) }] },
       onCommand: vi.fn(),
     })

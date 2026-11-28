@@ -77,8 +77,8 @@
   {/each}
 
   {#if queued.length > 0}
-    <section aria-label="Up next">
-      <h3><span>Up next</span><span class="numeric">{queued.length}</span></h3>
+    <section aria-label="Playing">
+      <h3><span>Playing</span><span class="numeric">{queued.length}</span></h3>
       <ul>
         {#each queued as item (`${item.index}:${item.videoId}`)}
           <li>

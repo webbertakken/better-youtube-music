@@ -44,6 +44,7 @@ evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
   `UC…` an artist's page, `MPREb_…` an album), then only its track shelf's continuations (at most 20 pages), never
   the suggestions after it; an artist's page is read as the playlist of all their songs that its top songs link to;
 - the autoplay items: the page's queue state, `automixItems`;
+- a song's watch page (`/next`), read only: what it names as the song's artist, album and year;
 - playing: a `yt-navigate` to a watch endpoint, as a click does: a list, a song within a list, or a song;
 - signing in: following YouTube Music's own `ServiceLogin` link.
 
@@ -76,6 +77,10 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   `CollectionContents`);
   the id is validated (400), a failed read is a 503 with its reason. Reads are cached 60 s (at most 32 collections),
   and overlapping reads of one collection are one read. Contents are not shared state: only the asking panel sees them.
+- Answers `GET /api/now-playing?videoId=` with what YouTube Music tells about a song (`SongAbout`): its watch page
+  (`/next`) names the artist, the album (a video names it through its song counterpart), the year and a video's
+  counts; the album's and the artist's pages add their descriptions, cover and audience. The id is validated (400);
+  a failed watch page is a 503; a failed album or artist page only leaves that part out. Cached 10 min (32 songs).
 - Answers `GET /api/search?q=` with YouTube Music's songs and videos and its artists, albums and playlists
   (`SearchResults`); profiles, podcasts and episodes are left out.
 - Carries `play-collection`, `play-track` and `play-song` (a search's song, alone) through the page:

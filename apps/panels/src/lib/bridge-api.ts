@@ -1,4 +1,9 @@
-import type { Command, CollectionContents, SearchResults } from '@better-youtube-music/contracts'
+import type {
+  Command,
+  CollectionContents,
+  SearchResults,
+  SongAbout,
+} from '@better-youtube-music/contracts'
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -55,3 +60,10 @@ export const searchYouTubeMusic = (
   fetchImpl: typeof fetch = fetch,
 ): Promise<ApiResult<SearchResults>> =>
   getJson(`/api/search?q=${encodeURIComponent(query)}`, fetchImpl)
+
+/** What YouTube Music tells about a song, read through the bridge. */
+export const fetchNowPlaying = (
+  videoId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<SongAbout>> =>
+  getJson(`/api/now-playing?videoId=${encodeURIComponent(videoId)}`, fetchImpl)

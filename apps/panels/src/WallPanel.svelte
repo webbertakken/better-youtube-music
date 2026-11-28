@@ -4,6 +4,7 @@
     CollectionContents,
     Command,
     Library,
+    Player,
     Queue,
     Screen,
     SearchResults,
@@ -16,6 +17,7 @@
   import { type ApiResult, fetchCollection, searchYouTubeMusic } from './lib/bridge-api.ts'
 
   type Props = {
+    player: Player
     queue: Queue
     library: Library
     pins: readonly Collection[]
@@ -27,6 +29,7 @@
   }
 
   let {
+    player,
     queue,
     library,
     pins,
@@ -64,7 +67,7 @@
       <CollectionColumn
         {selected}
         {pinned}
-        {queue}
+        song={player.song}
         {onCommand}
         onClose={() => (selected = null)}
         load={loadCollection}

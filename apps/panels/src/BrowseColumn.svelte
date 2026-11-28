@@ -8,7 +8,7 @@
   import CollectionRow from './CollectionRow.svelte'
   import Segmented from './Segmented.svelte'
   import SearchResults from './SearchResults.svelte'
-  import UpNextList from './UpNextList.svelte'
+  import PlayingList from './PlayingList.svelte'
   import { type ApiResult, searchYouTubeMusic } from './lib/bridge-api.ts'
   import { type SortOrder, sortCollections } from './lib/library-view.ts'
   import { upcomingItems } from './lib/queue-view.ts'
@@ -47,15 +47,15 @@
     wasOpen = settingsOpen
   })
 
-  type View = 'playlist' | 'artist' | 'album' | 'pinned' | 'up-next'
+  type View = 'playlist' | 'artist' | 'album' | 'pinned' | 'playing'
 
-  const VIEWS: readonly View[] = ['playlist', 'artist', 'album', 'pinned', 'up-next']
+  const VIEWS: readonly View[] = ['playlist', 'artist', 'album', 'pinned', 'playing']
   const LABELS: Readonly<Record<View, string>> = {
     playlist: 'Playlists',
     artist: 'Artists',
     album: 'Albums',
     pinned: 'Pinned',
-    'up-next': 'Up next',
+    'playing': 'Playing',
   }
 
   const SHELVES = {
@@ -75,12 +75,12 @@
   let query = $state('')
 
   const searching = $derived(query.trim() !== '')
-  const shelf = $derived(view === 'pinned' || view === 'up-next' ? null : SHELVES[view])
+  const shelf = $derived(view === 'pinned' || view === 'playing' ? null : SHELVES[view])
   const items = $derived(shelf === null ? pins : library[shelf.list])
   const shown = $derived(shelf === null ? items : sortCollections(items, order))
-  const count = $derived(view === 'up-next' ? upcomingItems(queue).length : items.length)
+  const count = $derived(view === 'playing' ? upcomingItems(queue).length : items.length)
   const countLabel = $derived(
-    view === 'up-next' ? `${count} songs up next` : `${count} ${shelf?.plural ?? 'pinned'}`,
+    view === 'playing' ? `${count} songs playing` : `${count} ${shelf?.plural ?? 'pinned'}`,
   )
 
   const note = $derived(
@@ -156,8 +156,8 @@
 
   {#if searching}
     <SearchResults {query} {order} {library} {pins} {queue} {selected} {onSelect} {onCommand} {search} />
-  {:else if view === 'up-next'}
-    <UpNextList {queue} {onCommand} />
+  {:else if view === 'playing'}
+    <PlayingList {queue} {onCommand} />
   {:else if note !== null}
     <p class="note" role="status">{note}</p>
   {:else}

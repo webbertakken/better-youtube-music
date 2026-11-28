@@ -152,7 +152,7 @@
       <section aria-label="Columns">
         <Toggle
           label="Separate columns"
-          description={`Pinned and Up next get columns of their own when this panel is ${SEPARATE_COLUMNS_MIN_WIDTH} px wide or more.`}
+          description={`Pinned and Playing get columns of their own when this panel is ${SEPARATE_COLUMNS_MIN_WIDTH} px wide or more.`}
           checked={current.separateColumns}
           onToggle={(separateColumns) => change({ ...current, separateColumns })}
         />

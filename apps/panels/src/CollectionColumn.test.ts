@@ -4,9 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import CollectionColumn from './CollectionColumn.svelte'
 import type { ApiResult } from './lib/bridge-api.ts'
-import { collection, queueItem, track } from './test-data.ts'
-
-const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
+import { SONG, collection, track } from './test-data.ts'
 
 const ALBUM = collection('album', 'X1', {
   title: 'Oceanborn',
@@ -36,23 +34,26 @@ const deferredLoad = () => {
 }
 
 describe('CollectionColumn', () => {
-  it('shows what plays now while nothing is picked', () => {
+  it('tells about what plays now while nothing is picked', async () => {
+    const loadNowPlaying = vi.fn(async () => ({ ok: false as const, error: 'later' }))
     render(CollectionColumn, {
-      queue: QUEUE,
+      song: SONG,
       onClose: vi.fn(),
       selected: null,
       pinned: false,
       onCommand: vi.fn(),
       load: vi.fn(),
+      loadNowPlaying,
     })
     expect(screen.getByRole('heading', { name: 'Playing now' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The Watcher' })).toBeInTheDocument()
+    expect(loadNowPlaying).toHaveBeenCalledWith('h5nDeMvPJZE')
   })
 
   it('closes the pick with its close button', async () => {
     const onClose = vi.fn()
     render(CollectionColumn, {
-      queue: QUEUE,
+      song: null,
       onClose,
       selected: ALBUM,
       pinned: false,
@@ -66,7 +67,7 @@ describe('CollectionColumn', () => {
   it('opens the pick: its header while loading, then its count and songs', async () => {
     const { load, answer } = deferredLoad()
     render(CollectionColumn, {
-      queue: QUEUE,
+      song: null,
       onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
@@ -86,7 +87,7 @@ describe('CollectionColumn', () => {
   it('plays the whole collection, or a song within it, and toggles its pin', async () => {
     const onCommand = vi.fn()
     const { rerender } = render(CollectionColumn, {
-      queue: QUEUE,
+      song: null,
       onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
@@ -113,7 +114,7 @@ describe('CollectionColumn', () => {
 
   it('says the size once, when the subtitle already says it', async () => {
     render(CollectionColumn, {
-      queue: QUEUE,
+      song: null,
       onClose: vi.fn(),
       selected: collection('artist', 'X7', { title: 'ABDCTN', subtitle: '2 songs' }),
       pinned: false,
@@ -131,7 +132,7 @@ describe('CollectionColumn', () => {
     const { load, answer } = deferredLoad()
     const other = collection('playlist', 'PL9', { title: 'Yoga' })
     const { rerender } = render(CollectionColumn, {
-      queue: QUEUE,
+      song: null,
       onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
@@ -150,7 +151,7 @@ describe('CollectionColumn', () => {
 
   it('says why it could not open, or that there is nothing to play', async () => {
     const { rerender } = render(CollectionColumn, {
-      queue: QUEUE,
+      song: null,
       onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,

@@ -53,14 +53,14 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
   primary (default).
 - A turned-on Stream with no screen of its own stands as a corner picture over the Player, as in Whole screen
   (default).
-- A Panel with a whole screen splits Pinned and Up next into their own columns (see Columns).
+- A Panel with a whole screen splits Pinned and Playing into their own columns (see Columns).
 - Later roles, each after a prototype proves it: Visualiser (audio-reactive), Video mirror (the current video,
   muted, kept in time), Now playing (large artwork, title, lyrics).
 
 ## Columns
 
 - The Panel has two columns (Browse, Contents) up to 2200 px wide.
-- From 2200 px, Pinned and Up next stand as their own columns beside them (four columns), unless the operator turns
+- From 2200 px, Pinned and Playing stand as their own columns beside them (four columns), unless the operator turns
   "Separate columns" off (default: on); then they stay in the Browse switch.
 
 ## Applying
