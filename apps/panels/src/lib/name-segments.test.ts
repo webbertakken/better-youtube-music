@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { opensArtistPage, segmentsOf, toPick } from './name-segments.ts'
+import { segmentsOf, toPick } from './name-segments.ts'
 
 describe('segmentsOf', () => {
   it('splits a line into plain words and its names, in order (panels.md: Names)', () => {
@@ -49,13 +49,5 @@ describe('toPick', () => {
       thumbnailUrl: null,
     })
     expect(toPick({ text: 'Oceanborn', browseId: 'MPREb_X1' }).kind).toBe('album')
-  })
-})
-
-describe('opensArtistPage', () => {
-  it('opens an artist from YouTube Music as their page, never the library’s songs by them', () => {
-    expect(opensArtistPage({ browseId: 'UCX1' })).toBe(true)
-    expect(opensArtistPage({ browseId: 'MPLAUCX1' })).toBe(false)
-    expect(opensArtistPage({ browseId: 'MPREb_X1' })).toBe(false)
   })
 })

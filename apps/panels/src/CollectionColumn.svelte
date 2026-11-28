@@ -4,6 +4,7 @@
     Collection,
     CollectionContents,
     Command,
+    Library,
     Song,
     SongAbout,
   } from '@better-youtube-music/contracts'
@@ -11,12 +12,14 @@
   import CollectionView from './CollectionView.svelte'
   import NowPlaying from './NowPlaying.svelte'
   import { type ApiResult, fetchArtist, fetchCollection, fetchNowPlaying } from './lib/bridge-api.ts'
-  import { opensArtistPage } from './lib/name-segments.ts'
 
   type Props = {
     /** The collection picked in the library list; null until one is. */
     selected: Collection | null
     pinned: boolean
+    /** What the library holds: an artist's page lists what is theirs in it (Mine). */
+    library: Library
+    pins: readonly Collection[]
     /** What Pear plays now: told about while nothing is picked. */
     song: Song | null
     /** Where the song is and whether it plays: the lyrics sing along. */
@@ -35,6 +38,8 @@
   let {
     selected,
     pinned,
+    library,
+    pins,
     song,
     positionSeconds = 0,
     isPlaying = false,
@@ -50,9 +55,17 @@
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
     <NowPlaying {song} {positionSeconds} {isPlaying} {onCommand} {showLyrics} load={loadNowPlaying} />
-  {:else if opensArtistPage(selected)}
+  {:else if selected.kind === 'artist'}
     {#key selected.browseId}
-      <ArtistView {selected} {onCommand} {onSelect} load={loadArtist} />
+      <ArtistView
+        {selected}
+        {library}
+        {pins}
+        {onCommand}
+        {onSelect}
+        load={loadArtist}
+        loadCollection={load}
+      />
     {/key}
   {:else}
     <CollectionView {selected} {pinned} {onCommand} {load} />

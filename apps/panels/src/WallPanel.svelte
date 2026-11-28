@@ -156,6 +156,8 @@
       <CollectionColumn
         {selected}
         {pinned}
+        {library}
+        {pins}
         song={player.song}
         positionSeconds={player.positionSeconds}
         isPlaying={player.isPlaying}

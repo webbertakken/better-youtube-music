@@ -159,20 +159,29 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Artist page
 
-- An artist from YouTube Music (`UC…`: a name, a search result, a related artist) opens as their page.
-  An artist in the library (`MPLAUC…`) still opens the library's songs by them (default).
-- The header: their picture (round), their name, their monthly audience, and Play (all their songs, as above).
-  No pin toggle: pins hold the library's collections (default).
-- "Top songs": all their songs in YouTube Music's order (most played first), 7 shown; "Show more" shows the rest,
-  then "Show fewer" (default). Rows as a collection's tracks, the album as the subtitle; pressing one plays it within
-  all their songs.
-- "Albums": their albums, YouTube Music's own Albums (never its Singles and EPs), newest first by year; within a
-  year, YouTube Music's order. Rows as in Browse: cover, title, year; pressing one opens it.
-- "Fans might also like": the artists YouTube Music relates, as round rows with their audience; pressing one opens
-  their page.
-- A section with nothing in it is left out. States: "Opening {name}…"; a failure in the danger ink;
-  "YouTube Music tells nothing about {name}." when the page has no songs, albums or related artists.
-  Only the latest pick is shown, whatever answers first.
+- Every artist opens as their page: a name, a search result, a related artist (`UC…`), and an artist in the library
+  (`MPLAUC…`, the same artist: `MPLA` and their `UC…` id). A library artist stays marked in Browse.
+- The header: their picture (round), their name, their monthly audience, Play, and the pin toggle when the library
+  holds the artist (the pin is the library's artist). Play plays the library's songs by them on Mine, else all their
+  songs (as above).
+- Below the header, a switch of three, in this order: Mine, All, About. It opens on Mine when the library holds
+  anything of theirs, else on All (default).
+- Mine, what the library holds of theirs, in this order:
+  - "Your songs": the library's songs by them, as a collection's tracks, 7 shown, then "Show more" (default);
+    pressing one plays it within those songs.
+  - "Your playlists": saved playlists by them (their page linked as the author) or named after them (default).
+  - "Your albums": saved albums by them (their page linked in the album's subtitle), in the library's order.
+  - With none: "Nothing of {name} is in your library."
+- All, what YouTube Music holds of theirs, in this order:
+  - "Albums": YouTube Music's own Albums (never its Singles and EPs), newest first by year; within a year, YouTube
+    Music's order. Rows as in Browse: cover, title, year; pressing one opens it.
+  - "Top songs": all their songs in YouTube Music's order (most played first), 7 shown, then "Show more" and
+    "Show fewer" (default); the album as the subtitle; pressing one plays it within all their songs.
+- About: YouTube Music's description of them (5 lines, then "Read more"), then "Fans might also like": the artists
+  YouTube Music relates, as round rows with their audience; pressing one opens their page.
+- A section with nothing in it is left out. States: "Opening {name}…"; a failure in the danger ink (Mine still lists
+  what the library holds); "YouTube Music tells nothing about {name}." for an empty All or About.
+  Only the latest pick is shown, whatever answers first; the switch returns to its default on every pick.
 
 ## Settings
 

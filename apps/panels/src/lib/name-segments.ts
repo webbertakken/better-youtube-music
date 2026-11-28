@@ -4,7 +4,6 @@ import type { Collection, NameLink } from '@better-youtube-music/contracts'
 export type Segment = { readonly text: string; readonly browseId: string | null }
 
 const ALBUM_PREFIX = 'MPREb_'
-const ARTIST_PAGE_PREFIX = 'UC'
 
 /** A line cut at its names, in order; a name the line does not show (past the one before it) is left plain. */
 export const segmentsOf = (text: string, links: readonly NameLink[]): Segment[] => {
@@ -30,7 +29,3 @@ export const toPick = (link: NameLink): Collection => ({
   links: [],
   thumbnailUrl: null,
 })
-
-/** An artist from YouTube Music opens as their page; the library's songs by an artist (`MPLAUC…`) do not. */
-export const opensArtistPage = (collection: Pick<Collection, 'browseId'>): boolean =>
-  collection.browseId.startsWith(ARTIST_PAGE_PREFIX)

@@ -1,4 +1,4 @@
-import type { CollectionContents } from '@better-youtube-music/contracts'
+import { type CollectionContents, LOADING_LIBRARY } from '@better-youtube-music/contracts'
 import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -37,6 +37,8 @@ describe('CollectionColumn', () => {
       song: SONG,
       selected: null,
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand: vi.fn(),
       onSelect: vi.fn(),
       load: vi.fn(),
@@ -53,6 +55,8 @@ describe('CollectionColumn', () => {
       song: null,
       selected: ALBUM,
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand: vi.fn(),
       onSelect: vi.fn(),
       load,
@@ -73,6 +77,8 @@ describe('CollectionColumn', () => {
       song: null,
       selected: ALBUM,
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand,
       onSelect: vi.fn(),
       load: async () => ({ ok: true, value: CONTENTS }),
@@ -98,13 +104,15 @@ describe('CollectionColumn', () => {
   it('says the size once, when the subtitle already says it', async () => {
     render(CollectionColumn, {
       song: null,
-      selected: collection('artist', 'X7', { title: 'ABDCTN', subtitle: '2 songs' }),
+      selected: collection('playlist', 'X7', { title: 'ABDCTN', subtitle: '2 songs' }),
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand: vi.fn(),
       onSelect: vi.fn(),
       load: async () => ({
         ok: true,
-        value: contents('MPLAUCX7', [track('a1'), track('a2')]),
+        value: contents('VLX7', [track('a1'), track('a2')]),
       }),
     })
     await screen.findByRole('list', { name: 'Songs in ABDCTN' })
@@ -118,6 +126,8 @@ describe('CollectionColumn', () => {
       song: null,
       selected: ALBUM,
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand: vi.fn(),
       onSelect: vi.fn(),
       load,
@@ -137,19 +147,23 @@ describe('CollectionColumn', () => {
       song: null,
       selected: ALBUM,
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand: vi.fn(),
       onSelect: vi.fn(),
       load: async () => ({ ok: false, error: 'the page did not answer within 15 s' }),
     })
     expect(await screen.findByText('the page did not answer within 15 s')).toBeInTheDocument()
     await rerender({
-      selected: collection('artist', 'X5', { title: 'Nobody' }),
+      selected: collection('playlist', 'X5', { title: 'Nobody' }),
       pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
       onCommand: vi.fn(),
       onSelect: vi.fn(),
       load: async () => ({
         ok: true,
-        value: contents('MPLAUCX5', []),
+        value: contents('VLX5', []),
       }),
     })
     expect(await screen.findByText('Nothing in Nobody can be played.')).toBeInTheDocument()

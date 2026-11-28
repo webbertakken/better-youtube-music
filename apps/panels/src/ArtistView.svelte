@@ -1,31 +1,60 @@
 <script lang="ts">
-  import type { ArtistPage, Collection, Command } from '@better-youtube-music/contracts'
+  import type {
+    ArtistPage,
+    Collection,
+    CollectionContents,
+    Command,
+    Library,
+  } from '@better-youtube-music/contracts'
   import CollectionRow from './CollectionRow.svelte'
   import ContentsHeader from './ContentsHeader.svelte'
-  import TrackRow from './TrackRow.svelte'
-  import { type ApiResult, fetchArtist } from './lib/bridge-api.ts'
+  import Segmented from './Segmented.svelte'
+  import SongList from './SongList.svelte'
+  import Story from './Story.svelte'
+  import { artistPageIdOf, hasMine, mineOf } from './lib/artist-library.ts'
+  import { type ApiResult, fetchArtist, fetchCollection } from './lib/bridge-api.ts'
   import type { CollectionHeader } from './lib/collection-header.ts'
 
   type Props = {
-    /** An artist from YouTube Music (`UC…`): a name, a search result or a related artist. */
+    /** Any artist: their page (`UC…`) or the library's artist (`MPLAUC…`). */
     selected: Collection
+    library: Library
+    pins: readonly Collection[]
     onCommand: (command: Command) => void
-    /** Opens an album or a related artist in Contents. */
+    /** Opens a playlist, an album or a related artist in Contents. */
     onSelect: (collection: Collection) => void
     load?: (browseId: string) => Promise<ApiResult<ArtistPage>>
+    loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
   }
 
-  let { selected, onCommand, onSelect, load = fetchArtist }: Props = $props()
+  let {
+    selected,
+    library,
+    pins,
+    onCommand,
+    onSelect,
+    load = fetchArtist,
+    loadCollection = fetchCollection,
+  }: Props = $props()
 
-  /** Top songs shown before "Show more" (panels.md: Artist page). */
-  const TOP_SONGS_SHOWN = 7
+  type View = 'mine' | 'all' | 'about'
+  const VIEWS: readonly View[] = ['mine', 'all', 'about']
+  const LABELS: Readonly<Record<View, string>> = { mine: 'Mine', all: 'All', about: 'About' }
+
+  const pageId = $derived(artistPageIdOf(selected.browseId))
+  const mine = $derived(mineOf(library, pageId, selected.title))
+  const mineArtistId = $derived(mine.artist?.browseId ?? null)
+
+  /** Mine while the library holds anything of theirs, else All, until a view is picked (panels.md: Artist page). */
+  let picked = $state<View | null>(null)
+  const view = $derived<View>(picked ?? (hasMine(mine) ? 'mine' : 'all'))
 
   let loaded = $state<{ browseId: string; result: ApiResult<ArtistPage> } | null>(null)
-  let expanded = $state(false)
+  let mineLoaded = $state<{ browseId: string; result: ApiResult<CollectionContents> } | null>(null)
 
-  /** Each pick reads its page; an answer for an earlier pick is dropped. */
+  /** Each pick reads their page; an answer for an earlier pick is dropped. */
   $effect(() => {
-    const { browseId } = selected
+    const browseId = pageId
     let current = true
     void load(browseId).then((result) => {
       if (current) loaded = { browseId, result }
@@ -36,8 +65,24 @@
     }
   })
 
-  const result = $derived(loaded?.browseId === selected.browseId ? loaded.result : null)
+  /** The library's songs by them, when it holds the artist. */
+  $effect(() => {
+    if (mineArtistId === null) return
+    const browseId = mineArtistId
+    let current = true
+    void loadCollection(browseId).then((result) => {
+      if (current) mineLoaded = { browseId, result }
+      return undefined
+    })
+    return () => {
+      current = false
+    }
+  })
+
+  const result = $derived(loaded?.browseId === pageId ? loaded.result : null)
   const page = $derived(result?.ok ? result.value : null)
+  const mineSongs = $derived(mineLoaded !== null && mineLoaded.browseId === mineArtistId ? mineLoaded.result : null)
+
   /** The pick as it was listed, until their page tells their picture and audience. */
   const header = $derived<CollectionHeader>({
     kind: 'artist',
@@ -46,68 +91,133 @@
     links: [],
     thumbnailUrl: page?.about.thumbnailUrl ?? selected.thumbnailUrl,
   })
+  /** Mine plays the library's songs by them; elsewhere all their songs play. */
+  const playId = $derived(view === 'mine' && mineArtistId !== null ? mineArtistId : pageId)
+  /** The pin is the library's artist: pins hold the library's collections. */
+  const pin = $derived.by(() => {
+    if (mineArtistId === null) return null
+    const browseId = mineArtistId
+    const pinned = pins.some((each) => each.browseId === browseId)
+    return {
+      pinned,
+      onToggle: () => onCommand({ type: pinned ? 'unpin-collection' : 'pin-collection', browseId }),
+    }
+  })
 </script>
 
 <ContentsHeader
   {header}
   summary={null}
-  onPlay={() => onCommand({ type: 'play-collection', browseId: selected.browseId })}
-  pin={null}
+  onPlay={() => onCommand({ type: 'play-collection', browseId: playId })}
+  {pin}
 />
 
-{#if result === null}
+<div class="switch">
+  <Segmented label={`About ${selected.title}`} options={VIEWS} labels={LABELS} value={view} onPick={(next) => (picked = next)} />
+</div>
+
+{#if view === 'mine'}
+  {#if !hasMine(mine)}
+    <p class="note" role="status">{`Nothing of ${selected.title} is in your library.`}</p>
+  {:else}
+    <div class="sections">
+      {#if mineArtistId !== null}
+        {#if mineSongs === null}
+          <p class="note" role="status">{`Opening your songs by ${selected.title}…`}</p>
+        {:else if !mineSongs.ok}
+          <p class="note failure" role="status">{`${mineSongs.error}`}</p>
+        {:else if mineSongs.value.tracks.length > 0}
+          <section aria-labelledby="your-songs">
+            <h3 id="your-songs">Your songs</h3>
+            <SongList
+              label={`Your songs by ${selected.title}`}
+              songs={mineSongs.value.tracks}
+              browseId={mineArtistId}
+              {onCommand}
+            />
+          </section>
+        {/if}
+      {/if}
+      {#if mine.playlists.length > 0}
+        <section aria-labelledby="your-playlists">
+          <h3 id="your-playlists">Your playlists</h3>
+          <ul aria-label={`Your playlists of ${selected.title}`}>
+            {#each mine.playlists as playlist (playlist.browseId)}
+              <CollectionRow collection={playlist} selected={false} {onSelect} />
+            {/each}
+          </ul>
+        </section>
+      {/if}
+      {#if mine.albums.length > 0}
+        <section aria-labelledby="your-albums">
+          <h3 id="your-albums">Your albums</h3>
+          <ul aria-label={`Your albums by ${selected.title}`}>
+            {#each mine.albums as album (album.browseId)}
+              <CollectionRow collection={album} selected={false} {onSelect} />
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    </div>
+  {/if}
+{:else if result === null}
   <p class="note" role="status">{`Opening ${selected.title}…`}</p>
 {:else if !result.ok}
   <p class="note failure" role="status">{`${result.error}`}</p>
-{:else if result.value.songs.length + result.value.albums.length + result.value.related.length === 0}
-  <p class="note" role="status">{`YouTube Music tells nothing about ${selected.title}.`}</p>
+{:else if view === 'all'}
+  {@const { songs, albums } = result.value}
+  {#if songs.length + albums.length === 0}
+    <p class="note" role="status">{`YouTube Music tells nothing about ${selected.title}.`}</p>
+  {:else}
+    <div class="sections">
+      {#if albums.length > 0}
+        <section aria-labelledby="artist-albums">
+          <h3 id="artist-albums">Albums</h3>
+          <ul aria-label={`Albums of ${selected.title}`}>
+            {#each albums as album (album.browseId)}
+              <CollectionRow collection={album} selected={false} {onSelect} />
+            {/each}
+          </ul>
+        </section>
+      {/if}
+      {#if songs.length > 0}
+        <section aria-labelledby="artist-songs">
+          <h3 id="artist-songs">Top songs</h3>
+          <SongList label={`Top songs of ${selected.title}`} {songs} browseId={pageId} {onCommand} />
+        </section>
+      {/if}
+    </div>
+  {/if}
 {:else}
-  {@const { songs, albums, related } = result.value}
-  <div class="sections">
-    {#if songs.length > 0}
-      <section aria-labelledby="artist-songs">
-        <h3 id="artist-songs">Top songs</h3>
-        <ol aria-label={`Top songs of ${selected.title}`}>
-          {#each expanded ? songs : songs.slice(0, TOP_SONGS_SHOWN) as track, position (`${position}:${track.videoId}`)}
-            <TrackRow
-              {track}
-              position={position + 1}
-              onPlay={() =>
-                onCommand({ type: 'play-track', browseId: selected.browseId, videoId: track.videoId })}
-            />
-          {/each}
-        </ol>
-        {#if songs.length > TOP_SONGS_SHOWN}
-          <button class="more" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
-            {`${expanded ? 'Show fewer' : 'Show more'}`}
-          </button>
-        {/if}
-      </section>
-    {/if}
-    {#if albums.length > 0}
-      <section aria-labelledby="artist-albums">
-        <h3 id="artist-albums">Albums</h3>
-        <ul aria-label={`Albums of ${selected.title}`}>
-          {#each albums as album (album.browseId)}
-            <CollectionRow collection={album} selected={false} {onSelect} />
-          {/each}
-        </ul>
-      </section>
-    {/if}
-    {#if related.length > 0}
-      <section aria-labelledby="artist-related">
-        <h3 id="artist-related">Fans might also like</h3>
-        <ul aria-label="Fans might also like">
-          {#each related as artist (artist.browseId)}
-            <CollectionRow collection={artist} selected={false} {onSelect} />
-          {/each}
-        </ul>
-      </section>
-    {/if}
-  </div>
+  {@const { about, related } = result.value}
+  {#if about.description === null && related.length === 0}
+    <p class="note" role="status">{`YouTube Music tells nothing about ${selected.title}.`}</p>
+  {:else}
+    <div class="sections">
+      {#if about.description !== null}
+        <section class="description" aria-label={`About ${selected.title}`}>
+          <Story text={about.description} />
+        </section>
+      {/if}
+      {#if related.length > 0}
+        <section aria-labelledby="artist-related">
+          <h3 id="artist-related">Fans might also like</h3>
+          <ul aria-label="Fans might also like">
+            {#each related as artist (artist.browseId)}
+              <CollectionRow collection={artist} selected={false} {onSelect} />
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    </div>
+  {/if}
 {/if}
 
 <style>
+  .switch {
+    padding: 0 var(--space-5) var(--space-3);
+  }
+
   .note {
     margin: 0;
     padding: var(--space-3) var(--space-5);
@@ -127,24 +237,23 @@
     padding: 0 var(--space-3) var(--space-5);
   }
 
+  .sections > .note {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .description {
+    padding: 0 var(--space-2);
+  }
+
   h3 {
     margin: 0 var(--space-2) var(--space-2);
     font-size: 1.0625rem;
     font-weight: 650;
   }
 
-  ol,
   ul {
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .more {
-    margin: var(--space-2) var(--space-2) 0;
-    font-weight: 600;
-    color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 </style>

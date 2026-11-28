@@ -20,7 +20,7 @@ export const atLeastSongs = (
   minimum <= 1 ? collections : collections.filter((each) => (songCount(each) ?? 0) >= minimum)
 
 /** Lower case without accents, so "beyonce" finds "Beyoncé". */
-const fold = (text: string): string =>
+export const fold = (text: string): string =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
