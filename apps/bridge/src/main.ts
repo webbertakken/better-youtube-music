@@ -8,6 +8,7 @@ import { execFile, spawn } from 'node:child_process'
 import { hostname } from 'node:os'
 import type { Run } from '@better-youtube-music/desktop'
 import { createCollectionReader } from './collection-reader.ts'
+import { createNowPlayingReader } from './now-playing-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { createPearWindow } from './pear-window.ts'
 import { watchSignIn } from './sign-in-watch.ts'
@@ -77,6 +78,7 @@ const link = createPearLink({
   log,
 })
 const collections = createCollectionReader({ page, log })
+const nowPlaying = createNowPlayingReader({ page, log })
 /** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
 const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'better-youtube-music')
 const restorer = createRestoreRunner(
@@ -113,6 +115,7 @@ const { server, close } = createBridgeServer({
   client,
   runner,
   collections,
+  nowPlaying,
   panelsDir: PANELS_DIR,
   allowedHosts: new Set([`${HOST}:${BRIDGE_PORT}`, `localhost:${BRIDGE_PORT}`]),
   log,

@@ -9,6 +9,7 @@ import type { BridgeMessage, SearchResults } from '@better-youtube-music/contrac
 import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
 import type { CollectionRead } from './collection-reader.ts'
+import type { NowPlayingRead } from './now-playing-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { MAX_BODY_BYTES, createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
@@ -39,6 +40,7 @@ const start = async (options: { panels?: boolean } = {}) => {
   const state = createWallState()
   const allowedHosts = new Set<string>()
   const collectionReads = new Map<string, CollectionRead>()
+  const songReads = new Map<string, NowPlayingRead>()
   const collections = {
     read: async (browseId: string): Promise<CollectionRead> =>
       collectionReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
@@ -61,6 +63,10 @@ const start = async (options: { panels?: boolean } = {}) => {
       log: (event) => logs.push(event),
     }),
     collections,
+    nowPlaying: {
+      read: async (videoId: string): Promise<NowPlayingRead> =>
+        songReads.get(videoId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
+    },
     panelsDir,
     allowedHosts,
     log: (event) => logs.push(event),
@@ -82,6 +88,7 @@ const start = async (options: { panels?: boolean } = {}) => {
     state,
     panelsDir,
     collectionReads,
+    songReads,
   }
 }
 
@@ -192,6 +199,36 @@ describe('bridge collection', () => {
       expect(response.status).toBe(400)
     }
     const down = await fetch(`${harness.base}/api/collection?browseId=VLPL1`)
+    expect(down.status).toBe(503)
+    expect(await down.json()).toEqual({ error: 'no port', reason: 'unavailable' })
+  })
+})
+
+describe('bridge now playing', () => {
+  const ABOUT = {
+    videoId: 'LYFdsz622wA',
+    kind: 'song' as const,
+    title: 'Stargazers',
+    artists: 'Nightwish',
+    year: '1998',
+    stats: null,
+    artworkUrl: null,
+    album: null,
+    artist: null,
+  }
+
+  it('answers what YouTube Music tells about a song', async () => {
+    harness.songReads.set('LYFdsz622wA', { ok: true, value: ABOUT })
+    const response = await fetch(`${harness.base}/api/now-playing?videoId=LYFdsz622wA`)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(ABOUT)
+  })
+
+  it('refuses what is not a video id with 400, and explains an unread song with 503', async () => {
+    for (const query of ['', '?videoId=', '?videoId=x%22y']) {
+      expect((await fetch(`${harness.base}/api/now-playing${query}`)).status).toBe(400)
+    }
+    const down = await fetch(`${harness.base}/api/now-playing?videoId=h5nDeMvPJZE`)
     expect(down.status).toBe(503)
     expect(await down.json()).toEqual({ error: 'no port', reason: 'unavailable' })
   })

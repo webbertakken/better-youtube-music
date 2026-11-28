@@ -1,0 +1,34 @@
+{
+  "header": {
+    "musicImmersiveHeaderRenderer": {
+      "title": {
+        "runs": [
+          {
+            "text": "Unleashed"
+          }
+        ]
+      },
+      "thumbnail": {
+        "musicThumbnailRenderer": {
+          "thumbnail": {
+            "thumbnails": [
+              {
+                "url": "https://lh3.googleusercontent.com/Z18s4i-XrrtiU0KPwVRItx1bKzMHCzDGcAlSwoCS-rx1WQCqP_lMNQuIhfAKGDDCMQlJoNSPkcOYjKM=w540-h225-p-l90-rj",
+                "width": 540,
+                "height": 225
+              },
+              {
+                "url": "https://lh3.googleusercontent.com/Z18s4i-XrrtiU0KPwVRItx1bKzMHCzDGcAlSwoCS-rx1WQCqP_lMNQuIhfAKGDDCMQlJoNSPkcOYjKM=w696-h290-p-l90-rj",
+                "width": 696,
+                "height": 290
+              }
+            ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL",
+          "trackingParams": "opaque"
+        }
+      }
+    }
+  }
+}

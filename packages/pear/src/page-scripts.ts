@@ -79,3 +79,12 @@ export const playScript = (target: WatchTarget): string => {
   return true
 })()`
 }
+
+/** YouTube Music's watch page for a song (`/next`): what it names as its album, artist and year. Read only. */
+export const nextScript = (videoId: string): string => {
+  if (!isVideoId(videoId)) throw new Error(`not a video id: ${videoId}`)
+  return `(() => {
+  const app = document.querySelector('ytmusic-app')
+  return app ? app.networkManager.fetch('/next', { videoId: ${JSON.stringify(videoId)} }) : null
+})()`
+}

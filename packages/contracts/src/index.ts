@@ -216,3 +216,41 @@ export const MULTI_SCREEN_MIN = 2
 
 /** The Stream's source: a Protect RTSPS url in `~/.secrets/<this>`, mode 600; named, never shown. */
 export const STREAM_SECRET_NAME = 'unifi-protect-g4-pro-rtsps-url'
+
+/** An album as its YouTube Music page tells it. `kind`: "Album", "EP", "Single". */
+export type AlbumAbout = {
+  readonly browseId: string
+  readonly title: string
+  readonly kind: string
+  readonly year: string | null
+  /** YouTube Music's description (often Wikipedia's), or null when it has none. */
+  readonly description: string | null
+  readonly artworkUrl: string | null
+}
+
+/** An artist as their YouTube Music page tells it. `audience`: "5.54m monthly audience". */
+export type ArtistAbout = {
+  readonly browseId: string
+  readonly name: string
+  readonly description: string | null
+  readonly audience: string | null
+  readonly thumbnailUrl: string | null
+}
+
+/** What YouTube Music tells about a song, as `GET /api/now-playing?videoId=` answers it. */
+export type SongAbout = {
+  readonly videoId: string
+  /** A song (audio track) or a video (music video, live, cover). */
+  readonly kind: 'song' | 'video'
+  readonly title: string
+  /** The artists as YouTube Music writes them: "Daron Malakian and Scars On Broadway". */
+  readonly artists: string
+  readonly year: string | null
+  /** A video's counts: "153k views • 1.3k likes". */
+  readonly stats: string | null
+  /** The album's cover when known, else the song's own artwork. */
+  readonly artworkUrl: string | null
+  readonly album: AlbumAbout | null
+  /** The first linked artist. */
+  readonly artist: ArtistAbout | null
+}

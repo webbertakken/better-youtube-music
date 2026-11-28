@@ -6,12 +6,14 @@ import {
   type PearClient,
   type PearFailure,
   collectionKindOf,
+  isVideoId,
   parseSearch,
   parseSearchCollections,
 } from '@better-youtube-music/pear'
 import type { SearchResults } from '@better-youtube-music/contracts'
 import type { CollectionReader } from './collection-reader.ts'
 import type { CommandRunner } from './command-runner.ts'
+import type { NowPlayingReader } from './now-playing-reader.ts'
 import { parseCommand } from './commands.ts'
 import type { Log } from '@better-youtube-music/log'
 import type { WallState } from './wall-state.ts'
@@ -21,6 +23,7 @@ export type BridgeServerOptions = {
   readonly client: PearClient
   readonly runner: Pick<CommandRunner, 'run'>
   readonly collections: CollectionReader
+  readonly nowPlaying: NowPlayingReader
   /** The built panels (`apps/panels/dist`). */
   readonly panelsDir: string
   /** Host headers we answer to; anything else is a DNS-rebinding attempt and gets a 421. */
@@ -102,6 +105,7 @@ export const createBridgeServer = ({
   client,
   runner,
   collections,
+  nowPlaying,
   panelsDir,
   allowedHosts,
   log,
@@ -155,6 +159,15 @@ export const createBridgeServer = ({
     json(response, 200, read.value.contents)
   }
 
+  /** What YouTube Music tells about a song; only the asking panel sees it. */
+  const handleNowPlaying = async (url: URL, response: ServerResponse): Promise<void> => {
+    const videoId = url.searchParams.get('videoId')
+    if (!isVideoId(videoId)) return json(response, 400, { error: 'videoId is not a video id' })
+    const read = await nowPlaying.read(videoId)
+    if (!read.ok) return json(response, 503, { error: read.detail, reason: read.reason })
+    json(response, 200, read.value)
+  }
+
   const serveFile = async (pathname: string, response: ServerResponse): Promise<void> => {
     const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/u, '')
     const isAsset = relative !== '' && !relative.split(sep).includes('..')
@@ -193,6 +206,7 @@ export const createBridgeServer = ({
     }
     if (route === 'GET /api/search') return void handleSearch(url, response)
     if (route === 'GET /api/collection') return void handleCollection(url, response)
+    if (route === 'GET /api/now-playing') return void handleNowPlaying(url, response)
     if (url.pathname.startsWith('/api/')) return json(response, 404, { error: 'no such route' })
     if (request.method !== 'GET') return json(response, 405, { error: 'method not allowed' })
     return void serveFile(url.pathname, response)

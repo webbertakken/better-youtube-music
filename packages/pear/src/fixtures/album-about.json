@@ -1,0 +1,157 @@
+{
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "content": {
+              "sectionListRenderer": {
+                "contents": [
+                  {
+                    "musicResponsiveHeaderRenderer": {
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Oceanborn"
+                          }
+                        ]
+                      },
+                      "subtitle": {
+                        "runs": [
+                          {
+                            "text": "Album"
+                          },
+                          {
+                            "text": " • "
+                          },
+                          {
+                            "text": "1998"
+                          }
+                        ]
+                      },
+                      "straplineTextOne": {
+                        "runs": [
+                          {
+                            "text": "Nightwish",
+                            "navigationEndpoint": {
+                              "clickTrackingParams": "opaque",
+                              "browseEndpoint": {
+                                "browseId": "UCnDibivBAgWYKWi9qOiCNnA",
+                                "browseEndpointContextSupportedConfigs": {
+                                  "browseEndpointContextMusicConfig": {
+                                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "description": {
+                        "musicDescriptionShelfRenderer": {
+                          "description": {
+                            "runs": [
+                              {
+                                "text": "Oceanborn is the second studio album by the Finnish symphonic metal band Nightwish. It was released in Finland by Spinefarm Records on 7 December 1998 and in the spring of 1999 worldwide. It was released by Drakkar Entertainment in the rest of Europe, and by Toy's Factory in Japan. It is their first album with bassist Sami Vänskä.\nOceanborn has sold more than 68,000 copies in Finland. The single \"Sleeping Sun\" was released in August 1999, and the song has been included in every reissue of the album since then. The album was released in the US by Century Media in March 2001.\nIn 2017, Loudwire ranked it as the 10th best power metal album of all time.\n\nFrom Wikipedia ("
+                              },
+                              {
+                                "text": "https://en.wikipedia.org/wiki/Oceanborn",
+                                "navigationEndpoint": {
+                                  "clickTrackingParams": "opaque",
+                                  "urlEndpoint": {
+                                    "url": "https://en.wikipedia.org/wiki/Oceanborn",
+                                    "target": "TARGET_NEW_WINDOW"
+                                  }
+                                }
+                              },
+                              {
+                                "text": ") under Creative Commons Attribution CC-BY-SA 3.0 ("
+                              },
+                              {
+                                "text": "https://creativecommons.org/licenses/...",
+                                "navigationEndpoint": {
+                                  "clickTrackingParams": "opaque",
+                                  "urlEndpoint": {
+                                    "url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+                                    "target": "TARGET_NEW_WINDOW"
+                                  }
+                                }
+                              },
+                              {
+                                "text": ")"
+                              }
+                            ]
+                          },
+                          "moreButton": {
+                            "toggleButtonRenderer": {
+                              "isToggled": false,
+                              "isDisabled": false,
+                              "defaultIcon": {
+                                "iconType": "EXPAND"
+                              },
+                              "defaultText": {
+                                "runs": [
+                                  {
+                                    "text": "More"
+                                  }
+                                ]
+                              },
+                              "toggledIcon": {
+                                "iconType": "COLLAPSE"
+                              },
+                              "toggledText": {
+                                "runs": [
+                                  {
+                                    "text": "Less"
+                                  }
+                                ]
+                              },
+                              "trackingParams": "opaque"
+                            }
+                          },
+                          "trackingParams": "opaque",
+                          "shelfStyle": "MUSIC_SHELF_STYLE_OPEN_DIALOG_ON_CLICK"
+                        }
+                      },
+                      "thumbnail": {
+                        "musicThumbnailRenderer": {
+                          "thumbnail": {
+                            "thumbnails": [
+                              {
+                                "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w60-h60-l90-rj",
+                                "width": 60,
+                                "height": 60
+                              },
+                              {
+                                "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w120-h120-l90-rj",
+                                "width": 120,
+                                "height": 120
+                              },
+                              {
+                                "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w226-h226-l90-rj",
+                                "width": 226,
+                                "height": 226
+                              },
+                              {
+                                "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w544-h544-l90-rj",
+                                "width": 544,
+                                "height": 544
+                              }
+                            ]
+                          },
+                          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+                          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED",
+                          "trackingParams": "opaque"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

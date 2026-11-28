@@ -1,0 +1,126 @@
+{
+  "contents": {
+    "singleColumnMusicWatchNextResultsRenderer": {
+      "tabbedRenderer": {
+        "watchNextTabbedResultsRenderer": {
+          "tabs": [
+            {
+              "tabRenderer": {
+                "title": "Up next",
+                "content": {
+                  "musicQueueRenderer": {
+                    "content": {
+                      "playlistPanelRenderer": {
+                        "contents": [
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "videoId": "LYFdsz622wA",
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Stargazers"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Nightwish",
+                                    "navigationEndpoint": {
+                                      "clickTrackingParams": "opaque",
+                                      "browseEndpoint": {
+                                        "browseId": "UCnDibivBAgWYKWi9qOiCNnA",
+                                        "browseEndpointContextSupportedConfigs": {
+                                          "browseEndpointContextMusicConfig": {
+                                            "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "text": " • "
+                                  },
+                                  {
+                                    "text": "Oceanborn",
+                                    "navigationEndpoint": {
+                                      "clickTrackingParams": "opaque",
+                                      "browseEndpoint": {
+                                        "browseId": "MPREb_3ZQ73QV911h",
+                                        "browseEndpointContextSupportedConfigs": {
+                                          "browseEndpointContextMusicConfig": {
+                                            "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "text": " • "
+                                  },
+                                  {
+                                    "text": "1998"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w60-h60-l90-rj",
+                                    "width": 60,
+                                    "height": 60
+                                  },
+                                  {
+                                    "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w120-h120-l90-rj",
+                                    "width": 120,
+                                    "height": 120
+                                  },
+                                  {
+                                    "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w180-h180-l90-rj",
+                                    "width": 180,
+                                    "height": 180
+                                  },
+                                  {
+                                    "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w226-h226-l90-rj",
+                                    "width": 226,
+                                    "height": 226
+                                  },
+                                  {
+                                    "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w302-h302-l90-rj",
+                                    "width": 302,
+                                    "height": 302
+                                  },
+                                  {
+                                    "url": "https://yt3.googleusercontent.com/9Ji8cSfPbK7x_Da4CLfpPamfdszZyFlS96gk9Vhc8uIk4dGHVmGONmjaUQS24ozfuPR6_7noJ28zXfGj=w544-h544-l90-rj",
+                                    "width": 544,
+                                    "height": 544
+                                  }
+                                ]
+                              },
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:29"
+                                  }
+                                ],
+                                "accessibility": {
+                                  "accessibilityData": {
+                                    "label": "4 minutes, 29 seconds"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

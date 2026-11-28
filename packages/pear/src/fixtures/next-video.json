@@ -1,0 +1,201 @@
+{
+  "contents": {
+    "singleColumnMusicWatchNextResultsRenderer": {
+      "tabbedRenderer": {
+        "watchNextTabbedResultsRenderer": {
+          "tabs": [
+            {
+              "tabRenderer": {
+                "title": "Up next",
+                "content": {
+                  "musicQueueRenderer": {
+                    "content": {
+                      "playlistPanelRenderer": {
+                        "contents": [
+                          {
+                            "playlistPanelVideoWrapperRenderer": {
+                              "primaryRenderer": {
+                                "playlistPanelVideoRenderer": {
+                                  "videoId": "LBsR70Lht28",
+                                  "title": {
+                                    "runs": [
+                                      {
+                                        "text": "To My Only Son"
+                                      }
+                                    ]
+                                  },
+                                  "longBylineText": {
+                                    "runs": [
+                                      {
+                                        "text": "Unleashed",
+                                        "navigationEndpoint": {
+                                          "clickTrackingParams": "opaque",
+                                          "browseEndpoint": {
+                                            "browseId": "UCglPOfgl_ozmBFay05MwFPA",
+                                            "browseEndpointContextSupportedConfigs": {
+                                              "browseEndpointContextMusicConfig": {
+                                                "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "text": " • "
+                                      },
+                                      {
+                                        "text": "153k views"
+                                      },
+                                      {
+                                        "text": " • "
+                                      },
+                                      {
+                                        "text": "1.3k likes"
+                                      }
+                                    ]
+                                  },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      {
+                                        "url": "https://i.ytimg.com/vi/LBsR70Lht28/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nxHQBRboL94t_rK1P6faschD33ZQ",
+                                        "width": 400,
+                                        "height": 225
+                                      },
+                                      {
+                                        "url": "https://i.ytimg.com/vi/LBsR70Lht28/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3mAhSzMVNl0AQb7tSzfD5FGeV0wLQ",
+                                        "width": 800,
+                                        "height": 450
+                                      },
+                                      {
+                                        "url": "https://i.ytimg.com/vi/LBsR70Lht28/hq720.jpg?sqp=-oaymwEKCNUGEN8DIABIWg&rs=AMzJL3k05bMNhvBwRihuGCdW8dAIFmdZtg",
+                                        "width": 853,
+                                        "height": 479
+                                      }
+                                    ]
+                                  },
+                                  "lengthText": {
+                                    "runs": [
+                                      {
+                                        "text": "3:25"
+                                      }
+                                    ],
+                                    "accessibility": {
+                                      "accessibilityData": {
+                                        "label": "3 minutes, 25 seconds"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "counterpart": [
+                                {
+                                  "counterpartRenderer": {
+                                    "playlistPanelVideoRenderer": {
+                                      "videoId": "8DnyZm1ouhU",
+                                      "title": {
+                                        "runs": [
+                                          {
+                                            "text": "To My Only Son"
+                                          }
+                                        ]
+                                      },
+                                      "longBylineText": {
+                                        "runs": [
+                                          {
+                                            "text": "Unleashed",
+                                            "navigationEndpoint": {
+                                              "clickTrackingParams": "opaque",
+                                              "browseEndpoint": {
+                                                "browseId": "UCglPOfgl_ozmBFay05MwFPA",
+                                                "browseEndpointContextSupportedConfigs": {
+                                                  "browseEndpointContextMusicConfig": {
+                                                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "text": " • "
+                                          },
+                                          {
+                                            "text": "To My Only Son",
+                                            "navigationEndpoint": {
+                                              "clickTrackingParams": "opaque",
+                                              "browseEndpoint": {
+                                                "browseId": "MPREb_s2YSTCDQ6MN",
+                                                "browseEndpointContextSupportedConfigs": {
+                                                  "browseEndpointContextMusicConfig": {
+                                                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "thumbnail": {
+                                        "thumbnails": [
+                                          {
+                                            "url": "https://yt3.googleusercontent.com/L72L0JP1mNW7_K7utqZ-MZGX2EPCOn9wdd8PeaJcXSmyuDj72rCWTAEsM-w-SmtFhkPAyZhBNOYv0L1w=w60-h60-l90-rj",
+                                            "width": 60,
+                                            "height": 60
+                                          },
+                                          {
+                                            "url": "https://yt3.googleusercontent.com/L72L0JP1mNW7_K7utqZ-MZGX2EPCOn9wdd8PeaJcXSmyuDj72rCWTAEsM-w-SmtFhkPAyZhBNOYv0L1w=w120-h120-l90-rj",
+                                            "width": 120,
+                                            "height": 120
+                                          },
+                                          {
+                                            "url": "https://yt3.googleusercontent.com/L72L0JP1mNW7_K7utqZ-MZGX2EPCOn9wdd8PeaJcXSmyuDj72rCWTAEsM-w-SmtFhkPAyZhBNOYv0L1w=w180-h180-l90-rj",
+                                            "width": 180,
+                                            "height": 180
+                                          },
+                                          {
+                                            "url": "https://yt3.googleusercontent.com/L72L0JP1mNW7_K7utqZ-MZGX2EPCOn9wdd8PeaJcXSmyuDj72rCWTAEsM-w-SmtFhkPAyZhBNOYv0L1w=w226-h226-l90-rj",
+                                            "width": 226,
+                                            "height": 226
+                                          },
+                                          {
+                                            "url": "https://yt3.googleusercontent.com/L72L0JP1mNW7_K7utqZ-MZGX2EPCOn9wdd8PeaJcXSmyuDj72rCWTAEsM-w-SmtFhkPAyZhBNOYv0L1w=w302-h302-l90-rj",
+                                            "width": 302,
+                                            "height": 302
+                                          },
+                                          {
+                                            "url": "https://yt3.googleusercontent.com/L72L0JP1mNW7_K7utqZ-MZGX2EPCOn9wdd8PeaJcXSmyuDj72rCWTAEsM-w-SmtFhkPAyZhBNOYv0L1w=w544-h544-l90-rj",
+                                            "width": 544,
+                                            "height": 544
+                                          }
+                                        ]
+                                      },
+                                      "lengthText": {
+                                        "runs": [
+                                          {
+                                            "text": "3:25"
+                                          }
+                                        ],
+                                        "accessibility": {
+                                          "accessibilityData": {
+                                            "label": "3 minutes, 25 seconds"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ import {
   SIGN_IN_SCRIPT,
   browseScript,
   continuationScript,
+  nextScript,
   playScript,
 } from './page-scripts.ts'
 
@@ -105,6 +106,16 @@ describe('browseScript', () => {
   it('refuses any other id, so nothing else is ever spliced in', () => {
     expect(() => browseScript('VLx"); evil()')).toThrow('not a browse id')
     expect(() => browseScript('FEmusic_history')).toThrow('not a browse id')
+  })
+})
+
+describe('nextScript', () => {
+  it('asks for a song’s watch page, and refuses anything that is no video id', async () => {
+    const page = fakePage()
+    await page.run(nextScript('LYFdsz622wA'))
+    expect(page.fetches).toEqual([{ path: '/next', body: { videoId: 'LYFdsz622wA' } }])
+    expect(await fakePage({ app: false }).run(nextScript('LYFdsz622wA'))).toBeNull()
+    expect(() => nextScript('x"); evil()')).toThrow('not a video id')
   })
 })
 
