@@ -11,7 +11,13 @@ import {
 
 /** A stand-in for YouTube Music's page: just the parts the scripts touch. */
 const fakePage = (
-  options: { signedIn?: boolean; app?: boolean; automix?: unknown; links?: string[] } = {},
+  options: {
+    signedIn?: boolean
+    app?: boolean
+    automix?: unknown
+    links?: string[]
+    hostname?: string
+  } = {},
 ) => {
   const assigned: string[] = []
   const fetches: { path: string; body: unknown }[] = []
@@ -34,7 +40,10 @@ const fakePage = (
   const context = {
     CustomEvent,
     window: {
-      location: { assign: (url: string) => assigned.push(url) },
+      location: {
+        hostname: options.hostname ?? 'music.youtube.com',
+        assign: (url: string) => assigned.push(url),
+      },
       ytcfg: {
         get: (key: string) => (key === 'LOGGED_IN' ? (options.signedIn ?? true) : undefined),
       },
@@ -132,6 +141,12 @@ describe('SIGN_IN_SCRIPT', () => {
     })
     expect(page.run(SIGN_IN_SCRIPT)).toBe('started')
     expect(page.assigned).toEqual([SIGN_IN])
+  })
+
+  it('counts a Pear already on Google’s sign-in as started', () => {
+    const page = fakePage({ signedIn: false, hostname: 'accounts.google.com' })
+    expect(page.run(SIGN_IN_SCRIPT)).toBe('started')
+    expect(page.assigned).toEqual([])
   })
 
   it('does nothing when already signed in, and says when there is no link', () => {

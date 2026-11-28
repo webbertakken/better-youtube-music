@@ -138,6 +138,21 @@ describe('createPearPage', () => {
     })
   })
 
+  it('finds Pear’s page on Google’s sign-in too', async () => {
+    const signingIn = [
+      {
+        type: 'page',
+        url: 'https://accounts.google.com/v3/signin',
+        webSocketDebuggerUrl: PAGE_SOCKET,
+      },
+    ]
+    const { page, urls } = setup(signingIn)
+    void page.evaluate('1')
+    await settle()
+    expect(urls).toEqual([PAGE_SOCKET])
+    page.close()
+  })
+
   it('never opens a socket outside Pear’s own loopback port', async () => {
     const elsewhere = [
       {

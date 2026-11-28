@@ -1,4 +1,4 @@
-import type { Command } from '@music-wall/contracts'
+import type { Command, ScreenArea } from '@music-wall/contracts'
 import { type PearClient, SIGN_IN_SCRIPT, playPlaylistScript } from '@music-wall/pear'
 import type { Log } from '@music-wall/log'
 import {
@@ -23,7 +23,11 @@ export type CommandOutcome =
       readonly reason?: string
     }
 
+/** Moves Pear's window; answers whether there was one to move. */
+export type PearWindow = { readonly showAt: (area: ScreenArea) => Promise<boolean> }
+
 export type CommandRunnerOptions = {
+  readonly pearWindow: PearWindow
   readonly client: PearClient
   readonly page: PearPage
   readonly state: WallState
@@ -34,7 +38,14 @@ export type CommandRunnerOptions = {
 /** YouTube Music takes a moment to load a playlist's queue after the navigation. */
 export const PLAYLIST_SETTLE_MS = 1_500
 
-export const createCommandRunner = ({ client, page, state, link, log }: CommandRunnerOptions) => {
+export const createCommandRunner = ({
+  client,
+  page,
+  pearWindow,
+  state,
+  link,
+  log,
+}: CommandRunnerOptions) => {
   const runWallCommand = async (command: WallCommand): Promise<CommandOutcome> => {
     switch (command.type) {
       case 'sign-in': {
@@ -47,6 +58,14 @@ export const createCommandRunner = ({ client, page, state, link, log }: CommandR
             status: 503,
             error: 'YouTube Music shows no sign-in link; open it in Pear and sign in there',
           }
+        }
+        // Google's pages are no video: Pear stands in the panel that asked, until the sign-in is done.
+        if (
+          result.value === 'started' &&
+          command.area !== undefined &&
+          !(await pearWindow.showAt(command.area))
+        ) {
+          log('sign-in.window.missing')
         }
         return { ok: true }
       }

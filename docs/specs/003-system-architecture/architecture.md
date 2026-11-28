@@ -38,7 +38,10 @@ evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
 - the library: `FEmusic_liked_playlists` through the page's network manager, which carries the account's credentials,
   then its continuation pages (at most 20), paged by the bridge;
 - the autoplay items: the page's queue state, `automixItems`;
-- starting a playlist: a `yt-navigate` to its watch endpoint, as a click does.
+- starting a playlist: a `yt-navigate` to its watch endpoint, as a click does;
+- signing in: following YouTube Music's own `ServiceLogin` link.
+
+The page may also be on `accounts.google.com` or `www.youtube.com` while the operator signs in.
 
 The only value ever spliced into a script is a validated playlist id or a continuation token, JSON-encoded.
 The bridge opens only a socket on Pear's own loopback port, whatever the target list says.
@@ -53,6 +56,7 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 - Reads the queue on every song change and every 5 s, and pushes it only when it changed.
 - Turns Pear's raw YouTube Music shapes (queue, search) into lean domain shapes (`@music-wall/contracts`).
 - Serves the built panels (`apps/panels/dist`) on the same origin.
+- Moves Pear's window for a sign-in (`@music-wall/desktop`: `wmctrl`, `xprop`), and runs `music-wall restore` after it.
 - Reads the library when Pear comes online and every 10 min; `signed-out` and `unavailable` are states, not errors.
 - Keeps the pins in `~/.config/music-wall/pins.json` (mode 600, at most 24), refreshed from the library's titles.
 - When Pear is down it says so (`pear: offline`) and retries every 2 s; it never exits for it.

@@ -1,19 +1,23 @@
 <script lang="ts">
   import LogIn from '@lucide/svelte/icons/log-in'
   import type { Command } from '@music-wall/contracts'
+  import { screenAreaOf } from './lib/screen-area.ts'
 
   let { onCommand }: { onCommand: (command: Command) => void } = $props()
 
   /** Once pressed, the rest happens in Pear's window; this panel fills in by itself after. */
   let started = $state(false)
+  let panel = $state<HTMLElement>()
 
+  /** Google's sign-in opens in Pear's window, which then stands right here, over this panel. */
   const signIn = (): void => {
     started = true
-    onCommand({ type: 'sign-in' })
+    const area = screenAreaOf(panel, window)
+    onCommand(area === null ? { type: 'sign-in' } : { type: 'sign-in', area })
   }
 </script>
 
-<section class="sign-in" aria-labelledby="sign-in-heading">
+<section class="sign-in" aria-labelledby="sign-in-heading" bind:this={panel}>
   <div class="body">
     <h2 id="sign-in-heading">Sign in to YouTube Music</h2>
     <p>Your pinned lists and playlists appear here once Pear is signed in to your Google account.</p>
@@ -23,7 +27,7 @@
     </button>
     {#if started}
       <p class="next" role="status">
-        Finish signing in in the video window, top left. This panel fills in by itself.
+        Finish signing in in the window that opened here. It returns to the video once you are in.
       </p>
     {/if}
   </div>

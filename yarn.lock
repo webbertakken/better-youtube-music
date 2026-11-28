@@ -158,6 +158,7 @@ __metadata:
   resolution: "@music-wall/bridge@workspace:apps/bridge"
   dependencies:
     "@music-wall/contracts": "workspace:*"
+    "@music-wall/desktop": "workspace:*"
     "@music-wall/log": "workspace:*"
     "@music-wall/pear": "workspace:*"
     "@types/ws": "npm:8.18.2"
@@ -168,6 +169,12 @@ __metadata:
 "@music-wall/contracts@workspace:*, @music-wall/contracts@workspace:packages/contracts":
   version: 0.0.0-use.local
   resolution: "@music-wall/contracts@workspace:packages/contracts"
+  languageName: unknown
+  linkType: soft
+
+"@music-wall/desktop@workspace:*, @music-wall/desktop@workspace:packages/desktop":
+  version: 0.0.0-use.local
+  resolution: "@music-wall/desktop@workspace:packages/desktop"
   languageName: unknown
   linkType: soft
 
@@ -212,6 +219,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@music-wall/wall@workspace:apps/wall"
   dependencies:
+    "@music-wall/desktop": "workspace:*"
     "@music-wall/log": "workspace:*"
     "@music-wall/pear": "workspace:*"
   bin:

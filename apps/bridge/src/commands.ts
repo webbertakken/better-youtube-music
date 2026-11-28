@@ -1,4 +1,4 @@
-import type { Command } from '@music-wall/contracts'
+import type { Command, ScreenArea } from '@music-wall/contracts'
 import { type HttpMethod, isPlaylistId } from '@music-wall/pear'
 
 export type CommandParse =
@@ -12,7 +12,6 @@ export type PearCall = {
 }
 
 const SIMPLE = new Set([
-  'sign-in',
   'toggle-play',
   'next',
   'previous',
@@ -32,6 +31,20 @@ const isIndex = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0
 
 const rejected = (error: string): CommandParse => ({ ok: false, error })
+
+/** Screens up to 16K: anything outside is not a panel measuring itself. */
+const MAX_COORDINATE = 16_384
+const MIN_AREA_SIDE = 200
+
+const isCoordinate = (value: unknown, min: number): value is number =>
+  Number.isInteger(value) && (value as number) >= min && (value as number) <= MAX_COORDINATE
+
+const isScreenArea = (value: unknown): value is ScreenArea =>
+  isRecord(value) &&
+  isCoordinate(value['x'], -MAX_COORDINATE) &&
+  isCoordinate(value['y'], -MAX_COORDINATE) &&
+  isCoordinate(value['width'], MIN_AREA_SIDE) &&
+  isCoordinate(value['height'], MIN_AREA_SIDE)
 
 /** A panel's `POST /api/commands` body, validated. Anything off is rejected with the reason. */
 export const parseCommand = (body: unknown): CommandParse => {
@@ -68,6 +81,13 @@ export const parseCommand = (body: unknown): CommandParse => {
       if (position !== 'next' && position !== 'end')
         return rejected('enqueue.position must be next or end')
       return { ok: true, command: { type, videoId, position } }
+    }
+    case 'sign-in': {
+      const area = body['area']
+      if (area === undefined) return { ok: true, command: { type } }
+      return isScreenArea(area)
+        ? { ok: true, command: { type, area } }
+        : rejected('sign-in.area is not a screen area')
     }
     case 'play-playlist':
     case 'pin-playlist':

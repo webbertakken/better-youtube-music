@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TILES, parseMonitor, parseWindows, tileRect } from './layout.ts'
+import { TILES, parseMonitor, tileRect } from './layout.ts'
 
 const LISTING = `Monitors: 3
  0: +*DP-0 5120/1200x1440/340+2560+0  DP-0
@@ -31,27 +31,5 @@ describe('tileRect', () => {
     const odd = { x: 100, y: 50, width: 1001, height: 501 }
     expect(tileRect(odd, 'camera')).toEqual({ x: 600, y: 50, width: 501, height: 250 })
     expect(tileRect(odd, 'queue')).toEqual({ x: 100, y: 300, width: 1001, height: 251 })
-  })
-})
-
-describe('parseWindows', () => {
-  it('reads id, class and title, dropping the host column', () => {
-    const listing = [
-      '0x09800003  0 com.github.th-ch.youtube-music.com.github.th-ch.youtube-music  PCWebber The Watcher | YouTube Music',
-      '0x0a000001 -1 music-wall.Google-chrome  PCWebber Music wall · Queue',
-      '0x0b000001  0 mpv.mpv  N/A Music wall · Camera',
-      '0x0c000001  0 empty.Empty  PCWebber',
-      'garbage',
-    ].join('\n')
-    expect(parseWindows(listing, 'PCWebber')).toEqual([
-      {
-        id: '0x09800003',
-        wmClass: 'com.github.th-ch.youtube-music.com.github.th-ch.youtube-music',
-        title: 'The Watcher | YouTube Music',
-      },
-      { id: '0x0a000001', wmClass: 'music-wall.Google-chrome', title: 'Music wall · Queue' },
-      { id: '0x0b000001', wmClass: 'mpv.mpv', title: 'N/A Music wall · Camera' },
-      { id: '0x0c000001', wmClass: 'empty.Empty', title: '' },
-    ])
   })
 })

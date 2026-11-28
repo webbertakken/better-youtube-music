@@ -34,7 +34,27 @@ describe('WallPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(onCommand).toHaveBeenCalledWith({ type: 'sign-in' })
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Finish signing in in the video window, top left.',
+      'Finish signing in in the window that opened here.',
     )
+  })
+
+  it('sends where the sign-in panel stands, so Pear’s window can stand there', async () => {
+    const onCommand = vi.fn()
+    const box = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ left: 0, top: 0, width: 1668, height: 720 } as DOMRect)
+    render(WallPanel, {
+      queue: QUEUE,
+      library: { status: 'signed-out', playlists: [] },
+      pins: [],
+      onCommand,
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    const frame = Math.max(0, window.outerHeight - window.innerHeight)
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'sign-in',
+      area: { x: window.screenX, y: window.screenY + frame, width: 1668, height: 720 },
+    })
+    box.mockRestore()
   })
 })

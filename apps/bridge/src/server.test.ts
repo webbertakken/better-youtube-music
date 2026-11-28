@@ -43,6 +43,7 @@ const start = async (options: { panels?: boolean } = {}) => {
     runner: createCommandRunner({
       client,
       page: { evaluate: async () => ({ ok: true, value: true }), close: () => undefined },
+      pearWindow: { showAt: async () => true },
       state,
       link: {
         refreshQueue: async () => void refreshed.push('queue'),

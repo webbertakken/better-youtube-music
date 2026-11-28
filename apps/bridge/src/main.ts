@@ -4,7 +4,12 @@ import { dirname, join } from 'node:path'
 import { BRIDGE_PORT } from '@music-wall/contracts'
 import { consoleLog } from '@music-wall/log'
 import { createPearClient } from '@music-wall/pear'
+import { execFile, spawn } from 'node:child_process'
+import { hostname } from 'node:os'
+import type { Run } from '@music-wall/desktop'
 import { createCommandRunner } from './command-runner.ts'
+import { createPearWindow } from './pear-window.ts'
+import { watchSignIn } from './sign-in-watch.ts'
 import { type PearSocket, createPearLink } from './pear-link.ts'
 import { type DevtoolsSocket, createPearPage } from './pear-page.ts'
 import { parsePins } from './pins.ts'
@@ -51,7 +56,29 @@ const link = createPearLink({
   openSocket: (url) => new WebSocket(url) as unknown as PearSocket,
   log,
 })
-const runner = createCommandRunner({ client, page, state, link, log })
+const run: Run = (command, args) =>
+  new Promise((resolve) => {
+    execFile(command, [...args], (error, stdout, stderr) => {
+      resolve({ code: error === null ? 0 : 1, stdout, stderr })
+    })
+  })
+const runner = createCommandRunner({
+  client,
+  page,
+  pearWindow: createPearWindow(run, hostname()),
+  state,
+  link,
+  log,
+})
+
+/** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
+const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'music-wall')
+watchSignIn(state, () => {
+  log('sign-in.done', { next: 'music-wall restore' })
+  const child = spawn(WALL_COMMAND, ['restore'], { detached: true, stdio: 'ignore' })
+  child.on('error', (error) => log('restore.failed', { detail: error.message }))
+  child.unref()
+})
 const { server, close } = createBridgeServer({
   state,
   client,

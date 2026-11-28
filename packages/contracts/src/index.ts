@@ -95,6 +95,14 @@ export type BridgeMessage =
   | { readonly type: 'library'; readonly library: Library }
   | { readonly type: 'pins'; readonly pins: readonly Playlist[] }
 
+/** A rectangle on the X11 screen, in pixels: where a panel asks Pear's window to stand. */
+export type ScreenArea = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
 export type EnqueuePosition = 'next' | 'end'
 
 /** Sent by a panel as the body of `POST /api/commands`. */
@@ -112,7 +120,7 @@ export type Command =
   | { readonly type: 'play-queue-item'; readonly index: number }
   | { readonly type: 'remove-queue-item'; readonly index: number }
   | { readonly type: 'enqueue'; readonly videoId: string; readonly position: EnqueuePosition }
-  | { readonly type: 'sign-in' }
+  | { readonly type: 'sign-in'; readonly area?: ScreenArea }
   | { readonly type: 'play-playlist'; readonly playlistId: string }
   | { readonly type: 'pin-playlist'; readonly playlistId: string }
   | { readonly type: 'unpin-playlist'; readonly playlistId: string }

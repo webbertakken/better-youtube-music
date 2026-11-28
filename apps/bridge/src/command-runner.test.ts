@@ -12,7 +12,9 @@ const LIST = (playlistId: string) => ({
   thumbnailUrl: null,
 })
 
-const setup = (options: { pear?: PearResult<unknown>; page?: PageResult } = {}) => {
+const setup = (
+  options: { pear?: PearResult<unknown>; page?: PageResult; pearWindow?: boolean } = {},
+) => {
   const calls: string[] = []
   const scripts: string[] = []
   const refreshed: string[] = []
@@ -34,9 +36,16 @@ const setup = (options: { pear?: PearResult<unknown>; page?: PageResult } = {}) 
   }
   const state = createWallState()
   state.setLibrary({ status: 'ready', playlists: [LIST('LM'), LIST('PL1')] })
+  const shown: unknown[] = []
   const runner = createCommandRunner({
     client,
     page,
+    pearWindow: {
+      showAt: async (area) => {
+        shown.push(area)
+        return options.pearWindow ?? true
+      },
+    },
     state,
     link: {
       refreshQueue: async () => void refreshed.push('queue'),
@@ -44,7 +53,7 @@ const setup = (options: { pear?: PearResult<unknown>; page?: PageResult } = {}) 
     },
     log: (event) => logs.push(event),
   })
-  return { runner, calls, scripts, refreshed, logs, state }
+  return { runner, calls, scripts, refreshed, logs, state, shown }
 }
 
 describe('createCommandRunner', () => {
@@ -105,6 +114,22 @@ describe('createCommandRunner', () => {
       status: 503,
       reason: 'unavailable',
     })
+  })
+
+  it('moves Pear onto the panel that asked, only when a sign-in started there', async () => {
+    const area = { x: 0, y: 720, width: 1668, height: 720 }
+    const started = setup({ page: { ok: true, value: 'started' } })
+    expect(await started.runner.run({ type: 'sign-in', area })).toEqual({ ok: true })
+    expect(started.shown).toEqual([area])
+    const already = setup({ page: { ok: true, value: 'signed-in' } })
+    await already.runner.run({ type: 'sign-in', area })
+    expect(already.shown).toEqual([])
+    const noArea = setup({ page: { ok: true, value: 'started' } })
+    await noArea.runner.run({ type: 'sign-in' })
+    expect(noArea.shown).toEqual([])
+    const noWindow = setup({ page: { ok: true, value: 'started' }, pearWindow: false })
+    expect(await noWindow.runner.run({ type: 'sign-in', area })).toEqual({ ok: true })
+    expect(noWindow.logs).toContain('sign-in.window.missing')
   })
 
   it('plays a playlist in the page, then re-reads the queue once it has loaded', async () => {

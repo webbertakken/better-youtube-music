@@ -30,7 +30,12 @@ export type PearPage = {
 export const DEVTOOLS_ORIGIN = `http://127.0.0.1:${PEAR_DEVTOOLS_PORT}`
 /** A library page takes a second or two; nothing the wall asks should take longer than this. */
 export const EVALUATE_TIMEOUT_MS = 15_000
-const YOUTUBE_MUSIC = 'https://music.youtube.com/'
+/** Pear's one page: YouTube Music, or Google's sign-in pages while the operator signs in. */
+const PEAR_PAGES = [
+  'https://music.youtube.com/',
+  'https://accounts.google.com/',
+  'https://www.youtube.com/',
+]
 /** Only a socket on Pear's own loopback port is ever opened, whatever `/json/list` says. */
 const SOCKET_PREFIX = `ws://127.0.0.1:${PEAR_DEVTOOLS_PORT}/devtools/page/`
 
@@ -94,7 +99,7 @@ export const createPearPage = ({
       (target) =>
         target.type === 'page' &&
         typeof target.url === 'string' &&
-        target.url.startsWith(YOUTUBE_MUSIC),
+        PEAR_PAGES.some((prefix) => (target.url as string).startsWith(prefix)),
     )
     const url = page?.webSocketDebuggerUrl
     return typeof url === 'string' && url.startsWith(SOCKET_PREFIX)

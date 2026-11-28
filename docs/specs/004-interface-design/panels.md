@@ -27,8 +27,11 @@ One row, exactly the panel high; each column scrolls inside it. Below 1100 px wi
 
 While Pear is signed out, one panel takes the place of Pinned and Playlists:
 "Sign in to YouTube Music", a line on what appears once signed in, and a Sign in button.
-The button sends Pear to Google's sign-in (YouTube Music's own link); the panel then says
-"Finish signing in in the video window, top left. This panel fills in by itself."
+The button sends Pear to Google's sign-in (YouTube Music's own link) with the panel's area on screen;
+the bridge moves Pear's window onto that area and raises it, so the sign-in stands in its own panel, not over the video.
+The panel then says "Finish signing in in the window that opened here. It returns to the video once you are in."
+Once the library is read, the bridge runs `music-wall restore`, which puts Pear back in its quarter.
+Pressing Sign in while Pear is already on Google's pages only moves the window.
 The bridge looks at the library every poll (5 s) until it is read, so the columns appear within seconds.
 
 ### Pinned (left)
@@ -42,7 +45,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - The library, Liked music first, as rows: artwork, title, subtitle; a count beside the heading.
 - A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
 - Pressing a row plays the playlist; its pin button (shown on hover or focus, always shown when pinned) toggles the pin.
-- States: "Loading your playlists…", "Your playlists are out of reach. Quit Pear, then press the Wall key.", "Your library has no playlists yet.",
+- States: "Loading your playlists…", "Your playlists are out of reach. Quit Pear, then press the Wall key.",
+  "Your library has no playlists yet.",
   and "No playlists match “query”.". While out of reach, the last playlists stay listed.
   Signed out, the column keeps a sign-in line for completeness; the Sign in panel normally stands in its place.
 

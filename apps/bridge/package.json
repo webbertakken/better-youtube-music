@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@music-wall/contracts": "workspace:*",
+    "@music-wall/desktop": "workspace:*",
     "@music-wall/log": "workspace:*",
     "@music-wall/pear": "workspace:*",
     "ws": "8.23.0"

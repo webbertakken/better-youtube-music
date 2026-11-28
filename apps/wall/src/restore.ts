@@ -5,14 +5,12 @@ import { PEAR_ORIGIN, configurePear } from '@music-wall/pear'
 import { cameraStreamUrl } from './camera.ts'
 import {
   type Rect,
-  TILES,
-  type Tile,
-  WALL_OUTPUT,
   type WindowInfo,
-  parseMonitor,
-  parseWindows,
-  tileRect,
-} from './layout.ts'
+  isPearWindow,
+  listWindows,
+  placeWindow,
+} from '@music-wall/desktop'
+import { TILES, type Tile, WALL_OUTPUT, parseMonitor, tileRect } from './layout.ts'
 import type { System } from './system.ts'
 
 export type StepOutcome = { readonly step: string; readonly ok: boolean; readonly detail: string }
@@ -26,7 +24,6 @@ export const PEAR_ARGS = [
   '--remote-debugging-address=127.0.0.1',
 ]
 const PEAR_PROCESS = 'youtube-music'
-const PEAR_WM_CLASS = 'com.github.th-ch.youtube-music'
 const CLIENT_ID_BYTES = 24
 const SECRET_BYTES = 32
 const PRIVATE_FILE = 0o600
@@ -177,14 +174,12 @@ export const ensureBridgeStep = async (system: System): Promise<StepOutcome> => 
     : failed('bridge', `the bridge did not answer; see ~/.pm2/logs/${BRIDGE_PROCESS}-error.log`)
 }
 
-const listWindows = async (system: System): Promise<WindowInfo[]> =>
-  parseWindows((await system.run('wmctrl', ['-lx'])).stdout, system.hostname)
+const windowsOf = (system: System): Promise<WindowInfo[]> =>
+  listWindows(system.run, system.hostname)
 
 export const findTileWindow = (windows: readonly WindowInfo[], tile: Tile): WindowInfo | null =>
   windows.find((window) =>
-    tile === 'cinema'
-      ? window.wmClass.startsWith(PEAR_WM_CLASS)
-      : window.title.endsWith(PANEL_TITLES[tile]),
+    tile === 'cinema' ? isPearWindow(window) : window.title.endsWith(PANEL_TITLES[tile]),
   ) ?? null
 
 const launchTile = async (
@@ -245,38 +240,18 @@ const launchTile = async (
   return null
 }
 
-const place = async (system: System, window: WindowInfo, rect: Rect): Promise<void> => {
-  await system.run('wmctrl', ['-i', '-r', window.id, '-b', 'remove,maximized_vert,maximized_horz'])
-  await system.run('wmctrl', ['-i', '-r', window.id, '-b', 'remove,fullscreen'])
-  // Motif hints with no decorations: the tile is the window's content, edge to edge.
-  await system.run('xprop', [
-    '-id',
-    window.id,
-    '-f',
-    '_MOTIF_WM_HINTS',
-    '32c',
-    '-set',
-    '_MOTIF_WM_HINTS',
-    '2, 0, 0, 0, 0',
-  ])
-  await system.run('wmctrl', [
-    '-i',
-    '-r',
-    window.id,
-    '-e',
-    `0,${rect.x},${rect.y},${rect.width},${rect.height}`,
-  ])
-}
+const place = (system: System, window: WindowInfo, rect: Rect): Promise<void> =>
+  placeWindow(system.run, window.id, rect)
 
 export const tileStep = async (system: System, monitor: Rect, tile: Tile): Promise<StepOutcome> => {
   const rect = tileRect(monitor, tile)
-  let window = findTileWindow(await listWindows(system), tile)
+  let window = findTileWindow(await windowsOf(system), tile)
   if (window === null) {
     // Pear is started by its own step; its window maps a moment after its API answers.
     const refused = tile === 'cinema' ? null : await launchTile(system, tile, rect)
     if (refused !== null) return refused
     const appeared = await waitFor(system, WINDOW_TIMEOUT_MS, async () => {
-      window = findTileWindow(await listWindows(system), tile)
+      window = findTileWindow(await windowsOf(system), tile)
       return window !== null
     })
     if (!appeared || window === null)

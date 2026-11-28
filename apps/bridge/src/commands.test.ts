@@ -31,6 +31,8 @@ describe('parseCommand', () => {
 
   it('accepts commands with valid arguments, and drops extra fields', () => {
     expect(ok({ type: 'sign-in' })).toEqual({ type: 'sign-in' })
+    const area = { x: -1280, y: 720, width: 1668, height: 720 }
+    expect(ok({ type: 'sign-in', area })).toEqual({ type: 'sign-in', area })
     expect(ok({ type: 'seek', seconds: 12.5, extra: 1 })).toEqual({ type: 'seek', seconds: 12.5 })
     expect(ok({ type: 'volume', volume: 0 })).toEqual({ type: 'volume', volume: 0 })
     expect(ok({ type: 'volume', volume: 100 })).toEqual({ type: 'volume', volume: 100 })
@@ -77,6 +79,20 @@ describe('parseCommand', () => {
       'play-playlist.playlistId is not a playlist id',
     ],
     [{ type: 'pin-playlist' }, 'pin-playlist.playlistId is not a playlist id'],
+    [
+      { type: 'sign-in', area: { x: 0, y: 0, width: 100, height: 720 } },
+      'sign-in.area is not a screen area',
+    ],
+    [
+      { type: 'sign-in', area: { x: 0.5, y: 0, width: 800, height: 720 } },
+      'sign-in.area is not a screen area',
+    ],
+    [
+      { type: 'sign-in', area: { x: 0, y: 99999, width: 800, height: 720 } },
+      'sign-in.area is not a screen area',
+    ],
+    [{ type: 'sign-in', area: { x: 0, y: 0, width: 800 } }, 'sign-in.area is not a screen area'],
+    [{ type: 'sign-in', area: 'everywhere' }, 'sign-in.area is not a screen area'],
     [{ type: 'unpin-playlist', playlistId: 7 }, 'unpin-playlist.playlistId is not a playlist id'],
   ])('rejects %j with its reason', (body, error) => {
     expect(parseCommand(body)).toEqual({ ok: false, error })

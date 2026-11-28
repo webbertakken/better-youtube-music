@@ -6,6 +6,7 @@
     "music-wall": "./src/main.ts"
   },
   "dependencies": {
+    "@music-wall/desktop": "workspace:*",
     "@music-wall/log": "workspace:*",
     "@music-wall/pear": "workspace:*"
   }
