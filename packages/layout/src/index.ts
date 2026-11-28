@@ -2,7 +2,6 @@ export { type Arrangement, STREAM_CORNER_FRACTION, arrange, quarter } from './ar
 export { parseScreens } from './screens.ts'
 export {
   DEFAULT_SCREEN,
-  MULTI_SCREEN_MIN,
   type ResolvedSettings,
   type SettingsPart,
   type SettingsProblem,

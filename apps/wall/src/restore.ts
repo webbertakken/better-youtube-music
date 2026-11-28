@@ -1,6 +1,10 @@
 import type { Log } from '@better-youtube-music/log'
 import { join } from 'node:path'
-import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT } from '@better-youtube-music/contracts'
+import {
+  BRIDGE_PORT,
+  PEAR_DEVTOOLS_PORT,
+  STREAM_SECRET_NAME,
+} from '@better-youtube-music/contracts'
 import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
 import { streamUrl } from './stream.ts'
 import {
@@ -56,7 +60,7 @@ export const paths = (system: System) => {
     chromeProfile: join(config, 'chrome'),
     settings: join(config, 'settings.json'),
     streamPlaylist: join(config, 'stream.m3u'),
-    streamSecret: join(system.home, '.secrets', 'unifi-protect-g4-pro-rtsps-url'),
+    streamSecret: join(system.home, '.secrets', STREAM_SECRET_NAME),
     pearConfig: join(system.home, '.config', 'YouTube Music', 'config.json'),
     pearBinary: join(system.home, '.local', 'bin', 'pear-desktop'),
     theme: join(system.repoRoot, 'assets', 'cinema.css'),

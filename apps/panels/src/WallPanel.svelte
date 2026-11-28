@@ -5,10 +5,13 @@
     Command,
     Library,
     Queue,
+    Screen,
     SearchResults,
+    Settings,
   } from '@better-youtube-music/contracts'
   import BrowseColumn from './BrowseColumn.svelte'
   import CollectionColumn from './CollectionColumn.svelte'
+  import SettingsColumn from './SettingsColumn.svelte'
   import SignInPanel from './SignInPanel.svelte'
   import { type ApiResult, fetchCollection, searchYouTubeMusic } from './lib/bridge-api.ts'
 
@@ -16,6 +19,8 @@
     queue: Queue
     library: Library
     pins: readonly Collection[]
+    settings: Settings | null
+    screens: readonly Screen[]
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     search?: (query: string) => Promise<ApiResult<SearchResults>>
@@ -25,17 +30,20 @@
     queue,
     library,
     pins,
+    settings,
+    screens,
     onCommand,
     loadCollection = fetchCollection,
     search = searchYouTubeMusic,
   }: Props = $props()
 
   let selected = $state<Collection | null>(null)
+  let settingsOpen = $state(false)
   const selectedId = $derived(selected?.browseId ?? null)
   const pinned = $derived(selectedId !== null && pins.some((each) => each.browseId === selectedId))
 </script>
 
-<div class="columns">
+<div class="columns" class:settings-open={settingsOpen}>
   {#if library.status === 'signed-out'}
     <div class="wide"><SignInPanel {onCommand} /></div>
   {:else}
@@ -47,8 +55,14 @@
       onSelect={(collection) => (selected = collection)}
       {onCommand}
       {search}
+      {settingsOpen}
+      onSettings={() => (settingsOpen = !settingsOpen)}
     />
-    <CollectionColumn {selected} {pinned} {onCommand} load={loadCollection} />
+    {#if settingsOpen}
+      <SettingsColumn {settings} {screens} {onCommand} onDone={() => (settingsOpen = false)} />
+    {:else}
+      <CollectionColumn {selected} {pinned} {onCommand} load={loadCollection} />
+    {/if}
   {/if}
 </div>
 
@@ -86,6 +100,15 @@
 
     .columns > :global(.collection) {
       display: none;
+    }
+
+    /* One column: Settings stands in place of Browse. */
+    .settings-open > :global(.browse) {
+      display: none;
+    }
+
+    .settings-open > :global(.settings) {
+      border-left: 0;
     }
   }
 </style>

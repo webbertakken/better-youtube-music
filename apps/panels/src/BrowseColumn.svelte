@@ -3,8 +3,10 @@
   import ArrowDownZA from '@lucide/svelte/icons/arrow-down-z-a'
   import Clock from '@lucide/svelte/icons/clock'
   import Search from '@lucide/svelte/icons/search'
+  import Cog from '@lucide/svelte/icons/settings'
   import type { Collection, Command, Library, Queue, SearchResults as Found } from '@better-youtube-music/contracts'
   import CollectionRow from './CollectionRow.svelte'
+  import Segmented from './Segmented.svelte'
   import SearchResults from './SearchResults.svelte'
   import UpNextList from './UpNextList.svelte'
   import { type ApiResult, searchYouTubeMusic } from './lib/bridge-api.ts'
@@ -20,9 +22,30 @@
     onSelect: (collection: Collection) => void
     onCommand: (command: Command) => void
     search?: (query: string) => Promise<ApiResult<Found>>
+    /** Whether Settings stands in the next column. */
+    settingsOpen: boolean
+    onSettings: () => void
   }
 
-  let { library, pins, queue, selected, onSelect, onCommand, search = searchYouTubeMusic }: Props = $props()
+  let {
+    library,
+    pins,
+    queue,
+    selected,
+    onSelect,
+    onCommand,
+    search = searchYouTubeMusic,
+    settingsOpen,
+    onSettings,
+  }: Props = $props()
+
+  let cog = $state<HTMLButtonElement>()
+  let wasOpen = false
+  /** Closing Settings hands focus back to the cog that opened it. */
+  $effect(() => {
+    if (wasOpen && !settingsOpen) cog?.focus()
+    wasOpen = settingsOpen
+  })
 
   type View = 'playlist' | 'artist' | 'album' | 'pinned' | 'up-next'
 
@@ -83,14 +106,21 @@
   <h2 id="browse-heading" class="visually-hidden">Browse</h2>
 
   <header>
-    <div class="switch" role="group" aria-label="Show">
-      {#each VIEWS as each (each)}
-        <button aria-pressed={!searching && view === each} onclick={() => show(each)}>{LABELS[each]}</button>
-      {/each}
+    <Segmented label="Show" options={VIEWS} labels={LABELS} value={searching ? null : view} onPick={show} />
+    <div class="aside">
+      {#if !searching && count > 0}
+        <span class="count numeric" aria-label={countLabel}>{count}</span>
+      {/if}
+      <button
+        class="cog"
+        aria-label="Settings"
+        aria-expanded={settingsOpen}
+        bind:this={cog}
+        onclick={onSettings}
+      >
+        <Cog size={20} aria-hidden="true" />
+      </button>
     </div>
-    {#if !searching && count > 0}
-      <span class="count numeric" aria-label={countLabel}>{count}</span>
-    {/if}
   </header>
 
   <div class="tools">
@@ -155,34 +185,28 @@
     padding: var(--space-5) var(--space-5) var(--space-3) var(--space-3);
   }
 
-  .switch {
+  .aside {
     display: flex;
-    gap: var(--space-1);
-    padding: var(--space-1);
-    border-radius: 22px;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    align-items: center;
+    gap: var(--space-3);
   }
 
-  .switch button {
-    padding: var(--space-2) var(--space-3);
-    border-radius: 18px;
-    font-weight: 550;
-    white-space: nowrap;
+  .cog {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     color: var(--ink-muted);
     transition:
       background-color 160ms var(--ease-out),
       color 160ms var(--ease-out);
   }
 
-  .switch button:hover {
+  .cog:hover,
+  .cog[aria-expanded='true'] {
     color: var(--ink);
-  }
-
-  .switch button[aria-pressed='true'] {
     background: var(--surface-raised);
-    color: var(--ink);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
   }
 
   .count,

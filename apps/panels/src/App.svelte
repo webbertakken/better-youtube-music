@@ -52,7 +52,14 @@
   <StatusBanner link={connection.link} pear={connection.pear} />
   <main class="panel">
     {#if panel === 'queue'}
-      <WallPanel queue={connection.queue} library={connection.library} pins={connection.pins} onCommand={run} />
+      <WallPanel
+        queue={connection.queue}
+        library={connection.library}
+        pins={connection.pins}
+        settings={connection.settings}
+        screens={connection.screens}
+        onCommand={run}
+      />
     {:else}
       <Home />
     {/if}

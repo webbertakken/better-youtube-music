@@ -7,6 +7,8 @@ import {
   type PearStatus,
   type Player,
   type Queue,
+  type Screen,
+  type Settings,
 } from '@better-youtube-music/contracts'
 
 /** The part of a WebSocket the connection uses; the browser's `WebSocket` fits it. */
@@ -39,6 +41,9 @@ export class WallConnection {
   queue = $state<Queue>({ items: [], autoplay: [] })
   library = $state<Library>(LOADING_LIBRARY)
   pins = $state<readonly Collection[]>([])
+  /** Null until the bridge has said. */
+  settings = $state<Settings | null>(null)
+  screens = $state<readonly Screen[]>([])
 
   readonly #url: string
   readonly #open: (url: string) => PanelSocket
@@ -88,6 +93,8 @@ export class WallConnection {
     else if (message?.type === 'queue') this.queue = message.queue
     else if (message?.type === 'library') this.library = message.library
     else if (message?.type === 'pins') this.pins = message.pins
+    else if (message?.type === 'settings') this.settings = message.settings
+    else if (message?.type === 'screens') this.screens = message.screens
   }
 }
 

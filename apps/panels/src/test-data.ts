@@ -4,6 +4,8 @@ import {
   IDLE_PLAYER,
   type Player,
   type QueueItem,
+  type Screen,
+  type Settings,
   type Track,
 } from '@better-youtube-music/contracts'
 
@@ -63,3 +65,18 @@ export const track = (videoId: string, overrides: Partial<Track> = {}): Track =>
   thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hq.jpg`,
   ...overrides,
 })
+
+export const SCREENS: readonly Screen[] = [
+  { name: 'DP-0', x: 2560, y: 0, width: 5120, height: 1440, primary: true },
+  { name: 'HDMI-1', x: 7680, y: 0, width: 2560, height: 1440, primary: false },
+  { name: 'DP-2', x: 0, y: 0, width: 2560, height: 1440, primary: false },
+]
+
+export const SETTINGS: Settings = {
+  mode: 'half-screen',
+  halfScreen: { screen: 'DP-2', side: 'left' },
+  wholeScreen: { screen: 'DP-2', style: 'cinema' },
+  multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
+  stream: false,
+  separateColumns: true,
+}

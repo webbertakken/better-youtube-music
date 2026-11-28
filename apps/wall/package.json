@@ -6,6 +6,7 @@
     "better-youtube-music": "./src/main.ts"
   },
   "dependencies": {
+    "@better-youtube-music/contracts": "workspace:*",
     "@better-youtube-music/desktop": "workspace:*",
     "@better-youtube-music/layout": "workspace:*",
     "@better-youtube-music/log": "workspace:*",

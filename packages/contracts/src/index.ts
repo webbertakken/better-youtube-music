@@ -210,3 +210,9 @@ export type Settings = {
 
 /** From this width the Panel gives Pinned and Up next their own columns. */
 export const SEPARATE_COLUMNS_MIN_WIDTH = 2200
+
+/** Multi-screen gives the Player and the Panel a screen each. */
+export const MULTI_SCREEN_MIN = 2
+
+/** The Stream's source: a Protect RTSPS url in `~/.secrets/<this>`, mode 600; named, never shown. */
+export const STREAM_SECRET_NAME = 'unifi-protect-g4-pro-rtsps-url'

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import WallPanel from './WallPanel.svelte'
-import { collection, queueItem, track } from './test-data.ts'
+import { SCREENS, SETTINGS, collection, queueItem, track } from './test-data.ts'
 
 const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
 const LIBRARY = {
@@ -18,11 +18,36 @@ describe('WallPanel', () => {
       queue: QUEUE,
       library: LIBRARY,
       pins: [collection('playlist', 'PL1')],
+      settings: SETTINGS,
+      screens: SCREENS,
       onCommand: vi.fn(),
     })
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(['Browse', 'Contents'])
+  })
+
+  it('opens Settings in place of the contents, and returns focus to the cog on Done', async () => {
+    render(WallPanel, {
+      queue: QUEUE,
+      library: LIBRARY,
+      pins: [],
+      settings: SETTINGS,
+      screens: SCREENS,
+      onCommand: vi.fn(),
+    })
+    const cog = screen.getByRole('button', { name: 'Settings' })
+    expect(cog).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(cog)
+    expect(cog).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('heading', { name: 'Contents' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Settings' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.getByRole('heading', { name: 'Contents' })).toBeInTheDocument()
+    expect(cog).toHaveFocus()
+    await userEvent.click(cog)
+    await userEvent.click(cog)
+    expect(screen.queryByRole('heading', { name: 'Settings' })).toBeNull()
   })
 
   it('opens a picked collection in the second column, with its pin state', async () => {
@@ -34,6 +59,8 @@ describe('WallPanel', () => {
       queue: QUEUE,
       library: LIBRARY,
       pins: [collection('playlist', 'PL1')],
+      settings: SETTINGS,
+      screens: SCREENS,
       onCommand: vi.fn(),
       loadCollection,
     })
@@ -58,6 +85,8 @@ describe('WallPanel', () => {
       queue: QUEUE,
       library: { status: 'signed-out', playlists: [], artists: [], albums: [] },
       pins: [collection('playlist', 'PL1')],
+      settings: SETTINGS,
+      screens: SCREENS,
       onCommand,
     })
     expect(
@@ -80,6 +109,8 @@ describe('WallPanel', () => {
       queue: QUEUE,
       library: { status: 'signed-out', playlists: [], artists: [], albums: [] },
       pins: [],
+      settings: SETTINGS,
+      screens: SCREENS,
       onCommand,
     })
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))

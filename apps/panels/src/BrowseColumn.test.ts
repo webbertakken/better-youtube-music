@@ -31,6 +31,8 @@ const setup = (overrides: Record<string, unknown> = {}) => {
     selected: null,
     onSelect: vi.fn(),
     onCommand: vi.fn(),
+    settingsOpen: false,
+    onSettings: vi.fn(),
     search: vi.fn(async () => ({ ok: true as const, value: { tracks: [], collections: [] } })),
     ...overrides,
   }

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App.svelte'
 import { WallConnection } from './lib/wall-connection.svelte.ts'
-import { PLAYING, queueItem } from './test-data.ts'
+import { PLAYING, SCREENS, SETTINGS, queueItem } from './test-data.ts'
 
 const connection = () => {
   const wall = new WallConnection('ws://wall/ws', () => ({
@@ -43,6 +43,18 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pinned' }))
     await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
     expect(screen.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Loading settings…')
+  })
+
+  it('hands the bridge’s settings and screens to Settings', async () => {
+    const wall = connection()
+    wall.settings = SETTINGS
+    wall.screens = SCREENS
+    at('#/queue')
+    render(App, { connection: wall, send: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByRole('combobox', { name: 'Screen' })).toHaveValue('DP-2')
   })
 
   it('shows a failed command until the next one succeeds', async () => {

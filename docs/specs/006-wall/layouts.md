@@ -43,7 +43,8 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
   to the default mode (default).
 - Exactly one screen is the Player and one the Panel (the Panel holds Settings, so it always has a place);
   at most one is the Stream (default).
-  Giving a screen a role another screen holds turns that other screen Off (default).
+  Giving a screen a role another screen holds swaps their roles (default); the Player and the Panel screens offer
+  no Off, so they move rather than vanish (default).
 - Stage (default preset): the Player fills one screen, the Panel fills another; the operator picks both screens.
   Until picked: the Player on `DP-2`, the Panel on the first other screen that is not the primary, else the
   primary (default).

@@ -1,17 +1,15 @@
-import type {
-  HalfScreenSide,
-  LayoutMode,
-  Screen,
-  ScreenRole,
-  Settings,
-  WholeScreenStyle,
+import {
+  type HalfScreenSide,
+  type LayoutMode,
+  type Screen,
+  type ScreenRole,
+  type Settings,
+  type WholeScreenStyle,
+  MULTI_SCREEN_MIN,
 } from '@better-youtube-music/contracts'
 
 /** The wall's own screen, the left one; any other connected screen can stand in. */
 export const DEFAULT_SCREEN = 'DP-2'
-
-/** Multi-screen gives the Player and the Panel a screen each. */
-export const MULTI_SCREEN_MIN = 2
 
 export type SettingsPart = 'file' | keyof Settings
 

@@ -148,6 +148,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@better-youtube-music/wall@workspace:apps/wall"
   dependencies:
+    "@better-youtube-music/contracts": "workspace:*"
     "@better-youtube-music/desktop": "workspace:*"
     "@better-youtube-music/layout": "workspace:*"
     "@better-youtube-music/log": "workspace:*"
