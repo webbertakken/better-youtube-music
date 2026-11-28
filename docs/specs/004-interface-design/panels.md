@@ -20,12 +20,14 @@ The current queue row is marked by a raised ground, an accent title and a playin
 
 ## Columns
 
-Three columns, left to right: Pinned, Playlists, Up next (1.15 : 1 : 1.15), split by hairlines.
-One row, exactly the panel high; each column scrolls inside it. Below 1100 px wide, Pinned steps aside.
+Four equal columns, split by hairlines: Library (list), Library (contents), Pinned, Up next.
+The library keeps the left half: the right half may sit under another window (Discord), so it holds what can wait.
+One row, exactly the panel high; each column scrolls inside it.
+Below 1100 px wide, only the library list and Up next remain.
 
 ### Sign in
 
-While Pear is signed out, one panel takes the place of Pinned and Playlists:
+While Pear is signed out, one panel takes the place of the library and Pinned (three columns):
 "Sign in to YouTube Music", a line on what appears once signed in, and a Sign in button.
 The button sends Pear to Google's sign-in (YouTube Music's own link) with the panel's area on screen;
 the bridge moves Pear's window onto that area and raises it, so the sign-in stands in its own panel, not over the video.
@@ -34,23 +36,32 @@ Once the library is read, the bridge runs `music-wall restore`, which puts Pear 
 Pressing Sign in while Pear is already on Google's pages only moves the window.
 The bridge looks at the library every poll (5 s) until it is read, so the columns appear within seconds.
 
-### Pinned (left)
+### Library list (first column)
 
-- Pinned playlists as square artwork tiles with their title, in the order they were pinned; pressing one plays it.
-- An unpin button appears on the tile on hover or focus.
-- Empty: "Pin a playlist with its pin button to keep it here."
-
-### Playlists (middle)
-
-- The library, Liked music first, as rows: artwork, title, subtitle; a count beside the heading.
+- A switch of three: Playlists (default), Artists, Albums; a count beside it.
+- A sort control: Alphabetical (default), and the orders the library offers (see the open question in AMBIGUITIES.md).
 - A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
-- Pressing a row plays the playlist; its pin button (shown on hover or focus, always shown when pinned) toggles the pin.
-- States: "Loading your playlists…", "Your playlists are out of reach. Quit Pear, then press the Wall key.",
-  "Your library has no playlists yet.",
-  and "No playlists match “query”.". While out of reach, the last playlists stay listed.
-  Signed out, the column keeps a sign-in line for completeness; the Sign in panel normally stands in its place.
+- Rows: artwork, title, subtitle. Pressing a row selects it (raised ground, accent title, `aria-selected`)
+  and opens its contents in the second column; the selection survives switching kinds and back.
+- States: "Loading your library…", "Your library is out of reach. Quit Pear, then press the Wall key.",
+  "You have no {kind} saved yet.", "No {kind} match “query”." While out of reach, the last lists stay listed.
 
-### Up next (right)
+### Library contents (second column)
+
+- Empty until a row is selected: "Pick a playlist, artist or album to see what is in it."
+- A header: artwork, title, subtitle, a track count; Play (the whole collection) and a pin toggle.
+- The tracks as rows: title, artist (or album for an artist's songs), duration. Pressing a row plays that track
+  within the collection, so what follows is the rest of it.
+- Loading: "Opening {title}…"; failure: the reason, and the list stays usable.
+- A playlist's tracks are read page by page (at most 20 pages); an artist shows the songs of theirs in the library.
+
+### Pinned (third column)
+
+- Pinned playlists, artists and albums as square artwork tiles with their title, in the order they were pinned.
+- Pressing a tile plays it; an unpin button appears on the tile on hover or focus.
+- Empty: "Pin a playlist, artist or album to keep it here."
+
+### Up next (fourth column)
 
 - What plays now and next, starting at the current song; what has played drops off.
 - The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
