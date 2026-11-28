@@ -10,7 +10,15 @@
   import SearchResults from './SearchResults.svelte'
   import PlayingList from './PlayingList.svelte'
   import { type ApiResult, searchYouTubeMusic } from './lib/bridge-api.ts'
-  import { NO_PINS_TEXT, type SortOrder, sortCollections } from './lib/library-view.ts'
+  import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow'
+  import {
+    MAX_SONG_MINIMUM,
+    NO_PINS_TEXT,
+    type SortOrder,
+    atLeastSongs,
+    songMinimum,
+    sortCollections,
+  } from './lib/library-view.ts'
   import { upcomingItems } from './lib/queue-view.ts'
 
   type Props = {
@@ -82,14 +90,23 @@
   /** A view that moved into its own column leaves Browse on Playlists. */
   const view = $derived(views.includes(picked) ? picked : 'playlist')
   let order = $state<SortOrder>('a-z')
+  /** Artists: hide those with fewer songs than this. */
+  let minimum = $state<number | null>(1)
 
   const searching = $derived(query.trim() !== '')
   const shelf = $derived(view === 'pinned' || view === 'playing' ? null : SHELVES[view])
   const items = $derived(shelf === null ? pins : library[shelf.list])
-  const shown = $derived(shelf === null ? items : sortCollections(items, order))
-  const count = $derived(view === 'playing' ? upcomingItems(queue).length : items.length)
+  /** Albums carry no count: their view offers no Most songs, and sorts A to Z while it is chosen. */
+  const countsSongs = $derived(searching || view === 'artist' || view === 'playlist')
+  const sorted = $derived<SortOrder>(order === 'songs' && !countsSongs ? 'a-z' : order)
+  const least = $derived(songMinimum(minimum))
+  const kept = $derived(view === 'artist' ? atLeastSongs(items, least) : items)
+  const filtered = $derived(kept.length < items.length)
+  const shown = $derived(shelf === null ? items : sortCollections(kept, sorted))
+  const count = $derived(view === 'playing' ? upcomingItems(queue).length : kept.length)
+  const countText = $derived(filtered ? `${count} of ${items.length}` : `${count}`)
   const countLabel = $derived(
-    view === 'playing' ? `${count} songs playing` : `${count} ${shelf?.plural ?? 'pinned'}`,
+    view === 'playing' ? `${count} songs playing` : `${countText} ${shelf?.plural ?? 'pinned'}`,
   )
 
   const note = $derived(
@@ -101,7 +118,9 @@
         ? STATUS_TEXT[library.status]
         : items.length === 0
           ? `You have no ${shelf.plural} saved yet.`
-          : null,
+          : kept.length === 0
+            ? `No artist has ${least} songs or more.`
+            : null,
   )
 
   /** Picking a view leaves a search: the view is what the operator asked to see. */
@@ -118,7 +137,7 @@
     <Segmented label="Show" options={views} labels={LABELS} value={searching ? null : view} onPick={show} />
     <div class="aside">
       {#if !searching && count > 0}
-        <span class="count numeric" aria-label={countLabel}>{count}</span>
+        <span class="count numeric" aria-label={countLabel}>{countText}</span>
       {/if}
       <button
         class="cog"
@@ -146,25 +165,44 @@
     </label>
     {#if searching || shelf !== null}
       <label class="sort">
-        {#if order === 'a-z'}
+        {#if sorted === 'a-z'}
           <ArrowDownAZ size={18} aria-hidden="true" />
-        {:else if order === 'z-a'}
+        {:else if sorted === 'z-a'}
           <ArrowDownZA size={18} aria-hidden="true" />
+        {:else if sorted === 'songs'}
+          <ArrowDownWideNarrow size={18} aria-hidden="true" />
         {:else}
           <Clock size={18} aria-hidden="true" />
         {/if}
         <span class="visually-hidden">Sort</span>
-        <select bind:value={order}>
+        <select bind:value={() => sorted, (next: SortOrder) => (order = next)}>
           <option value="a-z">A to Z</option>
           <option value="z-a">Z to A</option>
           <option value="recent">Recently saved</option>
+          {#if countsSongs}
+            <option value="songs">Most songs</option>
+          {/if}
         </select>
+      </label>
+    {/if}
+    {#if view === 'artist' && !searching}
+      <label class="least">
+        <span>At least</span>
+        <input
+          type="number"
+          min="1"
+          max={MAX_SONG_MINIMUM}
+          inputmode="numeric"
+          aria-label="At least this many songs"
+          bind:value={minimum}
+        />
+        <span>songs</span>
       </label>
     {/if}
   </div>
 
   {#if searching}
-    <SearchResults {query} {order} {library} {pins} {queue} {selected} {onSelect} {onCommand} {search} />
+    <SearchResults {query} order={sorted} {library} {pins} {queue} {selected} {onSelect} {onCommand} {search} />
   {:else if view === 'playing'}
     <PlayingList {queue} {onCommand} />
   {:else if note !== null}
@@ -232,12 +270,14 @@
 
   .tools {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin: 0 var(--space-3) var(--space-3);
   }
 
   .search,
-  .sort {
+  .sort,
+  .least {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -249,7 +289,7 @@
   }
 
   .search {
-    flex: 1;
+    flex: 1 1 12rem;
     min-width: 0;
     gap: var(--space-3);
     padding: 0 var(--space-4);
@@ -259,8 +299,21 @@
     padding-left: var(--space-4);
   }
 
+  .least {
+    padding: 0 var(--space-4);
+    white-space: nowrap;
+  }
+
+  .least input {
+    flex: none;
+    width: 4ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
   .search:focus-within,
-  .sort:focus-within {
+  .sort:focus-within,
+  .least:focus-within {
     border-color: var(--accent);
   }
 

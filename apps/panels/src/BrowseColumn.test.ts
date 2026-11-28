@@ -85,6 +85,42 @@ describe('BrowseColumn', () => {
     expect(titles()).toEqual(['Coder eN3rgie', 'Liked music', 'Yoga'])
   })
 
+  it('sorts artists and playlists by most songs; albums, which have no count, A to Z', async () => {
+    const artists = [
+      collection('artist', 'A1', { title: 'Amorphis', subtitle: '3 songs' }),
+      collection('artist', 'A2', { title: 'Nightwish', subtitle: '14 songs' }),
+    ]
+    setup({ library: { ...LIBRARY, artists } })
+    await userEvent.click(screen.getByRole('button', { name: 'Artists' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Most songs')
+    expect(titles()).toEqual(['Nightwish', 'Amorphis'])
+    await userEvent.click(screen.getByRole('button', { name: 'Albums' }))
+    const sort = screen.getByRole('combobox', { name: 'Sort' })
+    expect(within(sort).queryByRole('option', { name: 'Most songs' })).toBeNull()
+    expect(sort).toHaveValue('a-z')
+    expect(titles()).toEqual(['Ænima', 'Oceanborn'])
+  })
+
+  it('hides artists with fewer songs than asked, counting what shows of the whole', async () => {
+    const artists = [
+      collection('artist', 'A1', { title: 'Amorphis', subtitle: '1 song' }),
+      collection('artist', 'A2', { title: 'Nightwish', subtitle: '14 songs' }),
+    ]
+    setup({ library: { ...LIBRARY, artists } })
+    expect(screen.queryByRole('spinbutton', { name: /At least/u })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Artists' }))
+    const least = screen.getByRole('spinbutton', { name: 'At least this many songs' })
+    expect(least).toHaveValue(1)
+    await userEvent.clear(least)
+    await userEvent.type(least, '2')
+    expect(titles()).toEqual(['Nightwish'])
+    expect(screen.getByLabelText('1 of 2 artists')).toHaveTextContent('1 of 2')
+    await userEvent.clear(least)
+    expect(titles()).toEqual(['Amorphis', 'Nightwish'])
+    await userEvent.type(least, '99')
+    expect(screen.getByRole('status')).toHaveTextContent('No artist has 99 songs or more.')
+  })
+
   it('marks the selection in whichever view holds it', async () => {
     setup({ selected: 'MPREb_X2' })
     expect(screen.queryByRole('button', { current: true })).toBeNull()

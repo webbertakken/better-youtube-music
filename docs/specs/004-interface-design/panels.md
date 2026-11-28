@@ -82,9 +82,16 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Sort
 
-- A to Z (default), Z to A, or Recently saved; shown for the library views and while searching.
+- A to Z (default), Z to A, Recently saved, or Most songs; shown for the library views and while searching.
 - A to Z and Z to A sort by title, accents and case ignored, numbers by value.
 - Recently saved is the library's own order, newest first, as the bridge reads it (see architecture.md).
+- Most songs sorts by the count YouTube Music gives a row ("14 songs", "50 tracks"), most first, ties A to Z;
+  rows without a count come last. Albums carry no count: their view offers no Most songs and sorts A to Z
+  while it is chosen (default).
+- Artists has a filter beside the sort: "At least {n} songs" (1 to 999, default 1, hiding nothing); artists with
+  fewer are hidden, and the view's count says how many show of how many ("266 of 652").
+  When none has that many: "No artist has {n} songs or more." A search shows every artist (default).
+- The sort and the filter last until the panel reloads (default).
 
 ### Contents (second column)
 
