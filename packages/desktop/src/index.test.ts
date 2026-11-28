@@ -5,10 +5,12 @@ import {
   parseWindows,
   placeWindow,
   raiseWindow,
+  isMinimised,
   isSameWindow,
   readActiveWindow,
   readPointer,
   readStacking,
+  unminimiseWindow,
   stackWindow,
   type Run,
 } from './index.ts'
@@ -128,5 +130,40 @@ describe('isSameWindow', () => {
   it('compares ids by value, whatever their padding', () => {
     expect(isSameWindow('0x2a00003', '0x02a00003')).toBe(true)
     expect(isSameWindow('0x2a00003', '0x2a00004')).toBe(false)
+  })
+})
+
+describe('isMinimised', () => {
+  it('reads the hidden state the window manager gives a minimised window', async () => {
+    expect(
+      await isMinimised(recorder('_NET_WM_STATE(ATOM) = _NET_WM_STATE_HIDDEN').run, '0x1'),
+    ).toBe(true)
+    expect(
+      await isMinimised(recorder('_NET_WM_STATE(ATOM) = _NET_WM_STATE_ABOVE').run, '0x1'),
+    ).toBe(false)
+  })
+})
+
+describe('unminimiseWindow', () => {
+  it('activates the window, then gives the focus back to the window that held it', async () => {
+    const { run, runs } = recorder('44040195\n')
+    await unminimiseWindow(run, '0x09800003')
+    expect(runs).toEqual([
+      'xdotool getactivewindow',
+      'wmctrl -i -a 0x09800003',
+      'wmctrl -i -a 0x02a00003',
+    ])
+  })
+
+  it('keeps the focus on the window when it held it, or nobody did', async () => {
+    const same = recorder('44040195\n')
+    await unminimiseWindow(same.run, '0x2a00003')
+    expect(same.runs).toEqual(['xdotool getactivewindow', 'wmctrl -i -a 0x2a00003'])
+    const nobody: string[] = []
+    await unminimiseWindow(async (command, args) => {
+      nobody.push([command, ...args].join(' '))
+      return { code: 1, stdout: '', stderr: '' }
+    }, '0x1')
+    expect(nobody).toEqual(['xdotool getactivewindow', 'wmctrl -i -a 0x1'])
   })
 })

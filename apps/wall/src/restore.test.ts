@@ -318,8 +318,26 @@ describe('roleStep', () => {
       'wmctrl -i -r 0x01 -b remove,fullscreen',
       'xprop -id 0x01 -f _MOTIF_WM_HINTS 32c -set _MOTIF_WM_HINTS 2, 0, 0, 0, 0',
       'wmctrl -i -r 0x01 -e 0,0,0,1280,720',
+      'xprop -id 0x01 _NET_WM_STATE',
       'wmctrl -i -r 0x01 -b remove,above,below',
     ])
+  })
+
+  it('brings a minimised window back, handing the focus back to the window that held it', async () => {
+    const system = fake()
+    system.failCommand.set('xprop', {
+      code: 0,
+      stdout: '_NET_WM_STATE(ATOM) = _NET_WM_STATE_HIDDEN',
+      stderr: '',
+    })
+    system.failCommand.set('xdotool', { code: 0, stdout: '44040195\n', stderr: '' })
+    expect(await roleStep(system, 'player', TOP_LEFT)).toMatchObject({
+      ok: true,
+      detail: 'placed at 1280×720+0+0, unminimised',
+    })
+    expect(system.runs).toEqual(
+      expect.arrayContaining(['wmctrl -i -a 0x01', 'wmctrl -i -a 0x02a00003']),
+    )
   })
 
   it('stacks a window below or above the others, and says so', async () => {

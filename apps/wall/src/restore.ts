@@ -12,10 +12,12 @@ import {
   type Rect,
   type Stacking,
   type WindowInfo,
+  isMinimised,
   isPearWindow,
   listWindows,
   placeWindow,
   stackWindow,
+  unminimiseWindow,
 } from '@better-youtube-music/desktop'
 import {
   type Arrangement,
@@ -279,9 +281,16 @@ export const roleStep = async (
       return failed(role, `no window appeared within ${WINDOW_TIMEOUT_MS / 1000} s`)
   }
   await place(system, window, rect)
+  // A minimised window keeps its place unseen: bring it back (the focus returns at once).
+  const minimised = await isMinimised(system.run, window.id)
+  if (minimised) await unminimiseWindow(system.run, window.id)
   await stackWindow(system.run, window.id, stacking)
-  const placed = `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`
-  return ok(role, stacking === 'normal' ? placed : `${placed}, stacked ${stacking}`)
+  const notes = [
+    `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`,
+    ...(minimised ? ['unminimised'] : []),
+    ...(stacking === 'normal' ? [] : [`stacked ${stacking}`]),
+  ]
+  return ok(role, notes.join(', '))
 }
 
 /** A Stream that is off has no window: an open one is closed. */

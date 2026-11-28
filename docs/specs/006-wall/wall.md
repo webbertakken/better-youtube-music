@@ -26,6 +26,8 @@ By default it is half of the left screen (`DP-2`, 2560×1440): the Player above 
    The Stream opens only after one frame decodes (8 s at most): mpv would otherwise show a window and quit.
    A Stream that is off has its window closed.
 6. Place every window: unmaximised, undecorated, exact geometry; then stack it.
+   A minimised window is brought back: Cinnamon un-minimises only on activation, so it is activated and the focus
+   goes straight back to the window that held it (step detail `unminimised`).
    In Cinema the Panel is stacked below the Player and a corner Stream above it; otherwise every window is normal.
 
 Each step logs `[wall] <step> <outcome>`; a failed step is logged and the others still run.

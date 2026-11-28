@@ -107,3 +107,17 @@ export const readActiveWindow = async (run: Run): Promise<string | null> => {
 /** wmctrl pads ids and xprop does not: compare them by value. */
 export const isSameWindow = (one: string, other: string): boolean =>
   Number.parseInt(one, 16) === Number.parseInt(other, 16)
+
+/** Whether the window is minimised: the window manager marks it hidden. */
+export const isMinimised = async (run: Run, id: string): Promise<boolean> =>
+  (await run('xprop', ['-id', id, '_NET_WM_STATE'])).stdout.includes('_NET_WM_STATE_HIDDEN')
+
+/**
+ * Brings a minimised window back. Cinnamon ignores a request to drop the hidden state and maps nothing back;
+ * only activating does it. So the window is activated, and the focus goes straight back to the window that held it.
+ */
+export const unminimiseWindow = async (run: Run, id: string): Promise<void> => {
+  const owner = await readActiveWindow(run)
+  await raiseWindow(run, id)
+  if (owner !== null && !isSameWindow(owner, id)) await raiseWindow(run, owner)
+}
