@@ -24,7 +24,7 @@ describe('WallPanel', () => {
     })
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Browse', 'Contents'])
+    ).toEqual(['Browse', 'Playing now'])
   })
 
   it('opens Settings in place of the contents, and returns focus to the cog on Done', async () => {
@@ -40,10 +40,10 @@ describe('WallPanel', () => {
     expect(cog).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(cog)
     expect(cog).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.queryByRole('heading', { name: 'Contents' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Playing now' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Settings' })).toHaveFocus()
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
-    expect(screen.getByRole('heading', { name: 'Contents' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Playing now' })).toBeInTheDocument()
     expect(cog).toHaveFocus()
     await userEvent.click(cog)
     await userEvent.click(cog)
@@ -71,6 +71,11 @@ describe('WallPanel', () => {
     expect(screen.getByRole('button', { name: 'Pin playlist PL1' })).toHaveAttribute(
       'aria-pressed',
       'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Close playlist PL1' }))
+    expect(screen.getByRole('heading', { name: 'Playing now' })).toBeInTheDocument()
+    expect(library.getByRole('button', { name: /playlist PL1/u })).not.toHaveAttribute(
+      'aria-current',
     )
     await userEvent.click(library.getByRole('button', { name: /playlist LM/u }))
     expect(screen.getByRole('button', { name: 'Pin playlist LM' })).toHaveAttribute(

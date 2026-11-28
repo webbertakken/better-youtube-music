@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte'
+import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App.svelte'
@@ -42,7 +42,8 @@ describe('App', () => {
     expect(document.title).toBe('Better YouTube Music · Queue')
     await userEvent.click(screen.getByRole('button', { name: 'Pinned' }))
     await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
-    expect(screen.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
+    const browse = within(screen.getByRole('region', { name: 'Browse' }))
+    expect(browse.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(screen.getByRole('status')).toHaveTextContent('Loading settings…')
   })

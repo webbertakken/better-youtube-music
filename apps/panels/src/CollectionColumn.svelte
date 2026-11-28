@@ -1,19 +1,25 @@
 <script lang="ts">
   import Pin from '@lucide/svelte/icons/pin'
   import Play from '@lucide/svelte/icons/play'
-  import type { Collection, CollectionContents, Command } from '@better-youtube-music/contracts'
+  import X from '@lucide/svelte/icons/x'
+  import type { Collection, CollectionContents, Command, Queue } from '@better-youtube-music/contracts'
   import CollectionArt from './CollectionArt.svelte'
+  import UpNextList from './UpNextList.svelte'
   import { type ApiResult, fetchCollection } from './lib/bridge-api.ts'
 
   type Props = {
     /** The collection picked in the library list; null until one is. */
     selected: Collection | null
     pinned: boolean
+    /** What plays now and next: shown while nothing is picked. */
+    queue: Queue
     onCommand: (command: Command) => void
+    /** Closes the picked collection, so what plays now shows again. */
+    onClose: () => void
     load?: (browseId: string) => Promise<ApiResult<CollectionContents>>
   }
 
-  let { selected, pinned, onCommand, load = fetchCollection }: Props = $props()
+  let { selected, pinned, queue, onCommand, onClose, load = fetchCollection }: Props = $props()
 
   let loaded = $state<{ browseId: string; result: ApiResult<CollectionContents> } | null>(null)
 
@@ -38,10 +44,13 @@
 
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
-    <h2 id="collection-heading" class="visually-hidden">Contents</h2>
-    <p class="note pick">Pick a playlist, artist or album to see what is in it.</p>
+    <h2 id="collection-heading" class="playing-now">Playing now</h2>
+    <UpNextList {queue} {onCommand} />
   {:else}
     <header>
+      <button class="close" aria-label={`Close ${selected.title}`} onclick={onClose}>
+        <X size={20} aria-hidden="true" />
+      </button>
       <span class="art"><CollectionArt collection={selected} size={40} /></span>
       <div class="about">
         <h2 id="collection-heading">{selected.title}</h2>
@@ -119,11 +128,40 @@
     height: 100%;
   }
 
+  .playing-now {
+    margin: 0;
+    padding: var(--space-5) var(--space-5) var(--space-3);
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+
+  .close {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
+  }
+
+  .close:hover {
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+
   header {
+    position: relative;
     display: flex;
     gap: var(--space-5);
     align-items: flex-end;
-    padding: var(--space-5) var(--space-5) var(--space-4);
+    /* Room on the right for the close button. */
+    padding: var(--space-5) calc(var(--space-5) + 40px) var(--space-4) var(--space-5);
   }
 
   .art {
@@ -174,9 +212,6 @@
   }
 
   /* Level with the first line of the columns beside it. */
-  .pick {
-    padding-top: calc(var(--space-5) + 0.375rem);
-  }
 
   .failure {
     color: var(--danger);

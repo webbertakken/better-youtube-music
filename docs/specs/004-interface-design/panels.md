@@ -75,9 +75,11 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Contents (second column)
 
-- Empty until something is picked: "Pick a playlist, artist or album to see what is in it."
+- While nothing is picked: "Playing now", the current song and what follows, as Up next shows them
+  (the same rows and actions).
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
-  left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned").
+  left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
+  a close button at its top right ("Close {title}") clears the pick, so "Playing now" shows again.
 - The tracks as rows: artwork, or the track's position when it has none (an album); title,
   artist (or album for an artist's songs), duration. Pressing a row plays that track within the collection,
   so what follows is the rest of it.

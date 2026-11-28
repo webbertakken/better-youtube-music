@@ -61,7 +61,14 @@
     {#if settingsOpen}
       <SettingsColumn {settings} {screens} {onCommand} onDone={() => (settingsOpen = false)} />
     {:else}
-      <CollectionColumn {selected} {pinned} {onCommand} load={loadCollection} />
+      <CollectionColumn
+        {selected}
+        {pinned}
+        {queue}
+        {onCommand}
+        onClose={() => (selected = null)}
+        load={loadCollection}
+      />
     {/if}
   {/if}
 </div>
