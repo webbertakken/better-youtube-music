@@ -3,15 +3,15 @@ import { type IncomingMessage, type Server, type ServerResponse, createServer } 
 import { extname, join, normalize, sep } from 'node:path'
 import { WebSocketServer } from 'ws'
 import { type PearClient, type PearFailure, parseSearch } from '@music-wall/pear'
-import { changesLikeState, changesQueue, parseCommand, toPearCall } from './commands.ts'
+import type { CommandRunner } from './command-runner.ts'
+import { parseCommand } from './commands.ts'
 import type { Log } from '@music-wall/log'
-import type { PearLink } from './pear-link.ts'
 import type { WallState } from './wall-state.ts'
 
 export type BridgeServerOptions = {
   readonly state: WallState
   readonly client: PearClient
-  readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState'>
+  readonly runner: Pick<CommandRunner, 'run'>
   /** The built panels (`apps/panels/dist`). */
   readonly panelsDir: string
   /** Host headers we answer to; anything else is a DNS-rebinding attempt and gets a 421. */
@@ -91,7 +91,7 @@ export type BridgeServer = {
 export const createBridgeServer = ({
   state,
   client,
-  link,
+  runner,
   panelsDir,
   allowedHosts,
   log,
@@ -107,19 +107,13 @@ export const createBridgeServer = ({
       log('command.rejected', { error: parsed.error })
       return json(response, 400, { error: parsed.error })
     }
-    const call = toPearCall(parsed.command)
-    const result = await client.call(call.method, call.path, call.body)
-    if (!result.ok) {
-      log('command.failed', {
-        type: parsed.command.type,
-        reason: result.reason,
-        detail: result.detail,
+    const outcome = await runner.run(parsed.command)
+    if (!outcome.ok) {
+      return json(response, outcome.status, {
+        error: outcome.error,
+        ...(outcome.reason === undefined ? {} : { reason: outcome.reason }),
       })
-      return pearFailure(response, result)
     }
-    log('command.done', { type: parsed.command.type })
-    if (changesQueue(parsed.command)) void link.refreshQueue()
-    if (changesLikeState(parsed.command)) void link.refreshLikeState()
     response.writeHead(204).end()
   }
 

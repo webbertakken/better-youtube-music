@@ -18,14 +18,32 @@ Tokens live in `apps/panels/src/styles.css`; contrast on the ground (`#0e0d0c`) 
 
 The current queue row is marked by a raised ground, an accent title and a playing glyph over its thumbnail.
 
-## Queue
+## Columns
 
-What plays now and next, as a list that starts at the current song; what has played drops off.
+Three columns, left to right: Playlists, Pinned, Up next (1 : 1.15 : 1.15), split by hairlines.
+Below 1100 px wide, Pinned steps aside.
 
-- A row: thumbnail, title, artist, duration.
-- The current song is marked (accent bar and `aria-current`) and kept in view when it changes.
-- Pressing a row plays it.
-- Each row has a remove button, shown on hover or focus.
+### Playlists
+
+- The library, Liked music first, as rows: artwork, title, subtitle; a count beside the heading.
+- A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
+- Pressing a row plays the playlist; its pin button (shown on hover or focus, always shown when pinned) toggles the pin.
+- States: "Loading your playlists…", "Sign in to YouTube Music in Pear to see your playlists.",
+  "Your playlists are out of reach. Quit Pear, then press the Wall key.", "Your library has no playlists yet.",
+  and "No playlists match “query”.". While out of reach, the last playlists stay listed.
+
+### Pinned
+
+- Pinned playlists as square artwork tiles with their title, in the order they were pinned; pressing one plays it.
+- An unpin button appears on the tile on hover or focus.
+- Empty: "Pin a playlist with its pin button to keep it here."
+
+### Up next
+
+- What plays now and next, starting at the current song; what has played drops off.
+- The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
+- Pressing a row plays it; each row has a remove button, shown on hover or focus.
+- Below the queue, under "Autoplay", the songs YouTube Music will autoplay once the queue runs out, as plain rows.
 - Empty: "The queue is empty. Play something in YouTube Music to fill it."
 
 ## Shared states

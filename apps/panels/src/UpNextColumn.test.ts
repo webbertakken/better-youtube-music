@@ -1,19 +1,20 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import QueuePanel from './QueuePanel.svelte'
+import UpNextColumn from './UpNextColumn.svelte'
 import { queueItem } from './test-data.ts'
 
-describe('QueuePanel', () => {
+describe('UpNextColumn', () => {
   it('lists the queue, marks the current song and keeps it in view', () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
-    render(QueuePanel, {
+    render(UpNextColumn, {
       queue: {
         items: [
           queueItem(0),
           queueItem(1, { isCurrent: true }),
           queueItem(2, { thumbnailUrl: null }),
         ],
+        autoplay: [],
       },
       onCommand: vi.fn(),
     })
@@ -34,8 +35,8 @@ describe('QueuePanel', () => {
       ...original(query),
       matches: true,
     })) as typeof window.matchMedia
-    render(QueuePanel, {
-      queue: { items: [queueItem(0, { isCurrent: true })] },
+    render(UpNextColumn, {
+      queue: { items: [queueItem(0, { isCurrent: true })], autoplay: [] },
       onCommand: vi.fn(),
     })
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' })
@@ -44,9 +45,10 @@ describe('QueuePanel', () => {
   })
 
   it('starts at the current song: what has played drops off', () => {
-    render(QueuePanel, {
+    render(UpNextColumn, {
       queue: {
         items: [queueItem(0), queueItem(1), queueItem(2, { isCurrent: true }), queueItem(3)],
+        autoplay: [],
       },
       onCommand: vi.fn(),
     })
@@ -59,7 +61,10 @@ describe('QueuePanel', () => {
 
   it('plays a song and removes a song by its queue index', async () => {
     const onCommand = vi.fn()
-    render(QueuePanel, { queue: { items: [queueItem(0), queueItem(4)] }, onCommand })
+    render(UpNextColumn, {
+      queue: { items: [queueItem(0), queueItem(4)], autoplay: [] },
+      onCommand,
+    })
     await userEvent.click(screen.getByRole('button', { name: 'Play Song 4 by Artist 4' }))
     await userEvent.click(screen.getByRole('button', { name: 'Remove Song 0 from the queue' }))
     expect(onCommand.mock.calls).toEqual([
@@ -69,12 +74,41 @@ describe('QueuePanel', () => {
   })
 
   it('counts one song in the singular, and explains an empty queue', () => {
-    const { unmount } = render(QueuePanel, { queue: { items: [queueItem(0)] }, onCommand: vi.fn() })
+    const { unmount } = render(UpNextColumn, {
+      queue: { items: [queueItem(0)], autoplay: [] },
+      onCommand: vi.fn(),
+    })
     expect(screen.getByText('1 song')).toBeInTheDocument()
     unmount()
-    render(QueuePanel, { queue: { items: [] }, onCommand: vi.fn() })
+    render(UpNextColumn, { queue: { items: [], autoplay: [] }, onCommand: vi.fn() })
     expect(
       screen.getByText('The queue is empty. Play something in YouTube Music to fill it.'),
     ).toBeInTheDocument()
+  })
+
+  it('lists what YouTube Music will autoplay after the queue, as plain rows', () => {
+    const { videoId, title, artist, durationText } = queueItem(7)
+    render(UpNextColumn, {
+      queue: {
+        items: [queueItem(0, { isCurrent: true })],
+        autoplay: [
+          { videoId, title, artist, durationText, thumbnailUrl: null },
+          { ...queueItem(8), thumbnailUrl: 'https://i.ytimg.com/a.jpg' },
+        ],
+      },
+      onCommand: vi.fn(),
+    })
+    const autoplay = screen.getByRole('list', { name: 'Autoplay' })
+    expect(autoplay).toHaveTextContent('Song 7')
+    expect(autoplay.querySelectorAll('button')).toHaveLength(0)
+  })
+
+  it('shows autoplay even when nothing is queued', () => {
+    render(UpNextColumn, {
+      queue: { items: [], autoplay: [{ ...queueItem(9) }] },
+      onCommand: vi.fn(),
+    })
+    expect(screen.getByRole('list', { name: 'Autoplay' })).toHaveTextContent('Song 9')
+    expect(screen.getByText('0 songs')).toBeInTheDocument()
   })
 })

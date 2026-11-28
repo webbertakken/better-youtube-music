@@ -1,6 +1,7 @@
 <script lang="ts">
   import AudioLines from '@lucide/svelte/icons/audio-lines'
   import X from '@lucide/svelte/icons/x'
+  import InfinityIcon from '@lucide/svelte/icons/infinity'
   import type { Command, Queue } from '@music-wall/contracts'
 
   let { queue, onCommand }: { queue: Queue; onCommand: (command: Command) => void } = $props()
@@ -22,13 +23,14 @@
 
 <section class="queue" aria-labelledby="queue-heading">
   <header>
-    <h1 id="queue-heading">Up next</h1>
+    <h2 id="queue-heading">Up next</h2>
     <span class="count numeric">{countText}</span>
   </header>
 
-  {#if upcoming.length === 0}
+  {#if upcoming.length === 0 && queue.autoplay.length === 0}
     <p class="empty">The queue is empty. Play something in YouTube Music to fill it.</p>
   {:else}
+    <div class="scroller">
     <ol bind:this={list}>
       {#each upcoming as item (`${item.index}:${item.videoId}`)}
         <li data-index={item.index} class:current={item.isCurrent} aria-current={item.isCurrent ? 'true' : undefined}>
@@ -61,6 +63,28 @@
         </li>
       {/each}
     </ol>
+    {#if queue.autoplay.length > 0}
+      <h3 class="autoplay-heading"><InfinityIcon size={16} aria-hidden="true" /> Autoplay</h3>
+      <ol class="autoplay" aria-label="Autoplay">
+        {#each queue.autoplay as item (item.videoId)}
+          <li>
+            <span class="row">
+              <span class="thumb">
+                {#if item.thumbnailUrl !== null}
+                  <img src={item.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
+                {/if}
+              </span>
+              <span class="text">
+                <span class="title">{item.title}</span>
+                <span class="artist">{item.artist}</span>
+              </span>
+              <span class="duration numeric">{item.durationText}</span>
+            </span>
+          </li>
+        {/each}
+      </ol>
+    {/if}
+    </div>
   {/if}
 </section>
 
@@ -78,7 +102,7 @@
     padding: var(--space-5) var(--space-5) var(--space-3);
   }
 
-  h1 {
+  h2 {
     margin: 0;
     font-size: 1.375rem;
     font-weight: 650;
@@ -95,12 +119,42 @@
     padding: var(--space-3) var(--space-5);
   }
 
-  ol {
+  .scroller {
     flex: 1;
     overflow-y: auto;
-    margin: 0;
     padding: 0 var(--space-3) var(--space-5);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
     list-style: none;
+  }
+
+  .autoplay-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-5) var(--space-2) var(--space-2);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .autoplay li:hover {
+    background: none;
+  }
+
+  .autoplay .row {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-2);
+    padding-right: 44px;
+    opacity: 0.8;
   }
 
   li {

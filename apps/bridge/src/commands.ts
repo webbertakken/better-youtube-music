@@ -1,5 +1,5 @@
 import type { Command } from '@music-wall/contracts'
-import type { HttpMethod } from '@music-wall/pear'
+import { type HttpMethod, isPlaylistId } from '@music-wall/pear'
 
 export type CommandParse =
   | { readonly ok: true; readonly command: Command }
@@ -68,13 +68,33 @@ export const parseCommand = (body: unknown): CommandParse => {
         return rejected('enqueue.position must be next or end')
       return { ok: true, command: { type, videoId, position } }
     }
+    case 'play-playlist':
+    case 'pin-playlist':
+    case 'unpin-playlist': {
+      const playlistId = body['playlistId']
+      return isPlaylistId(playlistId)
+        ? { ok: true, command: { type, playlistId } }
+        : rejected(`${type}.playlistId is not a playlist id`)
+    }
     default:
       return rejected(`unknown command ${type}`)
   }
 }
 
+/** Commands YouTube Music's page or the bridge itself carries out, rather than Pear's API. */
+export type WallCommand = Extract<
+  Command,
+  { type: 'play-playlist' | 'pin-playlist' | 'unpin-playlist' }
+>
+export type PearCommand = Exclude<Command, WallCommand>
+
+export const isWallCommand = (command: Command): command is WallCommand =>
+  command.type === 'play-playlist' ||
+  command.type === 'pin-playlist' ||
+  command.type === 'unpin-playlist'
+
 /** The Pear API call that carries out a command. */
-export const toPearCall = (command: Command): PearCall => {
+export const toPearCall = (command: PearCommand): PearCall => {
   switch (command.type) {
     case 'toggle-play':
       return { method: 'POST', path: '/toggle-play' }

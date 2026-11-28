@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import queueOneSong from './fixtures/queue-one-song.json' with { type: 'json' }
-import { parseQueue } from './queue.ts'
+import { parseAutoplay, parseQueue } from './queue.ts'
 
 const renderer = (overrides: Record<string, unknown> = {}) => ({
   title: { runs: [{ text: 'Title' }] },
@@ -94,6 +94,37 @@ describe('parseQueue', () => {
   })
 
   it('is empty for anything that is not a queue (Pear answers 204 without one)', () => {
-    expect(parseQueue(null).items).toEqual([])
+    expect(parseQueue(null)).toEqual({ items: [], autoplay: [] })
+  })
+})
+
+describe('parseAutoplay', () => {
+  it('reads the songs YouTube Music will autoplay, however they are wrapped', () => {
+    const automix = [
+      { playlistPanelVideoRenderer: renderer({ videoId: 'a' }) },
+      {
+        automixPreviewVideoRenderer: {
+          content: { playlistPanelVideoRenderer: renderer({ videoId: 'b' }) },
+        },
+      },
+      { playlistPanelVideoRenderer: { title: { runs: [{ text: 'no id' }] } } },
+    ]
+    expect(parseAutoplay(automix)).toEqual([
+      {
+        videoId: 'a',
+        title: 'Title',
+        artist: 'Artist',
+        durationText: '3:21',
+        thumbnailUrl: 'large',
+      },
+      {
+        videoId: 'b',
+        title: 'Title',
+        artist: 'Artist',
+        durationText: '3:21',
+        thumbnailUrl: 'large',
+      },
+    ])
+    expect(parseAutoplay(null)).toEqual([])
   })
 })

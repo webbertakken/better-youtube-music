@@ -15,7 +15,7 @@ const connection = () => {
   wall.link = 'open'
   wall.pear = 'online'
   wall.player = PLAYING
-  wall.queue = { items: [queueItem(0, { isCurrent: true })] }
+  wall.queue = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
   return wall
 }
 

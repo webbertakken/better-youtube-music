@@ -26,6 +26,7 @@ type Fake = { -readonly [K in keyof System]: System[K] } & {
   windows: string[]
   pm2: unknown[]
   pearUp: boolean
+  devtoolsUp: boolean
   pearRunning: boolean
   bridgeUp: boolean
   failCommand: Map<string, CommandResult>
@@ -52,6 +53,7 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     windows: [PEAR_WINDOW],
     pm2: [{ name: BRIDGE_PROCESS, pm2_env: { status: 'online' } }],
     pearUp: true,
+    devtoolsUp: true,
     pearRunning: true,
     bridgeUp: true,
     failCommand: new Map(),
@@ -96,7 +98,12 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     sleep: async (ms) => {
       system.slept += ms
     },
-    answers: async (url) => (url.includes(':26538') ? system.pearUp : system.bridgeUp),
+    answers: async (url) =>
+      url.includes(':26538')
+        ? system.pearUp
+        : url.includes(':26541')
+          ? system.devtoolsUp
+          : system.bridgeUp,
     ...overrides,
   }
   return system
@@ -174,10 +181,25 @@ describe('startPearStep', () => {
     expect(system.spawned).toEqual([])
   })
 
+  it('says how to fix a Pear that runs without its DevTools port', async () => {
+    expect(await startPearStep(fake({ devtoolsUp: false }))).toEqual({
+      step: 'pear',
+      ok: false,
+      detail:
+        'Pear runs without its DevTools port, so playlists are out of reach: quit Pear, then restore again',
+    })
+  })
+
   it('starts Pear and waits for its API', async () => {
     const system = fake({ pearUp: false, pearRunning: false })
     expect(await startPearStep(system)).toMatchObject({ ok: true, detail: 'started' })
-    expect(system.spawned).toEqual([['/home/w/.local/bin/pear-desktop']])
+    expect(system.spawned).toEqual([
+      [
+        '/home/w/.local/bin/pear-desktop',
+        '--remote-debugging-port=26541',
+        '--remote-debugging-address=127.0.0.1',
+      ],
+    ])
   })
 
   it('waits for a Pear that is still starting, without starting another', async () => {

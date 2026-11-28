@@ -1,4 +1,4 @@
-import { IDLE_PLAYER, type Player, type QueueItem, type SearchResult } from '@music-wall/contracts'
+import { IDLE_PLAYER, type Player, type Playlist, type QueueItem } from '@music-wall/contracts'
 
 export const SONG = {
   videoId: 'h5nDeMvPJZE',
@@ -28,15 +28,10 @@ export const queueItem = (index: number, overrides: Partial<QueueItem> = {}): Qu
   ...overrides,
 })
 
-export const searchResult = (
-  videoId: string,
-  overrides: Partial<SearchResult> = {},
-): SearchResult => ({
-  videoId,
-  kind: 'song',
-  title: `Title ${videoId}`,
-  artist: 'Nightwish',
-  durationText: '4:43',
-  thumbnailUrl: 'https://i.ytimg.com/x.jpg',
+export const playlist = (playlistId: string, overrides: Partial<Playlist> = {}): Playlist => ({
+  playlistId,
+  title: `List ${playlistId}`,
+  subtitle: 'Playlist • Webber',
+  thumbnailUrl: `https://lh3.googleusercontent.com/${playlistId}`,
   ...overrides,
 })

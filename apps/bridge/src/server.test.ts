@@ -8,6 +8,7 @@ import { WebSocket } from 'ws'
 import type { BridgeMessage } from '@music-wall/contracts'
 import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
+import { createCommandRunner } from './command-runner.ts'
 import { MAX_BODY_BYTES, createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
 
@@ -39,10 +40,16 @@ const start = async (options: { panels?: boolean } = {}) => {
   const { server, close } = createBridgeServer({
     state,
     client,
-    link: {
-      refreshQueue: async () => void refreshed.push('queue'),
-      refreshLikeState: async () => void refreshed.push('like'),
-    },
+    runner: createCommandRunner({
+      client,
+      page: { evaluate: async () => ({ ok: true, value: true }), close: () => undefined },
+      state,
+      link: {
+        refreshQueue: async () => void refreshed.push('queue'),
+        refreshLikeState: async () => void refreshed.push('like'),
+      },
+      log: (event) => logs.push(event),
+    }),
     panelsDir,
     allowedHosts,
     log: (event) => logs.push(event),
@@ -124,6 +131,12 @@ describe('bridge commands', () => {
     const down = await post(harness.base, '{"type":"next"}')
     expect(down.status).toBe(503)
     expect(await down.json()).toEqual({ error: 'ECONNREFUSED', reason: 'offline' })
+    const missing = await post(
+      harness.base,
+      JSON.stringify({ type: 'pin-playlist', playlistId: 'PLnope' }),
+    )
+    expect(missing.status).toBe(404)
+    expect(await missing.json()).toEqual({ error: 'that playlist is not in the library' })
     harness.answers.set('/next', { ok: false, reason: 'http', status: 500, detail: 'boom' })
     expect((await post(harness.base, '{"type":"next"}')).status).toBe(502)
     expect(harness.logs).toContain('command.failed')
@@ -153,6 +166,8 @@ describe('bridge search', () => {
   it('answers 503 when Pear is down', async () => {
     harness.answers.set('/search', { ok: false, reason: 'offline', detail: 'down' })
     expect((await fetch(`${harness.base}/api/search?q=x`)).status).toBe(503)
+    harness.answers.set('/search', { ok: false, reason: 'http', status: 500, detail: 'boom' })
+    expect((await fetch(`${harness.base}/api/search?q=x`)).status).toBe(502)
     expect(harness.logs).toContain('search.failed')
   })
 })
@@ -235,7 +250,14 @@ describe('bridge socket', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
     harness.state.setPear('online')
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(heard.map((message) => message.type)).toEqual(['pear', 'player', 'queue', 'pear'])
+    expect(heard.map((message) => message.type)).toEqual([
+      'pear',
+      'player',
+      'queue',
+      'library',
+      'pins',
+      'pear',
+    ])
     panel.close()
     await new Promise((resolve) => panel.once('close', resolve))
     await new Promise((resolve) => setTimeout(resolve, 20))

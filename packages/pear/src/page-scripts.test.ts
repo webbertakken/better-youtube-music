@@ -1,0 +1,111 @@
+import { runInNewContext } from 'node:vm'
+import { describe, expect, it } from 'vitest'
+import {
+  AUTOPLAY_SCRIPT,
+  LIBRARY_SCRIPT,
+  isPlaylistId,
+  libraryPageScript,
+  playPlaylistScript,
+} from './page-scripts.ts'
+
+/** A stand-in for YouTube Music's page: just the parts the scripts touch. */
+const fakePage = (options: { signedIn?: boolean; app?: boolean; automix?: unknown } = {}) => {
+  const fetches: { path: string; body: unknown }[] = []
+  const events: { type: string; detail: unknown; bubbles: boolean }[] = []
+  const app = {
+    networkManager: {
+      fetch: async (path: string, body: unknown) => {
+        fetches.push({ path, body })
+        return { page: fetches.length }
+      },
+    },
+    dispatchEvent: (event: CustomEvent) => {
+      events.push({ type: event.type, detail: event.detail, bubbles: event.bubbles })
+      return true
+    },
+  }
+  const queue = {
+    queue: { store: { store: { getState: () => ({ queue: { automixItems: options.automix } }) } } },
+  }
+  const context = {
+    CustomEvent,
+    window: {
+      ytcfg: {
+        get: (key: string) => (key === 'LOGGED_IN' ? (options.signedIn ?? true) : undefined),
+      },
+    },
+    document: {
+      querySelector: (selector: string) =>
+        selector === 'ytmusic-app'
+          ? options.app === false
+            ? null
+            : app
+          : selector === '#queue'
+            ? queue
+            : null,
+    },
+  }
+  return { run: (script: string) => runInNewContext(script, context) as unknown, fetches, events }
+}
+
+describe('LIBRARY_SCRIPT', () => {
+  it('reads the first library page when signed in', async () => {
+    const page = fakePage()
+    expect(await page.run(LIBRARY_SCRIPT)).toEqual({ signedIn: true, page: { page: 1 } })
+    expect(page.fetches).toEqual([
+      { path: '/browse', body: { browseId: 'FEmusic_liked_playlists' } },
+    ])
+  })
+
+  it('reads nothing when signed out or when the app is missing', async () => {
+    expect(await fakePage({ signedIn: false }).run(LIBRARY_SCRIPT)).toEqual({
+      signedIn: false,
+      page: null,
+    })
+    expect(await fakePage({ app: false }).run(LIBRARY_SCRIPT)).toEqual({
+      signedIn: true,
+      page: null,
+    })
+  })
+})
+
+describe('libraryPageScript', () => {
+  it('asks for the page after the token, the token spliced in as a string', async () => {
+    const page = fakePage()
+    const token = 'abc"); alert(1); ("'
+    await page.run(libraryPageScript(token))
+    expect(page.fetches).toEqual([{ path: '/browse', body: { continuation: token } }])
+    expect(await fakePage({ app: false }).run(libraryPageScript('x'))).toBeNull()
+  })
+})
+
+describe('AUTOPLAY_SCRIPT', () => {
+  it('returns the automix items, or none', () => {
+    expect(fakePage({ automix: [{ a: 1 }] }).run(AUTOPLAY_SCRIPT)).toEqual([{ a: 1 }])
+    expect(fakePage().run(AUTOPLAY_SCRIPT)).toEqual([])
+  })
+})
+
+describe('playPlaylistScript', () => {
+  it('navigates to the playlist’s watch endpoint, as a click would', () => {
+    const page = fakePage()
+    expect(page.run(playPlaylistScript('PLe7NAU0z27etlUS65KGA1i12xef4Ds1J-'))).toBe(true)
+    expect(page.events).toEqual([
+      {
+        type: 'yt-navigate',
+        bubbles: true,
+        detail: {
+          endpoint: { watchEndpoint: { playlistId: 'PLe7NAU0z27etlUS65KGA1i12xef4Ds1J-' } },
+        },
+      },
+    ])
+    expect(fakePage({ app: false }).run(playPlaylistScript('LM'))).toBe(false)
+  })
+
+  it('refuses anything that is not a playlist id', () => {
+    expect(() => playPlaylistScript('x"); evil()')).toThrow('not a playlist id')
+    expect(isPlaylistId('LM')).toBe(true)
+    expect(isPlaylistId('L')).toBe(false)
+    expect(isPlaylistId(5)).toBe(false)
+  })
+})

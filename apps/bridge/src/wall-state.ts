@@ -1,54 +1,85 @@
-import type { BridgeMessage, PearStatus, Player, Queue } from '@music-wall/contracts'
-import { IDLE_PLAYER } from '@music-wall/contracts'
+import {
+  type BridgeMessage,
+  IDLE_PLAYER,
+  type Library,
+  type PearStatus,
+  type Player,
+  type Playlist,
+  type Queue,
+} from '@music-wall/contracts'
 
 export type Listener = (message: BridgeMessage) => void
 
-/** What every panel sees: Pear's status, the player and the queue. Tells listeners only of real changes. */
+/** What every panel sees. Tells listeners only of real changes. */
 export type WallState = {
   readonly snapshot: () => BridgeMessage[]
   readonly subscribe: (listener: Listener) => () => void
   readonly player: () => Player
+  readonly queue: () => Queue
+  readonly library: () => Library
+  readonly pins: () => readonly Playlist[]
   readonly setPear: (pear: PearStatus) => void
   readonly setPlayer: (player: Player) => void
   readonly setQueue: (queue: Queue) => void
+  readonly setLibrary: (library: Library) => void
+  readonly setPins: (pins: readonly Playlist[]) => void
+}
+
+/** One slice of state that emits its message when its value really changed. */
+const slice = <T>(initial: T, toMessage: (value: T) => BridgeMessage, emit: Listener) => {
+  let value = initial
+  let text = JSON.stringify(initial)
+  return {
+    get: () => value,
+    message: () => toMessage(value),
+    set: (next: T) => {
+      const nextText = JSON.stringify(next)
+      if (nextText === text) return
+      value = next
+      text = nextText
+      emit(toMessage(value))
+    },
+  }
 }
 
 export const createWallState = (): WallState => {
-  let pear: PearStatus = 'offline'
-  let player: Player = IDLE_PLAYER
-  let queue: Queue = { items: [] }
-  let queueText = JSON.stringify(queue)
   const listeners = new Set<Listener>()
+  const emit: Listener = (message) => listeners.forEach((listener) => listener(message))
 
-  const emit = (message: BridgeMessage): void => listeners.forEach((listener) => listener(message))
+  const pear = slice<PearStatus>('offline', (value) => ({ type: 'pear', pear: value }), emit)
+  const player = slice<Player>(IDLE_PLAYER, (value) => ({ type: 'player', player: value }), emit)
+  const queue = slice<Queue>(
+    { items: [], autoplay: [] },
+    (value) => ({ type: 'queue', queue: value }),
+    emit,
+  )
+  const library = slice<Library>(
+    { status: 'loading', playlists: [] },
+    (value) => ({ type: 'library', library: value }),
+    emit,
+  )
+  const pins = slice<readonly Playlist[]>([], (value) => ({ type: 'pins', pins: value }), emit)
 
   return {
     snapshot: () => [
-      { type: 'pear', pear },
-      { type: 'player', player },
-      { type: 'queue', queue },
+      pear.message(),
+      player.message(),
+      queue.message(),
+      library.message(),
+      pins.message(),
     ],
     subscribe: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    player: () => player,
-    setPear: (next) => {
-      if (next === pear) return
-      pear = next
-      emit({ type: 'pear', pear })
-    },
-    setPlayer: (next) => {
-      if (JSON.stringify(next) === JSON.stringify(player)) return
-      player = next
-      emit({ type: 'player', player })
-    },
-    setQueue: (next) => {
-      const nextText = JSON.stringify(next)
-      if (nextText === queueText) return
-      queue = next
-      queueText = nextText
-      emit({ type: 'queue', queue })
-    },
+    player: player.get,
+    queue: queue.get,
+    library: library.get,
+    pins: pins.get,
+    setPear: pear.set,
+    setPlayer: player.set,
+    setQueue: queue.set,
+    setLibrary: library.set,
+    setPins: pins.set,
   }
 }

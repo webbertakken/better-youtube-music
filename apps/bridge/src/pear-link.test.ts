@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
-import { QUEUE_POLL_MS, RECONNECT_MS, type PearSocket, createPearLink } from './pear-link.ts'
+import {
+  LIBRARY_REFRESH_MS,
+  QUEUE_POLL_MS,
+  RECONNECT_MS,
+  type PearSocket,
+  createPearLink,
+} from './pear-link.ts'
+import type { PageResult } from './pear-page.ts'
 import { createWallState } from './wall-state.ts'
 
 const fakeSocket = (): PearSocket & { closed: boolean } => {
@@ -49,8 +56,56 @@ const fakeClient = (tokens: PearResult<string>[] = [{ ok: true, value: 'tok' }])
   return { client, calls, answers, forgotten: () => forgotten }
 }
 
+const AUTOMIX = [
+  { playlistPanelVideoRenderer: { videoId: 'auto', title: { runs: [{ text: 'Auto' }] } } },
+]
+const tile = (browseId: string) => ({
+  musicTwoRowItemRenderer: {
+    title: { runs: [{ text: browseId }] },
+    navigationEndpoint: { browseEndpoint: { browseId } },
+  },
+})
+
+/** Answers per script: the first library page, its continuation, and the automix items. */
+const fakePage = () => {
+  const answers: { library: PageResult; next: PageResult[]; autoplay: PageResult } = {
+    library: {
+      ok: true,
+      value: {
+        signedIn: true,
+        page: {
+          items: [tile('VLLM')],
+          continuations: [{ nextContinuationData: { continuation: 'tok2' } }],
+        },
+      },
+    },
+    next: [{ ok: true, value: { items: [tile('VLPL1')] } }],
+    autoplay: { ok: true, value: AUTOMIX },
+  }
+  const scripts: string[] = []
+  let closed = 0
+  return {
+    answers,
+    scripts,
+    closed: () => closed,
+    page: {
+      evaluate: async (expression: string): Promise<PageResult> => {
+        scripts.push(expression)
+        if (expression.includes('FEmusic_liked_playlists')) return answers.library
+        if (expression.includes('continuation:'))
+          return answers.next.shift() ?? { ok: true, value: {} }
+        return answers.autoplay
+      },
+      close: () => {
+        closed += 1
+      },
+    },
+  }
+}
+
 const setup = (tokens?: PearResult<string>[]) => {
   const state = createWallState()
+  const pageFake = fakePage()
   const sockets: (PearSocket & { closed: boolean })[] = []
   const urls: string[] = []
   const logs: string[] = []
@@ -58,6 +113,7 @@ const setup = (tokens?: PearResult<string>[]) => {
   const link = createPearLink({
     client: fake.client,
     state,
+    page: pageFake.page,
     openSocket: (url) => {
       urls.push(url)
       const socket = fakeSocket()
@@ -66,7 +122,7 @@ const setup = (tokens?: PearResult<string>[]) => {
     },
     log: (event) => logs.push(event),
   })
-  return { state, sockets, urls, logs, link, ...fake }
+  return { state, sockets, urls, logs, link, pageFake, ...fake }
 }
 
 const flush = async () => {
@@ -115,6 +171,86 @@ describe('createPearLink', () => {
     expect(state.player().song?.videoId).toBe('n')
     expect(calls).toEqual(['GET /queue', 'GET /like-state'])
     link.stop()
+  })
+
+  it('reads the autoplay items with the queue, and logs only when that starts failing', async () => {
+    const { link, state, pageFake, logs } = setup()
+    await link.refreshQueue()
+    expect(state.queue().autoplay).toEqual([
+      expect.objectContaining({ videoId: 'auto', title: 'Auto' }),
+    ])
+    pageFake.answers.autoplay = { ok: false, reason: 'unavailable', detail: 'no port' }
+    await link.refreshQueue()
+    await link.refreshQueue()
+    expect(state.queue().autoplay).toEqual([])
+    expect(logs.filter((event) => event === 'autoplay.read.failed')).toHaveLength(1)
+  })
+
+  it('reads every library page, sets the library and refreshes the pins from it', async () => {
+    const { link, state, logs } = setup()
+    state.setPins([{ playlistId: 'PL1', title: 'old', subtitle: '', thumbnailUrl: null }])
+    await link.refreshLibrary()
+    expect(state.library()).toEqual({
+      status: 'ready',
+      playlists: [
+        { playlistId: 'LM', title: 'VLLM', subtitle: '', thumbnailUrl: null },
+        { playlistId: 'PL1', title: 'VLPL1', subtitle: '', thumbnailUrl: null },
+      ],
+    })
+    expect(state.pins()[0]?.title).toBe('VLPL1')
+    expect(logs).toContain('library.read')
+  })
+
+  it('keeps the pages it has when a later page fails', async () => {
+    const { link, state, pageFake, logs } = setup()
+    pageFake.answers.next = [{ ok: false, reason: 'timeout', detail: 'slow' }]
+    await link.refreshLibrary()
+    expect(state.library().playlists.map((each) => each.playlistId)).toEqual(['LM'])
+    expect(logs).toContain('library.page.failed')
+  })
+
+  it('stops after the page cap even if YouTube Music keeps offering more', async () => {
+    const { link, pageFake } = setup()
+    const endless = {
+      ok: true as const,
+      value: { continuations: [{ nextContinuationData: { continuation: 'again' } }] },
+    }
+    pageFake.answers.next = Array.from({ length: 50 }, () => endless)
+    await link.refreshLibrary()
+    expect(pageFake.scripts.filter((script) => script.includes('continuation:'))).toHaveLength(19)
+  })
+
+  it('says the library is signed out or unavailable, keeping what it had', async () => {
+    const { link, state, pageFake, logs } = setup()
+    await link.refreshLibrary()
+    pageFake.answers.library = { ok: false, reason: 'unavailable', detail: 'no port' }
+    await link.refreshLibrary()
+    expect(state.library()).toMatchObject({
+      status: 'unavailable',
+      playlists: expect.arrayContaining([expect.objectContaining({ playlistId: 'LM' })]),
+    })
+    pageFake.answers.library = { ok: true, value: { signedIn: false, page: null } }
+    await link.refreshLibrary()
+    expect(state.library()).toEqual({ status: 'signed-out', playlists: [] })
+    expect(logs).toEqual(expect.arrayContaining(['library.read.failed', 'library.signed-out']))
+  })
+
+  it('re-reads the library while online', async () => {
+    const { link, sockets, pageFake } = setup()
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    await flush()
+    const reads = () =>
+      pageFake.scripts.filter((script) => script.includes('FEmusic_liked_playlists')).length
+    expect(reads()).toBe(1)
+    await vi.advanceTimersByTimeAsync(LIBRARY_REFRESH_MS)
+    expect(reads()).toBe(2)
+    sockets[0]?.onclose?.({ code: 1006, reason: '' })
+    await vi.advanceTimersByTimeAsync(LIBRARY_REFRESH_MS - RECONNECT_MS - 1)
+    expect(reads()).toBe(2)
+    link.stop()
+    expect(pageFake.closed()).toBe(1)
   })
 
   it('ignores binary and unknown messages', async () => {

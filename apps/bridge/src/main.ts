@@ -1,15 +1,20 @@
-import { readFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { BRIDGE_PORT } from '@music-wall/contracts'
-import { createPearClient } from '@music-wall/pear'
 import { consoleLog } from '@music-wall/log'
+import { createPearClient } from '@music-wall/pear'
+import { createCommandRunner } from './command-runner.ts'
 import { type PearSocket, createPearLink } from './pear-link.ts'
+import { type DevtoolsSocket, createPearPage } from './pear-page.ts'
+import { parsePins } from './pins.ts'
 import { createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
 
 const HOST = '127.0.0.1'
-const CLIENT_ID_FILE = join(homedir(), '.config', 'music-wall', 'pear-client-id')
+const CONFIG_DIR = join(homedir(), '.config', 'music-wall')
+const CLIENT_ID_FILE = join(CONFIG_DIR, 'pear-client-id')
+const PINS_FILE = join(CONFIG_DIR, 'pins.json')
 const PANELS_DIR = join(import.meta.dirname, '..', '..', 'panels', 'dist')
 
 const log = consoleLog('bridge')
@@ -20,19 +25,37 @@ if (clientId === '') {
   process.exit(1)
 }
 
+/** Written whole to a temporary file and renamed, so a crash never leaves half a pins file. */
+const savePins = async (text: string): Promise<void> => {
+  await mkdir(dirname(PINS_FILE), { recursive: true, mode: 0o700 })
+  const temporary = `${PINS_FILE}.${process.pid}.tmp`
+  await writeFile(temporary, text, { mode: 0o600 })
+  await chmod(temporary, 0o600)
+  await rename(temporary, PINS_FILE)
+}
+
 const client = createPearClient(clientId)
 const state = createWallState()
-// The global WebSocket carries every member PearSocket names; its handlers take richer events.
+state.setPins(parsePins(await readFile(PINS_FILE, 'utf8').catch(() => null)))
+log('pins.loaded', { pins: state.pins().length })
+
+// The global WebSocket carries every member these seams name; its handlers take richer events.
+const page = createPearPage({
+  openSocket: (url) => new WebSocket(url) as unknown as DevtoolsSocket,
+  log,
+})
 const link = createPearLink({
   client,
   state,
+  page,
   openSocket: (url) => new WebSocket(url) as unknown as PearSocket,
   log,
 })
+const runner = createCommandRunner({ client, page, state, link, log })
 const { server, close } = createBridgeServer({
   state,
   client,
-  link,
+  runner,
   panelsDir: PANELS_DIR,
   allowedHosts: new Set([`${HOST}:${BRIDGE_PORT}`, `localhost:${BRIDGE_PORT}`]),
   log,
@@ -40,6 +63,12 @@ const { server, close } = createBridgeServer({
 
 state.subscribe((message) => {
   if (message.type === 'pear') log('pear.status', { pear: message.pear })
+  if (message.type === 'pins') {
+    savePins(`${JSON.stringify(message.pins, null, 2)}\n`).then(
+      () => log('pins.saved', { pins: message.pins.length }),
+      (error: unknown) => log('pins.save.failed', { detail: String(error) }),
+    )
+  }
 })
 
 server.on('error', (error) => {

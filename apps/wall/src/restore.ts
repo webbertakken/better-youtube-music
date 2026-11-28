@@ -1,6 +1,6 @@
 import type { Log } from '@music-wall/log'
 import { join } from 'node:path'
-import { BRIDGE_PORT } from '@music-wall/contracts'
+import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT } from '@music-wall/contracts'
 import { PEAR_ORIGIN, configurePear } from '@music-wall/pear'
 import { cameraStreamUrl } from './camera.ts'
 import {
@@ -19,6 +19,12 @@ export type StepOutcome = { readonly step: string; readonly ok: boolean; readonl
 
 export const BRIDGE_PROCESS = 'music-wall-bridge'
 export const BRIDGE_URL = `http://127.0.0.1:${BRIDGE_PORT}`
+const PEAR_DEVTOOLS_ORIGIN = `http://127.0.0.1:${PEAR_DEVTOOLS_PORT}`
+/** Pear's DevTools on loopback only: the bridge reads playlists and autoplay through YouTube Music's page. */
+export const PEAR_ARGS = [
+  `--remote-debugging-port=${PEAR_DEVTOOLS_PORT}`,
+  '--remote-debugging-address=127.0.0.1',
+]
 const PEAR_PROCESS = 'youtube-music'
 const PEAR_WM_CLASS = 'com.github.th-ch.youtube-music'
 const CLIENT_ID_BYTES = 24
@@ -108,12 +114,20 @@ export const configurePearStep = async (system: System, clientId: string): Promi
 
 export const startPearStep = async (system: System): Promise<StepOutcome> => {
   const pearUp = () => system.answers(`${PEAR_ORIGIN}/doc`)
-  if (await pearUp()) return ok('pear', 'running')
+  const devtoolsUp = () => system.answers(`${PEAR_DEVTOOLS_ORIGIN}/json/version`)
+  if (await pearUp()) {
+    return (await devtoolsUp())
+      ? ok('pear', 'running')
+      : failed(
+          'pear',
+          'Pear runs without its DevTools port, so playlists are out of reach: quit Pear, then restore again',
+        )
+  }
   const { pearBinary } = paths(system)
   if (!(await isPearRunning(system))) {
     if (!(await system.exists(pearBinary)))
       return failed('pear', `${pearBinary} is missing: run ~/install.sh`)
-    system.spawnDetached(pearBinary, [])
+    system.spawnDetached(pearBinary, PEAR_ARGS)
   }
   return (await waitFor(system, PEAR_START_TIMEOUT_MS, pearUp))
     ? ok('pear', 'started')

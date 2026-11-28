@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { changesLikeState, changesQueue, parseCommand, toPearCall } from './commands.ts'
+import {
+  changesLikeState,
+  changesQueue,
+  isWallCommand,
+  parseCommand,
+  toPearCall,
+} from './commands.ts'
 
 const ok = (body: unknown) => {
   const parsed = parseCommand(body)
@@ -32,6 +38,12 @@ describe('parseCommand', () => {
       type: 'remove-queue-item',
       index: 3,
     })
+    for (const type of ['play-playlist', 'pin-playlist', 'unpin-playlist']) {
+      expect(ok({ type, playlistId: 'RDAMVMh5nDeMvPJZE' })).toEqual({
+        type,
+        playlistId: 'RDAMVMh5nDeMvPJZE',
+      })
+    }
     expect(ok({ type: 'enqueue', videoId: 'h5nDeMvPJZE', position: 'next' })).toEqual({
       type: 'enqueue',
       videoId: 'h5nDeMvPJZE',
@@ -59,6 +71,12 @@ describe('parseCommand', () => {
       { type: 'enqueue', videoId: 'abc', position: 'first' },
       'enqueue.position must be next or end',
     ],
+    [
+      { type: 'play-playlist', playlistId: '"); x' },
+      'play-playlist.playlistId is not a playlist id',
+    ],
+    [{ type: 'pin-playlist' }, 'pin-playlist.playlistId is not a playlist id'],
+    [{ type: 'unpin-playlist', playlistId: 7 }, 'unpin-playlist.playlistId is not a playlist id'],
   ])('rejects %j with its reason', (body, error) => {
     expect(parseCommand(body)).toEqual({ ok: false, error })
   })
@@ -104,6 +122,15 @@ describe('toPearCall', () => {
     ],
   ] as const)('maps %j to its Pear call', (command, call) => {
     expect(toPearCall(command)).toEqual(call)
+  })
+})
+
+describe('isWallCommand', () => {
+  it('knows the commands the page or the bridge carries out', () => {
+    expect(isWallCommand({ type: 'play-playlist', playlistId: 'LM' })).toBe(true)
+    expect(isWallCommand({ type: 'pin-playlist', playlistId: 'LM' })).toBe(true)
+    expect(isWallCommand({ type: 'unpin-playlist', playlistId: 'LM' })).toBe(true)
+    expect(isWallCommand({ type: 'next' })).toBe(false)
   })
 })
 

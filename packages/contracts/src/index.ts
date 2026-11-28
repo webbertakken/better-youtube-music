@@ -49,8 +49,31 @@ export type QueueItem = {
   readonly isCurrent: boolean
 }
 
+/** A song YouTube Music will autoplay once the queue runs out; it has no queue index yet. */
+export type AutoplayItem = Omit<QueueItem, 'index' | 'isCurrent'>
+
 export type Queue = {
   readonly items: readonly QueueItem[]
+  readonly autoplay: readonly AutoplayItem[]
+}
+
+/** One of the operator's YouTube Music playlists (Liked music included). */
+export type Playlist = {
+  readonly playlistId: string
+  readonly title: string
+  readonly subtitle: string
+  readonly thumbnailUrl: string | null
+}
+
+/**
+ * `ready`: the library was read. `signed-out`: Pear has no Google account.
+ * `unavailable`: Pear runs without its DevTools port, or the page did not answer.
+ */
+export type LibraryStatus = 'loading' | 'ready' | 'signed-out' | 'unavailable'
+
+export type Library = {
+  readonly status: LibraryStatus
+  readonly playlists: readonly Playlist[]
 }
 
 export type SearchResultKind = 'song' | 'video'
@@ -69,6 +92,8 @@ export type BridgeMessage =
   | { readonly type: 'pear'; readonly pear: PearStatus }
   | { readonly type: 'player'; readonly player: Player }
   | { readonly type: 'queue'; readonly queue: Queue }
+  | { readonly type: 'library'; readonly library: Library }
+  | { readonly type: 'pins'; readonly pins: readonly Playlist[] }
 
 export type EnqueuePosition = 'next' | 'end'
 
@@ -87,5 +112,11 @@ export type Command =
   | { readonly type: 'play-queue-item'; readonly index: number }
   | { readonly type: 'remove-queue-item'; readonly index: number }
   | { readonly type: 'enqueue'; readonly videoId: string; readonly position: EnqueuePosition }
+  | { readonly type: 'play-playlist'; readonly playlistId: string }
+  | { readonly type: 'pin-playlist'; readonly playlistId: string }
+  | { readonly type: 'unpin-playlist'; readonly playlistId: string }
 
 export const BRIDGE_PORT = 26539
+
+/** Pear's Chromium DevTools, on loopback only: how the bridge reaches YouTube Music's own page. */
+export const PEAR_DEVTOOLS_PORT = 26541

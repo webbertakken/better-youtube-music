@@ -1,12 +1,22 @@
 import {
+  AUTOPLAY_SCRIPT,
+  LIBRARY_SCRIPT,
+  MAX_LIBRARY_PAGES,
   PEAR_SOCKET_URL,
+  type Json,
   type PearClient,
   applyPearEvent,
   asLikeState,
   at,
+  libraryContinuation,
+  libraryPageScript,
+  parseAutoplay,
+  parseLibrary,
   parsePearEvent,
   parseQueue,
 } from '@music-wall/pear'
+import type { PearPage } from './pear-page.ts'
+import { refreshPins } from './pins.ts'
 import type { Log } from '@music-wall/log'
 import type { WallState } from './wall-state.ts'
 
@@ -22,6 +32,7 @@ export type PearSocket = {
 export type PearLinkOptions = {
   readonly client: PearClient
   readonly state: WallState
+  readonly page: PearPage
   readonly openSocket: (url: string) => PearSocket
   readonly log: Log
 }
@@ -30,19 +41,30 @@ export type PearLinkOptions = {
 export const RECONNECT_MS = 2_000
 /** Pear has no queue event: read the queue this often to catch edits made in Pear itself. */
 export const QUEUE_POLL_MS = 5_000
+/** Playlists change rarely: read the library this often, and whenever Pear comes back. */
+export const LIBRARY_REFRESH_MS = 10 * 60_000
 
 export type PearLink = {
   readonly start: () => void
   readonly stop: () => void
   readonly refreshQueue: () => Promise<void>
   readonly refreshLikeState: () => Promise<void>
+  readonly refreshLibrary: () => Promise<void>
 }
 
 /** Keeps the wall state in step with Pear: one socket, reconnecting, plus a queue poll. */
-export const createPearLink = ({ client, state, openSocket, log }: PearLinkOptions): PearLink => {
+export const createPearLink = ({
+  client,
+  state,
+  page,
+  openSocket,
+  log,
+}: PearLinkOptions): PearLink => {
   let socket: PearSocket | null = null
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   let pollTimer: ReturnType<typeof setInterval> | null = null
+  let libraryTimer: ReturnType<typeof setInterval> | null = null
+  let autoplayFailing = false
   let stopped = false
 
   const refreshQueue = async (): Promise<void> => {
@@ -51,7 +73,50 @@ export const createPearLink = ({ client, state, openSocket, log }: PearLinkOptio
       log('queue.read.failed', { reason: result.reason, detail: result.detail })
       return
     }
-    state.setQueue(parseQueue(result.value))
+    const autoplay = await page.evaluate(AUTOPLAY_SCRIPT)
+    // Logged when it starts failing, not every poll.
+    if (!autoplay.ok && !autoplayFailing)
+      log('autoplay.read.failed', { reason: autoplay.reason, detail: autoplay.detail })
+    autoplayFailing = !autoplay.ok
+    state.setQueue({
+      ...parseQueue(result.value),
+      autoplay: autoplay.ok ? parseAutoplay(autoplay.value) : [],
+    })
+  }
+
+  const refreshLibrary = async (): Promise<void> => {
+    const first = await page.evaluate(LIBRARY_SCRIPT)
+    if (!first.ok) {
+      log('library.read.failed', { reason: first.reason, detail: first.detail })
+      state.setLibrary({ status: 'unavailable', playlists: state.library().playlists })
+      return
+    }
+    if (at(first.value, 'signedIn') !== true) {
+      log('library.signed-out')
+      state.setLibrary({ status: 'signed-out', playlists: [] })
+      return
+    }
+    const pages: Json[] = [at(first.value, 'page')]
+    for (
+      let token = libraryContinuation(pages[0]);
+      token !== null && pages.length < MAX_LIBRARY_PAGES;
+    ) {
+      const next = await page.evaluate(libraryPageScript(token))
+      if (!next.ok) {
+        log('library.page.failed', {
+          page: pages.length + 1,
+          reason: next.reason,
+          detail: next.detail,
+        })
+        break
+      }
+      pages.push(next.value)
+      token = libraryContinuation(next.value)
+    }
+    const playlists = parseLibrary(pages)
+    log('library.read', { playlists: playlists.length, pages: pages.length })
+    state.setLibrary({ status: 'ready', playlists })
+    state.setPins(refreshPins(state.pins(), playlists))
   }
 
   const refreshLikeState = async (): Promise<void> => {
@@ -75,7 +140,9 @@ export const createPearLink = ({ client, state, openSocket, log }: PearLinkOptio
   const goOffline = (): void => {
     socket = null
     if (pollTimer !== null) clearInterval(pollTimer)
+    if (libraryTimer !== null) clearInterval(libraryTimer)
     pollTimer = null
+    libraryTimer = null
     state.setPear('offline')
     scheduleReconnect()
   }
@@ -95,7 +162,9 @@ export const createPearLink = ({ client, state, openSocket, log }: PearLinkOptio
       state.setPear('online')
       void refreshQueue()
       void refreshLikeState()
+      void refreshLibrary()
       pollTimer = setInterval(() => void refreshQueue(), QUEUE_POLL_MS)
+      libraryTimer = setInterval(() => void refreshLibrary(), LIBRARY_REFRESH_MS)
     }
     opened.onmessage = ({ data }) => {
       const event = typeof data === 'string' ? parsePearEvent(data) : null
@@ -126,11 +195,15 @@ export const createPearLink = ({ client, state, openSocket, log }: PearLinkOptio
       stopped = true
       if (reconnectTimer !== null) clearTimeout(reconnectTimer)
       if (pollTimer !== null) clearInterval(pollTimer)
+      if (libraryTimer !== null) clearInterval(libraryTimer)
       reconnectTimer = null
       pollTimer = null
+      libraryTimer = null
       socket?.close()
+      page.close()
     },
     refreshQueue,
     refreshLikeState,
+    refreshLibrary,
   }
 }

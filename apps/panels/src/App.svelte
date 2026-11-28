@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Command } from '@music-wall/contracts'
   import Home from './Home.svelte'
-  import QueuePanel from './QueuePanel.svelte'
   import StatusBanner from './StatusBanner.svelte'
+  import WallPanel from './WallPanel.svelte'
   import { type ApiResult, sendCommand } from './lib/bridge-api.ts'
   import { panelOf, titleOf } from './lib/routes.ts'
   import { commandForKey, isTextField } from './lib/shortcuts.ts'
@@ -52,7 +52,7 @@
   <StatusBanner link={connection.link} pear={connection.pear} />
   <main class="panel">
     {#if panel === 'queue'}
-      <QueuePanel queue={connection.queue} onCommand={run} />
+      <WallPanel queue={connection.queue} library={connection.library} pins={connection.pins} onCommand={run} />
     {:else}
       <Home />
     {/if}

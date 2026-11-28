@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BridgeMessage } from '@music-wall/contracts'
-import { IDLE_PLAYER } from '@music-wall/contracts'
+import { type BridgeMessage, IDLE_PLAYER } from '@music-wall/contracts'
 import { createWallState } from './wall-state.ts'
 
 const ITEM = {
@@ -12,13 +11,16 @@ const ITEM = {
   thumbnailUrl: null,
   isCurrent: true,
 }
+const LIST = { playlistId: 'LM', title: 'Liked music', subtitle: '', thumbnailUrl: null }
 
 describe('createWallState', () => {
-  it('starts offline, idle and empty', () => {
+  it('starts offline, idle, empty and loading the library', () => {
     expect(createWallState().snapshot()).toEqual([
       { type: 'pear', pear: 'offline' },
       { type: 'player', player: IDLE_PLAYER },
-      { type: 'queue', queue: { items: [] } },
+      { type: 'queue', queue: { items: [], autoplay: [] } },
+      { type: 'library', library: { status: 'loading', playlists: [] } },
+      { type: 'pins', pins: [] },
     ])
   })
 
@@ -31,17 +33,25 @@ describe('createWallState', () => {
     state.setPear('online')
     state.setPlayer(IDLE_PLAYER)
     state.setPlayer({ ...IDLE_PLAYER, isPlaying: true })
-    state.setQueue({ items: [] })
-    state.setQueue({ items: [ITEM] })
-    state.setQueue({ items: [{ ...ITEM }] })
+    state.setQueue({ items: [], autoplay: [] })
+    state.setQueue({ items: [ITEM], autoplay: [] })
+    state.setQueue({ items: [{ ...ITEM }], autoplay: [] })
+    state.setLibrary({ status: 'ready', playlists: [LIST] })
+    state.setPins([LIST])
+    state.setPins([{ ...LIST }])
     unsubscribe()
     state.setPear('offline')
 
-    expect(heard).toEqual([
-      { type: 'pear', pear: 'online' },
-      { type: 'player', player: { ...IDLE_PLAYER, isPlaying: true } },
-      { type: 'queue', queue: { items: [ITEM] } },
+    expect(heard.map((message) => message.type)).toEqual([
+      'pear',
+      'player',
+      'queue',
+      'library',
+      'pins',
     ])
     expect(state.player().isPlaying).toBe(true)
+    expect(state.queue().items).toEqual([ITEM])
+    expect(state.library().status).toBe('ready')
+    expect(state.pins()).toEqual([LIST])
   })
 })

@@ -29,6 +29,21 @@ The player covers the window, letterboxed; navigation, sidebar and queue step as
 The player bar appears on hover or focus, so browsing (the chevron) and Pear's own controls stay one gesture away.
 When the player page is closed, YouTube Music looks as it always does, for browsing the library.
 
+### DevTools port
+
+Pear's API has no library, no way to start a playlist and no autoplay list; YouTube Music's own page has all three.
+Pear is started with Chromium's DevTools on `127.0.0.1:26541` (`--remote-debugging-port`), and the bridge
+evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
+
+- the library: `FEmusic_liked_playlists` through the page's network manager, which carries the account's credentials,
+  then its continuation pages (at most 20), paged by the bridge;
+- the autoplay items: the page's queue state, `automixItems`;
+- starting a playlist: a `yt-navigate` to its watch endpoint, as a click does.
+
+The only value ever spliced into a script is a validated playlist id or a continuation token, JSON-encoded.
+The bridge opens only a socket on Pear's own loopback port, whatever the target list says.
+Trust: any program the operator runs can drive the signed-in Pear through that port; nothing off this machine can.
+
 ## Bridge
 
 A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
@@ -38,6 +53,8 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 - Reads the queue on every song change and every 5 s, and pushes it only when it changed.
 - Turns Pear's raw YouTube Music shapes (queue, search) into lean domain shapes (`@music-wall/contracts`).
 - Serves the built panels (`apps/panels/dist`) on the same origin.
+- Reads the library when Pear comes online and every 10 min; `signed-out` and `unavailable` are states, not errors.
+- Keeps the pins in `~/.config/music-wall/pins.json` (mode 600, at most 24), refreshed from the library's titles.
 - When Pear is down it says so (`pear: offline`) and retries every 2 s; it never exits for it.
 - On a 401 it fetches a new token once, then retries the call.
 
