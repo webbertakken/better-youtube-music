@@ -2,7 +2,7 @@ import type { Log } from '@better-youtube-music/log'
 import { join } from 'node:path'
 import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT } from '@better-youtube-music/contracts'
 import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
-import { cameraStreamUrl } from './camera.ts'
+import { streamUrl } from './stream.ts'
 import {
   type Rect,
   type WindowInfo,
@@ -10,7 +10,12 @@ import {
   listWindows,
   placeWindow,
 } from '@better-youtube-music/desktop'
-import { TILES, type Tile, WALL_OUTPUT, parseMonitor, tileRect } from './layout.ts'
+import {
+  type Arrangement,
+  arrange,
+  parseScreens,
+  resolveSettingsText,
+} from '@better-youtube-music/layout'
 import type { System } from './system.ts'
 
 export type StepOutcome = { readonly step: string; readonly ok: boolean; readonly detail: string }
@@ -34,11 +39,14 @@ export const PEAR_START_TIMEOUT_MS = 30_000
 export const WINDOW_TIMEOUT_MS = 15_000
 export const POLL_MS = 250
 /** Protect answers a live stream within a second or two; a dead one never does. */
-export const CAMERA_PROBE_SECONDS = 8
+export const STREAM_PROBE_SECONDS = 8
 
-const PANEL_TITLES: Readonly<Record<Exclude<Tile, 'cinema'>, string>> = {
-  queue: 'Better YouTube Music · Queue',
-  camera: 'Better YouTube Music · Camera',
+/** The windows `restore` places: Pear is the Player, the queue panel the Panel, mpv the Stream. */
+export type Role = 'player' | 'panel' | 'stream'
+
+const ROLE_TITLES: Readonly<Record<Exclude<Role, 'player'>, string>> = {
+  panel: 'Better YouTube Music · Queue',
+  stream: 'Better YouTube Music · Stream',
 }
 
 export const paths = (system: System) => {
@@ -46,8 +54,9 @@ export const paths = (system: System) => {
   return {
     clientId: join(config, 'pear-client-id'),
     chromeProfile: join(config, 'chrome'),
-    cameraPlaylist: join(config, 'camera.m3u'),
-    cameraSecret: join(system.home, '.secrets', 'unifi-protect-g4-pro-rtsps-url'),
+    settings: join(config, 'settings.json'),
+    streamPlaylist: join(config, 'stream.m3u'),
+    streamSecret: join(system.home, '.secrets', 'unifi-protect-g4-pro-rtsps-url'),
     pearConfig: join(system.home, '.config', 'YouTube Music', 'config.json'),
     pearBinary: join(system.home, '.local', 'bin', 'pear-desktop'),
     theme: join(system.repoRoot, 'assets', 'cinema.css'),
@@ -177,43 +186,43 @@ export const ensureBridgeStep = async (system: System): Promise<StepOutcome> => 
 const windowsOf = (system: System): Promise<WindowInfo[]> =>
   listWindows(system.run, system.hostname)
 
-export const findTileWindow = (windows: readonly WindowInfo[], tile: Tile): WindowInfo | null =>
+export const findRoleWindow = (windows: readonly WindowInfo[], role: Role): WindowInfo | null =>
   windows.find((window) =>
-    tile === 'cinema' ? isPearWindow(window) : window.title.endsWith(PANEL_TITLES[tile]),
+    role === 'player' ? isPearWindow(window) : window.title.endsWith(ROLE_TITLES[role]),
   ) ?? null
 
-const launchTile = async (
+const launchRole = async (
   system: System,
-  tile: Exclude<Tile, 'cinema'>,
+  role: Exclude<Role, 'player'>,
   rect: Rect,
 ): Promise<StepOutcome | null> => {
   const files = paths(system)
-  if (tile === 'camera') {
-    const secret = await system.readText(files.cameraSecret)
-    if (secret === null) return failed('camera', `${files.cameraSecret} is missing`)
-    const stream = cameraStreamUrl(secret)
-    if (stream === null) return failed('camera', `${files.cameraSecret} holds no Protect RTSPS url`)
+  if (role === 'stream') {
+    const secret = await system.readText(files.streamSecret)
+    if (secret === null) return failed('stream', `${files.streamSecret} is missing`)
+    const stream = streamUrl(secret)
+    if (stream === null) return failed('stream', `${files.streamSecret} holds no Protect RTSPS url`)
     // A playlist file keeps the stream's alias out of the process list.
-    await system.writeText(files.cameraPlaylist, `${stream}\n`, PRIVATE_FILE)
+    await system.writeText(files.streamPlaylist, `${stream}\n`, PRIVATE_FILE)
     // mpv opens its window, then quits when the stream is refused: decode one frame first.
     const probe = await system.run('timeout', [
-      String(CAMERA_PROBE_SECONDS),
+      String(STREAM_PROBE_SECONDS),
       'mpv',
       '--no-config',
       '--vo=null',
       '--ao=null',
       '--frames=1',
       '--rtsp-transport=tcp',
-      `--playlist=${files.cameraPlaylist}`,
+      `--playlist=${files.streamPlaylist}`,
     ])
     if (probe.code !== 0) {
       return failed(
-        'camera',
+        'stream',
         'Protect refused the stream: enable RTSP (High) for the camera in Protect and save',
       )
     }
     system.spawnDetached('mpv', [
-      `--title=${PANEL_TITLES.camera}`,
+      `--title=${ROLE_TITLES.stream}`,
       '--no-border',
       '--no-osc',
       '--no-audio',
@@ -224,7 +233,7 @@ const launchTile = async (
       '--loop-playlist=inf',
       '--keepaspect-window=no',
       `--geometry=${rect.width}x${rect.height}+${rect.x}+${rect.y}`,
-      `--playlist=${files.cameraPlaylist}`,
+      `--playlist=${files.streamPlaylist}`,
     ])
     return null
   }
@@ -235,7 +244,7 @@ const launchTile = async (
     '--no-default-browser-check',
     `--window-position=${rect.x},${rect.y}`,
     `--window-size=${rect.width},${rect.height}`,
-    `--app=${BRIDGE_URL}/#/${tile}`,
+    `--app=${BRIDGE_URL}/#/queue`,
   ])
   return null
 }
@@ -243,22 +252,49 @@ const launchTile = async (
 const place = (system: System, window: WindowInfo, rect: Rect): Promise<void> =>
   placeWindow(system.run, window.id, rect)
 
-export const tileStep = async (system: System, monitor: Rect, tile: Tile): Promise<StepOutcome> => {
-  const rect = tileRect(monitor, tile)
-  let window = findTileWindow(await windowsOf(system), tile)
+export const roleStep = async (system: System, role: Role, rect: Rect): Promise<StepOutcome> => {
+  let window = findRoleWindow(await windowsOf(system), role)
   if (window === null) {
     // Pear is started by its own step; its window maps a moment after its API answers.
-    const refused = tile === 'cinema' ? null : await launchTile(system, tile, rect)
+    const refused = role === 'player' ? null : await launchRole(system, role, rect)
     if (refused !== null) return refused
     const appeared = await waitFor(system, WINDOW_TIMEOUT_MS, async () => {
-      window = findTileWindow(await windowsOf(system), tile)
+      window = findRoleWindow(await windowsOf(system), role)
       return window !== null
     })
     if (!appeared || window === null)
-      return failed(tile, `no window appeared within ${WINDOW_TIMEOUT_MS / 1000} s`)
+      return failed(role, `no window appeared within ${WINDOW_TIMEOUT_MS / 1000} s`)
   }
   await place(system, window, rect)
-  return ok(tile, `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`)
+  return ok(role, `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`)
+}
+
+/** A Stream that is off has no window: an open one is closed. */
+export const streamOffStep = async (system: System): Promise<StepOutcome> => {
+  const window = findRoleWindow(await windowsOf(system), 'stream')
+  if (window === null) return ok('stream', 'off')
+  await system.run('wmctrl', ['-i', '-c', window.id])
+  return ok('stream', 'closed')
+}
+
+/** The operator's settings against the connected screens; each part that falls back is logged. */
+export const layoutStep = async (
+  system: System,
+  log: Log,
+): Promise<{ outcome: StepOutcome; arrangement: Arrangement | null }> => {
+  const screens = parseScreens((await system.run('xrandr', ['--listmonitors'])).stdout)
+  const { settings, problems } = resolveSettingsText(
+    await system.readText(paths(system).settings),
+    screens,
+  )
+  problems.forEach((problem) => log('settings.invalid', problem))
+  const arrangement = arrange(settings, screens)
+  return arrangement === null
+    ? {
+        outcome: failed('layout', `${settings.mode}: its screen is not connected`),
+        arrangement,
+      }
+    : { outcome: ok('layout', settings.mode), arrangement }
 }
 
 /** Brings the wall to its state from whatever state it is in. Every step runs; any failure fails the whole. */
@@ -276,14 +312,20 @@ export const restore = async (system: System, log: Log): Promise<boolean> => {
   const pear = record(await startPearStep(system))
   record(await ensureBridgeStep(system))
 
-  const monitor = parseMonitor((await system.run('xrandr', ['--listmonitors'])).stdout, WALL_OUTPUT)
-  if (monitor === null) {
-    record(failed('wall', `${WALL_OUTPUT} is not connected`))
-  } else {
-    for (const tile of TILES) {
-      if (tile === 'cinema' && !pear.ok) record(failed(tile, 'skipped: Pear is not running'))
-      else record(await tileStep(system, monitor, tile))
-    }
+  const { outcome: layout, arrangement } = await layoutStep(system, log)
+  record(layout)
+  if (arrangement !== null) {
+    record(
+      pear.ok
+        ? await roleStep(system, 'player', arrangement.player)
+        : failed('player', 'skipped: Pear is not running'),
+    )
+    record(await roleStep(system, 'panel', arrangement.panel))
+    record(
+      arrangement.stream === null
+        ? await streamOffStep(system)
+        : await roleStep(system, 'stream', arrangement.stream),
+    )
   }
 
   const failures = outcomes.filter((each) => !each.ok).length

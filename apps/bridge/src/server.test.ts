@@ -56,6 +56,8 @@ const start = async (options: { panels?: boolean } = {}) => {
         refreshQueue: async () => void refreshed.push('queue'),
         refreshLikeState: async () => void refreshed.push('like'),
       },
+      settings: { save: async () => ({ ok: true }) },
+      restorer: { request: async () => undefined },
       log: (event) => logs.push(event),
     }),
     collections,
@@ -309,6 +311,8 @@ describe('bridge socket', () => {
       'queue',
       'library',
       'pins',
+      'settings',
+      'screens',
       'pear',
     ])
     panel.close()

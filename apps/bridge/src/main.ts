@@ -14,6 +14,9 @@ import { watchSignIn } from './sign-in-watch.ts'
 import { type PearSocket, createPearLink } from './pear-link.ts'
 import { type DevtoolsSocket, createPearPage } from './pear-page.ts'
 import { parsePins } from './pins.ts'
+import { createRestoreRunner } from './restore-runner.ts'
+import { SCREENS_POLL_MS, createSettingsStore } from './settings-store.ts'
+import { parseScreens } from '@better-youtube-music/layout'
 import { createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
 
@@ -21,6 +24,7 @@ const HOST = '127.0.0.1'
 const CONFIG_DIR = join(homedir(), '.config', 'better-youtube-music')
 const CLIENT_ID_FILE = join(CONFIG_DIR, 'pear-client-id')
 const PINS_FILE = join(CONFIG_DIR, 'pins.json')
+const SETTINGS_FILE = join(CONFIG_DIR, 'settings.json')
 const PANELS_DIR = join(import.meta.dirname, '..', '..', 'panels', 'dist')
 
 const log = consoleLog('bridge')
@@ -31,19 +35,34 @@ if (clientId === '') {
   process.exit(1)
 }
 
-/** Written whole to a temporary file and renamed, so a crash never leaves half a pins file. */
-const savePins = async (text: string): Promise<void> => {
-  await mkdir(dirname(PINS_FILE), { recursive: true, mode: 0o700 })
-  const temporary = `${PINS_FILE}.${process.pid}.tmp`
+/** Written whole to a temporary file and renamed, so a crash never leaves half a file; private (mode 600). */
+const savePrivately = async (file: string, text: string): Promise<void> => {
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 })
+  const temporary = `${file}.${process.pid}.tmp`
   await writeFile(temporary, text, { mode: 0o600 })
   await chmod(temporary, 0o600)
-  await rename(temporary, PINS_FILE)
+  await rename(temporary, file)
 }
 
+const run: Run = (command, args) =>
+  new Promise((resolve) => {
+    execFile(command, [...args], (error, stdout, stderr) => {
+      resolve({ code: error === null ? 0 : 1, stdout, stderr })
+    })
+  })
 const client = createPearClient(clientId)
 const state = createWallState()
+const settings = createSettingsStore({
+  state,
+  readFile: () => readFile(SETTINGS_FILE, 'utf8').catch(() => null),
+  writeFile: (text) => savePrivately(SETTINGS_FILE, text),
+  listScreens: async () => parseScreens((await run('xrandr', ['--listmonitors'])).stdout),
+  log,
+})
 state.setPins(parsePins(await readFile(PINS_FILE, 'utf8').catch(() => null)))
 log('pins.loaded', { pins: state.pins().length })
+await settings.load()
+setInterval(() => void settings.refreshScreens(), SCREENS_POLL_MS).unref()
 
 // The global WebSocket carries every member these seams name; its handlers take richer events.
 const page = createPearPage({
@@ -58,12 +77,25 @@ const link = createPearLink({
   log,
 })
 const collections = createCollectionReader({ page, log })
-const run: Run = (command, args) =>
-  new Promise((resolve) => {
-    execFile(command, [...args], (error, stdout, stderr) => {
-      resolve({ code: error === null ? 0 : 1, stdout, stderr })
-    })
-  })
+/** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
+const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'better-youtube-music')
+const restorer = createRestoreRunner(
+  () =>
+    new Promise((resolve) => {
+      // Its `[wall]` lines land in the bridge's own log.
+      const child = spawn(WALL_COMMAND, ['restore'], { stdio: ['ignore', 'inherit', 'inherit'] })
+      child.on('error', (error) => {
+        log('restore.spawn.failed', { detail: error.message })
+        resolve(127)
+      })
+      child.on('exit', (code) => resolve(code ?? 1))
+    }),
+  log,
+)
+watchSignIn(state, () => {
+  log('sign-in.done', { next: 'better-youtube-music restore' })
+  void restorer.request()
+})
 const runner = createCommandRunner({
   client,
   page,
@@ -71,17 +103,11 @@ const runner = createCommandRunner({
   pearWindow: createPearWindow(run, hostname()),
   state,
   link,
+  settings,
+  restorer,
   log,
 })
 
-/** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
-const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'better-youtube-music')
-watchSignIn(state, () => {
-  log('sign-in.done', { next: 'better-youtube-music restore' })
-  const child = spawn(WALL_COMMAND, ['restore'], { detached: true, stdio: 'ignore' })
-  child.on('error', (error) => log('restore.failed', { detail: error.message }))
-  child.unref()
-})
 const { server, close } = createBridgeServer({
   state,
   client,
@@ -95,7 +121,7 @@ const { server, close } = createBridgeServer({
 state.subscribe((message) => {
   if (message.type === 'pear') log('pear.status', { pear: message.pear })
   if (message.type === 'pins') {
-    savePins(`${JSON.stringify(message.pins, null, 2)}\n`).then(
+    savePrivately(PINS_FILE, `${JSON.stringify(message.pins, null, 2)}\n`).then(
       () => log('pins.saved', { pins: message.pins.length }),
       (error: unknown) => log('pins.save.failed', { detail: String(error) }),
     )

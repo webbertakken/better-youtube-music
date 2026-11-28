@@ -1,4 +1,4 @@
-import type { Command, ScreenArea } from '@better-youtube-music/contracts'
+import type { Command, ScreenArea, Settings } from '@better-youtube-music/contracts'
 import { type HttpMethod, collectionKindOf, isVideoId } from '@better-youtube-music/pear'
 
 export type CommandParse =
@@ -108,6 +108,13 @@ export const parseCommand = (body: unknown): CommandParse => {
       if (!isVideoId(videoId)) return rejected('play-track.videoId is not a video id')
       return { ok: true, command: { type, browseId: browseId as string, videoId } }
     }
+    case 'set-settings': {
+      // Checked whole against the connected screens when saved (settings-store.ts).
+      const settings = body['settings']
+      return isRecord(settings)
+        ? { ok: true, command: { type, settings: settings as Settings } }
+        : rejected('set-settings.settings is not an object')
+    }
     default:
       return rejected(`unknown command ${type}`)
   }
@@ -124,6 +131,7 @@ export type WallCommand = Extract<
       | 'play-song'
       | 'pin-collection'
       | 'unpin-collection'
+      | 'set-settings'
   }
 >
 export type PearCommand = Exclude<Command, WallCommand>
@@ -135,6 +143,7 @@ const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'play-song',
   'pin-collection',
   'unpin-collection',
+  'set-settings',
 ])
 
 export const isWallCommand = (command: Command): command is WallCommand =>

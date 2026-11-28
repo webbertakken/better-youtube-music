@@ -5,6 +5,8 @@ import type { CollectionRead } from './collection-reader.ts'
 import { QUEUE_SETTLE_MS, createCommandRunner } from './command-runner.ts'
 import type { PageResult, PearPage } from './pear-page.ts'
 import { MAX_PINS } from './pins.ts'
+import type { SettingsSave } from './settings-store.ts'
+import { defaultSettings } from '@better-youtube-music/layout'
 import { createWallState } from './wall-state.ts'
 
 const LIST = (browseId: string): Collection => ({
@@ -35,12 +37,15 @@ const setup = (
     page?: PageResult
     pearWindow?: boolean
     collection?: CollectionRead
+    settingsSave?: SettingsSave
   } = {},
 ) => {
   const calls: string[] = []
   const scripts: string[] = []
   const refreshed: string[] = []
   const logs: string[] = []
+  const saved: unknown[] = []
+  const restores: string[] = []
   const client: PearClient = {
     call: async (method, path, body) => {
       calls.push(`${method} ${path} ${JSON.stringify(body ?? null)}`)
@@ -85,9 +90,16 @@ const setup = (
       refreshQueue: async () => void refreshed.push('queue'),
       refreshLikeState: async () => void refreshed.push('like'),
     },
+    settings: {
+      save: async (value) => {
+        saved.push(value)
+        return options.settingsSave ?? { ok: true }
+      },
+    },
+    restorer: { request: async () => void restores.push('restore') },
     log: (event) => logs.push(event),
   })
-  return { runner, calls, scripts, refreshed, logs, state, shown, read }
+  return { runner, calls, scripts, refreshed, logs, state, shown, read, saved, restores }
 }
 
 describe('createCommandRunner', () => {
@@ -97,6 +109,24 @@ describe('createCommandRunner', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('saves settings and applies them with a restore', async () => {
+    const { runner, saved, restores } = setup()
+    const settings = defaultSettings([])
+    expect(await runner.run({ type: 'set-settings', settings })).toEqual({ ok: true })
+    expect(saved).toEqual([settings])
+    expect(restores).toEqual(['restore'])
+  })
+
+  it('refuses settings the store refuses, without a restore', async () => {
+    const { runner, restores } = setup({ settingsSave: { ok: false, error: 'mode: unknown mode' } })
+    expect(await runner.run({ type: 'set-settings', settings: defaultSettings([]) })).toEqual({
+      ok: false,
+      status: 400,
+      error: 'mode: unknown mode',
+    })
+    expect(restores).toEqual([])
   })
 
   it('carries a Pear command to Pear’s API and re-reads what it changed', async () => {

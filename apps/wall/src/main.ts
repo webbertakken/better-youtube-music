@@ -8,7 +8,7 @@ import { formatLogLine } from '@better-youtube-music/log'
 import { restore } from './restore.ts'
 import type { System } from './system.ts'
 
-const USAGE = `better-youtube-music restore   Bring the wall screen to its state: Pear, bridge, panels and camera, each in its quarter.`
+const USAGE = `better-youtube-music restore   Place the Player, the Panel and the Stream by the layout in Settings, starting what is missing.`
 
 const system: System = {
   home: homedir(),

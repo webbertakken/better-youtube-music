@@ -78,6 +78,7 @@ __metadata:
   dependencies:
     "@better-youtube-music/contracts": "workspace:*"
     "@better-youtube-music/desktop": "workspace:*"
+    "@better-youtube-music/layout": "workspace:*"
     "@better-youtube-music/log": "workspace:*"
     "@better-youtube-music/pear": "workspace:*"
     "@types/ws": "npm:8.18.2"
@@ -94,6 +95,15 @@ __metadata:
 "@better-youtube-music/desktop@workspace:*, @better-youtube-music/desktop@workspace:packages/desktop":
   version: 0.0.0-use.local
   resolution: "@better-youtube-music/desktop@workspace:packages/desktop"
+  languageName: unknown
+  linkType: soft
+
+"@better-youtube-music/layout@workspace:*, @better-youtube-music/layout@workspace:packages/layout":
+  version: 0.0.0-use.local
+  resolution: "@better-youtube-music/layout@workspace:packages/layout"
+  dependencies:
+    "@better-youtube-music/contracts": "workspace:*"
+    "@better-youtube-music/desktop": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -139,6 +149,7 @@ __metadata:
   resolution: "@better-youtube-music/wall@workspace:apps/wall"
   dependencies:
     "@better-youtube-music/desktop": "workspace:*"
+    "@better-youtube-music/layout": "workspace:*"
     "@better-youtube-music/log": "workspace:*"
     "@better-youtube-music/pear": "workspace:*"
   bin:

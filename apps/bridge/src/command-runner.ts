@@ -18,6 +18,8 @@ import type { CollectionReader } from './collection-reader.ts'
 import type { PearLink } from './pear-link.ts'
 import type { PageFailure, PearPage } from './pear-page.ts'
 import { MAX_PINS, pin, unpin } from './pins.ts'
+import type { RestoreRunner } from './restore-runner.ts'
+import type { SettingsStore } from './settings-store.ts'
 import type { WallState } from './wall-state.ts'
 
 /** How a command went, as the HTTP status and body the panels get. */
@@ -40,6 +42,8 @@ export type CommandRunnerOptions = {
   readonly collections: CollectionReader
   readonly state: WallState
   readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState'>
+  readonly settings: Pick<SettingsStore, 'save'>
+  readonly restorer: RestoreRunner
   readonly log: Log
 }
 
@@ -60,6 +64,8 @@ export const createCommandRunner = ({
   pearWindow,
   state,
   link,
+  settings,
+  restorer,
   log,
 }: CommandRunnerOptions) => {
   /** A navigation to play, as a click does; the queue is re-read once YouTube Music has loaded it. */
@@ -134,6 +140,13 @@ export const createCommandRunner = ({
         if (pinned === null)
           return { ok: false, status: 409, error: `at most ${MAX_PINS} can be pinned` }
         state.setPins(pinned)
+        return { ok: true }
+      }
+      case 'set-settings': {
+        const saved = await settings.save(command.settings)
+        if (!saved.ok) return { ok: false, status: 400, error: saved.error }
+        // Applied in the background: the panel hears the new settings at once, the windows follow.
+        void restorer.request()
         return { ok: true }
       }
       // unpin-collection: the last wall command, so no path falls out of the switch.

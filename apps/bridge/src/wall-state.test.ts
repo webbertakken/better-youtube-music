@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { type BridgeMessage, IDLE_PLAYER, LOADING_LIBRARY } from '@better-youtube-music/contracts'
+import { defaultSettings } from '@better-youtube-music/layout'
 import { createWallState } from './wall-state.ts'
+
+const SCREEN = { name: 'DP-2', x: 0, y: 0, width: 2560, height: 1440, primary: false }
 
 const ITEM = {
   index: 0,
@@ -27,6 +30,8 @@ describe('createWallState', () => {
       { type: 'queue', queue: { items: [], autoplay: [] } },
       { type: 'library', library: LOADING_LIBRARY },
       { type: 'pins', pins: [] },
+      { type: 'settings', settings: defaultSettings([]) },
+      { type: 'screens', screens: [] },
     ])
   })
 
@@ -45,6 +50,9 @@ describe('createWallState', () => {
     state.setLibrary({ ...LOADING_LIBRARY, status: 'ready', playlists: [LIST] })
     state.setPins([LIST])
     state.setPins([{ ...LIST }])
+    state.setSettings({ ...defaultSettings([]), stream: true })
+    state.setScreens([SCREEN])
+    state.setScreens([{ ...SCREEN }])
     unsubscribe()
     state.setPear('offline')
 
@@ -54,7 +62,11 @@ describe('createWallState', () => {
       'queue',
       'library',
       'pins',
+      'settings',
+      'screens',
     ])
+    expect(state.settings().stream).toBe(true)
+    expect(state.screens()).toEqual([SCREEN])
     expect(state.player().isPlaying).toBe(true)
     expect(state.queue().items).toEqual([ITEM])
     expect(state.library().status).toBe('ready')

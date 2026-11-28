@@ -1,3 +1,4 @@
+import { defaultSettings } from '@better-youtube-music/layout'
 import { describe, expect, it } from 'vitest'
 import {
   changesLikeState,
@@ -53,6 +54,10 @@ describe('parseCommand', () => {
       browseId: 'VLLM',
       videoId: 'vV0241',
     })
+    expect(ok({ type: 'set-settings', settings: { mode: 'x' } })).toEqual({
+      type: 'set-settings',
+      settings: { mode: 'x' },
+    })
     expect(ok({ type: 'enqueue', videoId: 'h5nDeMvPJZE', position: 'next' })).toEqual({
       type: 'enqueue',
       videoId: 'h5nDeMvPJZE',
@@ -65,6 +70,7 @@ describe('parseCommand', () => {
     [[], 'command.type missing'],
     [{ type: 3 }, 'command.type missing'],
     [{ type: 'explode' }, 'unknown command explode'],
+    [{ type: 'set-settings', settings: [] }, 'set-settings.settings is not an object'],
     [{ type: 'seek', seconds: -1 }, 'seek.seconds must be a number ≥ 0'],
     [{ type: 'seek', seconds: Number.POSITIVE_INFINITY }, 'seek.seconds must be a number ≥ 0'],
     [{ type: 'seek' }, 'seek.seconds must be a number ≥ 0'],
@@ -165,6 +171,7 @@ describe('isWallCommand', () => {
     expect(isWallCommand({ type: 'pin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'unpin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'play-song', videoId: 'v' })).toBe(true)
+    expect(isWallCommand({ type: 'set-settings', settings: defaultSettings([]) })).toBe(true)
     expect(isWallCommand({ type: 'next' })).toBe(false)
   })
 })

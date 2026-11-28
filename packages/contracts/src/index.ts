@@ -134,6 +134,8 @@ export type BridgeMessage =
   | { readonly type: 'queue'; readonly queue: Queue }
   | { readonly type: 'library'; readonly library: Library }
   | { readonly type: 'pins'; readonly pins: readonly Collection[] }
+  | { readonly type: 'settings'; readonly settings: Settings }
+  | { readonly type: 'screens'; readonly screens: readonly Screen[] }
 
 /** A rectangle on the X11 screen, in pixels: where a panel asks Pear's window to stand. */
 export type ScreenArea = {
@@ -166,8 +168,45 @@ export type Command =
   | { readonly type: 'play-song'; readonly videoId: string }
   | { readonly type: 'pin-collection'; readonly browseId: string }
   | { readonly type: 'unpin-collection'; readonly browseId: string }
+  | { readonly type: 'set-settings'; readonly settings: Settings }
 
 export const BRIDGE_PORT = 26539
 
 /** Pear's Chromium DevTools, on loopback only: how the bridge reaches YouTube Music's own page. */
 export const PEAR_DEVTOOLS_PORT = 26541
+
+/** How Better YouTube Music takes screen space (see docs/specs/006-wall/layouts.md). */
+export type LayoutMode = 'half-screen' | 'whole-screen' | 'multi-screen'
+
+export type HalfScreenSide = 'left' | 'right' | 'top' | 'bottom'
+
+/** Studio comes later. */
+export type WholeScreenStyle = 'cinema'
+
+export type ScreenRole = 'player' | 'panel' | 'stream' | 'off'
+
+/** A connected monitor, as `xrandr --listmonitors` names it. */
+export type Screen = {
+  readonly name: string
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+  readonly primary: boolean
+}
+
+/** The operator's layout, as `~/.config/better-youtube-music/settings.json` holds it. */
+export type Settings = {
+  readonly mode: LayoutMode
+  readonly halfScreen: { readonly screen: string; readonly side: HalfScreenSide }
+  readonly wholeScreen: { readonly screen: string; readonly style: WholeScreenStyle }
+  /** Each screen's role, by screen name; a screen left out is Off. */
+  readonly multiScreen: { readonly roles: Readonly<Record<string, ScreenRole>> }
+  /** Whether the Stream window shows. */
+  readonly stream: boolean
+  /** Pinned and Up next as their own columns once the Panel is wide enough. */
+  readonly separateColumns: boolean
+}
+
+/** From this width the Panel gives Pinned and Up next their own columns. */
+export const SEPARATE_COLUMNS_MIN_WIDTH = 2200

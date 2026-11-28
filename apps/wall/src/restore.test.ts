@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { defaultSettings, settingsText } from '@better-youtube-music/layout'
 import {
   BRIDGE_PROCESS,
   PEAR_START_TIMEOUT_MS,
@@ -6,10 +7,12 @@ import {
   configurePearStep,
   ensureBridgeStep,
   ensureClientId,
-  findTileWindow,
+  findRoleWindow,
+  layoutStep,
   restore,
+  roleStep,
   startPearStep,
-  tileStep,
+  streamOffStep,
 } from './restore.ts'
 import type { CommandResult, System } from './system.ts'
 
@@ -60,7 +63,7 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     slept: 0,
     onSpawn: (command, args) => {
       if (command === 'mpv')
-        system.windows.push('0x0c  0 mpv.mpv  N/A Better YouTube Music · Camera')
+        system.windows.push('0x0c  0 mpv.mpv  N/A Better YouTube Music · Stream')
       if (command === 'google-chrome') {
         const tile = String(args.at(-1)).split('#/')[1]
         system.windows.push(
@@ -110,7 +113,11 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
   return system
 }
 
-const WALL = { x: 0, y: 0, width: 2560, height: 1440 }
+const TOP_LEFT = { x: 0, y: 0, width: 1280, height: 720 }
+const TOP_RIGHT = { x: 1280, y: 0, width: 1280, height: 720 }
+const BOTTOM_LEFT = { x: 0, y: 720, width: 1280, height: 720 }
+const SETTINGS_FILE = '/home/w/.config/better-youtube-music/settings.json'
+const STREAM_PLAYLIST = '/home/w/.config/better-youtube-music/stream.m3u'
 
 describe('ensureClientId', () => {
   it('keeps an existing id', async () => {
@@ -286,22 +293,22 @@ describe('ensureBridgeStep', () => {
   })
 })
 
-describe('findTileWindow', () => {
+describe('findRoleWindow', () => {
   it('finds Pear by class and the rest by title', () => {
     const windows = [
       { id: '1', wmClass: 'com.github.th-ch.youtube-music.x', title: 'Song' },
-      { id: '2', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Camera' },
+      { id: '2', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Stream' },
     ]
-    expect(findTileWindow(windows, 'cinema')?.id).toBe('1')
-    expect(findTileWindow(windows, 'camera')?.id).toBe('2')
-    expect(findTileWindow(windows, 'queue')).toBeNull()
+    expect(findRoleWindow(windows, 'player')?.id).toBe('1')
+    expect(findRoleWindow(windows, 'stream')?.id).toBe('2')
+    expect(findRoleWindow(windows, 'panel')).toBeNull()
   })
 })
 
-describe('tileStep', () => {
+describe('roleStep', () => {
   it('places an existing window: unmaximised, undecorated, exact', async () => {
     const system = fake()
-    expect(await tileStep(system, WALL, 'cinema')).toMatchObject({
+    expect(await roleStep(system, 'player', TOP_LEFT)).toMatchObject({
       ok: true,
       detail: 'placed at 1280×720+0+0',
     })
@@ -318,13 +325,13 @@ describe('tileStep', () => {
     system.sleep = async () => {
       system.windows = [PEAR_WINDOW]
     }
-    expect(await tileStep(system, WALL, 'cinema')).toMatchObject({ ok: true })
+    expect(await roleStep(system, 'player', TOP_LEFT)).toMatchObject({ ok: true })
     expect(system.spawned).toEqual([])
   })
 
   it('opens a missing panel as a Chrome app window from its own profile, then places it', async () => {
     const system = fake()
-    expect(await tileStep(system, WALL, 'queue')).toMatchObject({
+    expect(await roleStep(system, 'panel', BOTTOM_LEFT)).toMatchObject({
       ok: true,
       detail: 'placed at 1280×720+0+720',
     })
@@ -342,13 +349,11 @@ describe('tileStep', () => {
     ])
   })
 
-  it('opens the camera in mpv from a private playlist that holds the LAN stream', async () => {
+  it('opens the Stream in mpv from a private playlist that holds the LAN stream', async () => {
     const system = fake()
-    expect(await tileStep(system, WALL, 'camera')).toMatchObject({ ok: true })
-    expect(system.files.get('/home/w/.config/better-youtube-music/camera.m3u')).toBe(
-      'rtsp://192.168.1.1:7447/AbCdEf0123456789\n',
-    )
-    expect(system.modes.get('/home/w/.config/better-youtube-music/camera.m3u')).toBe(0o600)
+    expect(await roleStep(system, 'stream', TOP_RIGHT)).toMatchObject({ ok: true })
+    expect(system.files.get(STREAM_PLAYLIST)).toBe('rtsp://192.168.1.1:7447/AbCdEf0123456789\n')
+    expect(system.modes.get(STREAM_PLAYLIST)).toBe(0o600)
     const [command, ...args] = system.spawned[0] ?? []
     expect(command).toBe('mpv')
     expect(args).toContain('--geometry=1280x720+1280+0')
@@ -358,39 +363,39 @@ describe('tileStep', () => {
   it('probes the stream before opening a window, and says how to fix a refused one', async () => {
     const system = fake()
     system.failCommand.set('timeout', { code: 2, stdout: '', stderr: '' })
-    expect(await tileStep(system, WALL, 'camera')).toEqual({
-      step: 'camera',
+    expect(await roleStep(system, 'stream', TOP_RIGHT)).toEqual({
+      step: 'stream',
       ok: false,
       detail: 'Protect refused the stream: enable RTSP (High) for the camera in Protect and save',
     })
     expect(system.spawned).toEqual([])
     expect(system.runs.find((line) => line.startsWith('timeout'))).toBe(
-      'timeout 8 mpv --no-config --vo=null --ao=null --frames=1 --rtsp-transport=tcp --playlist=/home/w/.config/better-youtube-music/camera.m3u',
+      'timeout 8 mpv --no-config --vo=null --ao=null --frames=1 --rtsp-transport=tcp --playlist=/home/w/.config/better-youtube-music/stream.m3u',
     )
   })
 
-  it('names what is missing for the camera', async () => {
+  it('names what is missing for the Stream', async () => {
     const none = fake()
     none.files.delete('/home/w/.secrets/unifi-protect-g4-pro-rtsps-url')
-    expect(await tileStep(none, WALL, 'camera')).toMatchObject({
+    expect(await roleStep(none, 'stream', TOP_RIGHT)).toMatchObject({
       ok: false,
       detail: '/home/w/.secrets/unifi-protect-g4-pro-rtsps-url is missing',
     })
     const wrong = fake()
     wrong.files.set('/home/w/.secrets/unifi-protect-g4-pro-rtsps-url', 'https://x')
-    expect(await tileStep(wrong, WALL, 'camera')).toMatchObject({
+    expect(await roleStep(wrong, 'stream', TOP_RIGHT)).toMatchObject({
       ok: false,
       detail: '/home/w/.secrets/unifi-protect-g4-pro-rtsps-url holds no Protect RTSPS url',
     })
   })
 
   it('fails when Pear has no window, or a launched window never appears', async () => {
-    expect(await tileStep(fake({ windows: [] }), WALL, 'cinema')).toMatchObject({
+    expect(await roleStep(fake({ windows: [] }), 'player', TOP_LEFT)).toMatchObject({
       ok: false,
       detail: 'no window appeared within 15 s',
     })
     const silent = fake({ onSpawn: () => undefined })
-    expect(await tileStep(silent, WALL, 'queue')).toMatchObject({
+    expect(await roleStep(silent, 'panel', BOTTOM_LEFT)).toMatchObject({
       ok: false,
       detail: 'no window appeared within 15 s',
     })
@@ -409,9 +414,10 @@ describe('restore', () => {
       'pear-config ok',
       'pear ok',
       'bridge ok',
-      'cinema ok',
-      'camera ok',
-      'queue ok',
+      'layout ok',
+      'player ok',
+      'panel ok',
+      'stream ok',
       'restored',
     ])
   })
@@ -424,8 +430,8 @@ describe('restore', () => {
     expect(logs).toEqual(
       expect.arrayContaining([
         'pear failed',
-        'cinema failed',
-        'camera ok',
+        'player failed',
+        'panel ok',
         'restored with failures',
       ]),
     )
@@ -438,6 +444,50 @@ describe('restore', () => {
       command === 'xrandr' ? { code: 0, stdout: '', stderr: '' } : run(command, args, cwd)
     const logs: string[] = []
     expect(await restore(system, (event) => logs.push(event))).toBe(false)
-    expect(logs).toContain('wall failed')
+    expect(logs).toContain('layout failed')
+    expect(logs).not.toContain('panel ok')
+  })
+
+  it('places the roles by the settings, and opens a turned-on Stream', async () => {
+    const system = fake({ pearRunning: false })
+    const settings = {
+      ...defaultSettings([]),
+      halfScreen: { screen: 'DP-2', side: 'right' as const },
+      stream: true,
+    }
+    system.files.set(SETTINGS_FILE, settingsText(settings))
+    const logs: string[] = []
+    expect(await restore(system, (event) => logs.push(event))).toBe(true)
+    expect(logs).not.toContain('settings.invalid')
+    expect(system.runs).toEqual(
+      expect.arrayContaining([
+        'wmctrl -i -r 0x01 -e 0,1280,0,1280,720',
+        'wmctrl -i -r 0x0c -e 0,0,0,1280,720',
+      ]),
+    )
+  })
+})
+
+describe('streamOffStep', () => {
+  it('closes an open Stream window, and is done when there is none', async () => {
+    const system = fake()
+    system.windows.push('0x0c  0 mpv.mpv  N/A Better YouTube Music · Stream')
+    expect(await streamOffStep(system)).toEqual({ step: 'stream', ok: true, detail: 'closed' })
+    expect(system.runs).toContain('wmctrl -i -c 0x0c')
+    expect(await streamOffStep(fake())).toEqual({ step: 'stream', ok: true, detail: 'off' })
+  })
+})
+
+describe('layoutStep', () => {
+  it('arranges by the stored settings, logging each part that falls back', async () => {
+    const system = fake()
+    system.files.set(SETTINGS_FILE, JSON.stringify({ mode: 'whole-screen', stream: 'yes' }))
+    const logs: unknown[] = []
+    const { outcome, arrangement } = await layoutStep(system, (event, fields) =>
+      logs.push([event, fields]),
+    )
+    expect(outcome).toEqual({ step: 'layout', ok: true, detail: 'whole-screen' })
+    expect(arrangement?.player).toEqual({ x: 0, y: 0, width: 2560, height: 1440 })
+    expect(logs).toContainEqual(['settings.invalid', { part: 'stream', reason: 'not on or off' }])
   })
 })
