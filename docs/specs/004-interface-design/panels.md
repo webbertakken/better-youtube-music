@@ -132,10 +132,14 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   "Done" closes it. Every change applies at once (see [layouts.md](../006-wall/layouts.md#applying)).
 - First a switch of three: Half screen (default), Whole screen, Multi-screen.
   Under it, only the chosen mode's controls:
-  - Half screen: the screen (an ultrawide is halved as its 16:9 area, see layouts.md), the side (Left, Right, Top,
-    Bottom), and the order: "Video above" or "Panel above"
-    for Left and Right, "Video left" or "Panel left" for Top and Bottom.
-    For Top and Bottom on a screen wider than 16:9, the place of its 16:9 area: Left, Centre or Right.
+  - Half screen: the screen, then a map of it to scale ("Where on {screen}"), on which the half is picked:
+    - The half in use is drawn filled, the video and the panel (and a turned-on Stream) where they stand.
+      Pressing it swaps the video and the panel ("Swap the video and the panel"; a Swap mark shows on it).
+    - Every other half is a part of the map near its edge: Left, Right, Top and Bottom; on a screen wider than
+      16:9 the top and bottom split in three (left, centre, right), as the 16:9 area stands (see layouts.md).
+      Dashed lines mark the parts; pointing at or focusing one outlines the half it picks; pressing picks it.
+    - Each part is a button named for its half ("Left half", "Top half, centre"); the half in use is pressed.
+    - Reduced motion: the outlines and fills change without transitions.
   - Whole screen: the screen, and Cinema (Studio later).
   - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
 - Then Stream: on or off; its source is a secret file, named but never shown.

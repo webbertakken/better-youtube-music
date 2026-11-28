@@ -1,8 +1,6 @@
 <script lang="ts">
   import {
     type Command,
-    type HalfScreenOrder,
-    type HalfScreenSide,
     type LayoutMode,
     MULTI_SCREEN_MIN,
     type Screen,
@@ -11,6 +9,7 @@
     SEPARATE_COLUMNS_MIN_WIDTH,
     type Settings,
   } from '@better-youtube-music/contracts'
+  import HalfScreenMap from './HalfScreenMap.svelte'
   import Segmented from './Segmented.svelte'
   import Toggle from './Toggle.svelte'
   import { canTurnOff, roleOf, screenLabel, withRole } from './lib/settings-view.ts'
@@ -36,21 +35,6 @@
     'whole-screen': 'The video fills one screen; this panel rises over it when called.',
     'multi-screen': 'Each screen takes one role.',
   }
-  const SIDES: readonly HalfScreenSide[] = ['left', 'right', 'top', 'bottom']
-  const SIDE_LABELS: Readonly<Record<HalfScreenSide, string>> = {
-    left: 'Left',
-    right: 'Right',
-    top: 'Top',
-    bottom: 'Bottom',
-  }
-
-  const ORDERS: readonly HalfScreenOrder[] = ['player-first', 'panel-first']
-  /** Which comes first, said the way the side lays them out: above for Left and Right, left for Top and Bottom. */
-  const orderLabels = (side: HalfScreenSide): Readonly<Record<HalfScreenOrder, string>> => {
-    const place = side === 'left' || side === 'right' ? 'above' : 'left'
-    return { 'player-first': `Video ${place}`, 'panel-first': `Panel ${place}` }
-  }
-
   const ROLES: readonly ScreenRole[] = ['player', 'panel', 'stream', 'off']
   const ROLE_LABELS: Readonly<Record<ScreenRole, string>> = {
     player: 'Player',
@@ -106,26 +90,18 @@
               {/each}
             </select>
           </label>
-          <div class="field">
-            <span>Side</span>
-            <Segmented
-              label="Side"
-              options={SIDES}
-              labels={SIDE_LABELS}
-              value={current.halfScreen.side}
-              onPick={(side) => change({ ...current, halfScreen: { ...current.halfScreen, side } })}
-            />
-          </div>
-          <div class="field">
-            <span>Order</span>
-            <Segmented
-              label="Order"
-              options={ORDERS}
-              labels={orderLabels(current.halfScreen.side)}
-              value={current.halfScreen.order}
-              onPick={(order) => change({ ...current, halfScreen: { ...current.halfScreen, order } })}
-            />
-          </div>
+          {@const halfScreen = screens.find((each) => each.name === current.halfScreen.screen)}
+          {#if halfScreen !== undefined}
+            <div class="field stacked">
+              <span>Where</span>
+              <HalfScreenMap
+                settings={current}
+                screen={halfScreen}
+                onPick={(half) => change({ ...current, halfScreen: half })}
+              />
+              <p class="hint">Pick a half near its edge; press the half in use to swap the video and the panel.</p>
+            </div>
+          {/if}
         {:else if current.mode === 'whole-screen'}
           <label class="field">
             <span>Screen</span>
@@ -257,6 +233,13 @@
     justify-content: space-between;
     gap: var(--space-4);
     min-height: 44px;
+  }
+
+  /* The map takes the column's width; its label stands above it. */
+  .field.stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
   }
 
   .field > span {

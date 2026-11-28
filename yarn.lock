@@ -119,6 +119,7 @@ __metadata:
   resolution: "@better-youtube-music/panels@workspace:apps/panels"
   dependencies:
     "@better-youtube-music/contracts": "workspace:*"
+    "@better-youtube-music/layout": "workspace:*"
     "@fontsource-variable/inter": "npm:5.3.0"
     "@lucide/svelte": "npm:1.78.0"
     "@sveltejs/vite-plugin-svelte": "npm:7.3.2"

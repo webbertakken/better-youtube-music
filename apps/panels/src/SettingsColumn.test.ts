@@ -29,7 +29,7 @@ describe('SettingsColumn', () => {
     expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
   })
 
-  it('shows Half screen’s screen and side, and applies each change at once', async () => {
+  it('shows Half screen’s screen and its map, and applies each change at once', async () => {
     const { onCommand, sent } = setup()
     const layout = screen.getByRole('group', { name: 'Layout' })
     expect(within(layout).getByRole('button', { name: 'Half screen' })).toHaveAttribute(
@@ -39,7 +39,7 @@ describe('SettingsColumn', () => {
     expect(screen.getByRole('combobox', { name: 'Screen' })).toHaveValue('DP-2')
     expect(screen.getByRole('option', { name: 'DP-0 · 5120 × 1440 · main' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bottom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bottom half' }))
     expect(onCommand).toHaveBeenLastCalledWith({
       type: 'set-settings',
       settings: {
@@ -58,14 +58,10 @@ describe('SettingsColumn', () => {
     expect(sent().mode).toBe('whole-screen')
   })
 
-  it('orders the video and the panel in the half, in words that follow the side', async () => {
+  it('swaps the video and the panel when the half in use is pressed', async () => {
     const { sent } = setup()
-    const order = within(screen.getByRole('group', { name: 'Order' }))
-    expect(order.getByRole('button', { name: 'Video above' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    await userEvent.click(order.getByRole('button', { name: 'Panel above' }))
+    expect(screen.getByRole('group', { name: 'Where on DP-2' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Swap the video and the panel' }))
     expect(sent().halfScreen).toEqual({
       screen: 'DP-2',
       side: 'left',
@@ -74,25 +70,14 @@ describe('SettingsColumn', () => {
     })
   })
 
-  it('names the order left and right for a top or bottom half', () => {
-    setup({
-      ...SETTINGS,
-      halfScreen: { screen: 'DP-2', side: 'top', order: 'panel-first', place: 'left' },
-    })
-    const order = within(screen.getByRole('group', { name: 'Order' }))
-    expect(order.getByRole('button', { name: 'Video left' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
-    expect(order.getByRole('button', { name: 'Panel left' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+  it('shows no map until the half screen’s screen is among the connected ones', () => {
+    setup(SETTINGS, [])
+    expect(screen.queryByRole('group', { name: 'Where on DP-2' })).toBeNull()
   })
 
   it('shows only the chosen mode’s controls', () => {
     setup({ ...SETTINGS, mode: 'whole-screen' })
-    expect(screen.queryByRole('group', { name: 'Side' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Where on DP-2' })).toBeNull()
     expect(screen.getByText(/this panel rises over it when called/u)).toBeInTheDocument()
   })
 
