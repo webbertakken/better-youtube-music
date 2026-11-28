@@ -66,6 +66,10 @@ ytmusic-app-layout[player-page-open] #player-bar-background {
   z-index: 1001 !important;
 }
 
+/* Anywhere over the video, as YouTube Music shows its full screen button; on the bar itself, or its focus. */
+ytmusic-app-layout[player-page-open]:has(ytmusic-player#player:hover) ytmusic-player-bar,
+ytmusic-app-layout[player-page-open]:has(ytmusic-player#player:hover) ytmusic-miniplayer,
+ytmusic-app-layout[player-page-open]:has(ytmusic-player#player:hover) #player-bar-background,
 ytmusic-app-layout[player-page-open] ytmusic-player-bar:hover,
 ytmusic-app-layout[player-page-open] ytmusic-player-bar:focus-within,
 ytmusic-app-layout[player-page-open] ytmusic-miniplayer:hover,
