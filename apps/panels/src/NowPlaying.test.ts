@@ -31,6 +31,7 @@ const ABOUT: SongAbout = {
     audience: '1.2m monthly audience',
     thumbnailUrl: 'https://lh3.googleusercontent.com/banner',
   },
+  story: null,
 }
 
 const answered = (result: ApiResult<SongAbout>) => vi.fn(async () => result)

@@ -1,4 +1,4 @@
-import type { AlbumAbout, ArtistAbout } from '@better-youtube-music/contracts'
+import type { AlbumAbout, ArtistAbout, Lyrics } from '@better-youtube-music/contracts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 
 /** A song as YouTube Music's watch page (`/next`) names it: what the bridge reads its album and artist by. */
@@ -12,12 +12,29 @@ export type WatchItem = {
   readonly year: string | null
   readonly stats: string | null
   readonly artworkUrl: string | null
+  /** From its length, "4:44"; null when the page gives none. */
+  readonly durationSeconds: number | null
+  /** The watch page's Lyrics tab, when it offers one. */
+  readonly lyricsBrowseId: string | null
 }
 
 const SEPARATOR = ' • '
 const YEAR = /^\d{4}$/u
 const ARTIST_PREFIX = 'UC'
 const ALBUM_PREFIX = 'MPREb_'
+const LYRICS_PREFIX = 'MPLYt_'
+
+/** "1:02:03", "4:44" or "44" in seconds; null for anything else. */
+const secondsOf = (text: string): number | null =>
+  /^\d+(?::\d{1,2}){0,2}$/u.test(text)
+    ? text.split(':').reduce((total, part) => total * 60 + Number(part), 0)
+    : null
+
+const lyricsTab = (page: Json): string | null =>
+  findAll(page, 'tabRenderer')
+    .filter((tab) => at(tab, 'unselectable') !== true)
+    .map((tab) => asString(at(tab, 'endpoint', 'browseEndpoint', 'browseId')))
+    .find((id): id is string => id?.startsWith(LYRICS_PREFIX) === true) ?? null
 
 type Segment = { text: string; browseIds: string[] }
 
@@ -82,6 +99,8 @@ export const parseWatchItem = (page: Json, videoId: string): WatchItem | null =>
     year: own.year ?? counterpart?.year ?? null,
     stats: own.rest.length === 0 ? null : own.rest.join(SEPARATOR),
     artworkUrl: lastThumbnailUrl(at(asked, 'thumbnail')),
+    durationSeconds: secondsOf(runsText(at(asked, 'lengthText'))),
+    lyricsBrowseId: lyricsTab(page),
   }
 }
 
@@ -121,4 +140,11 @@ export const parseArtistAbout = (page: Json, browseId: string): ArtistAbout | nu
     audience: textOrNull(at(header, 'monthlyListenerCount')),
     thumbnailUrl: lastThumbnailUrl(at(header, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
   }
+}
+
+/** A Lyrics tab's page: the words and the source YouTube Music names ("Source: Musixmatch"). */
+export const parseLyrics = (page: Json): Lyrics | null => {
+  const [shelf] = findAll(page, 'musicDescriptionShelfRenderer')
+  const text = runsText(at(shelf, 'description'))
+  return text.trim() === '' ? null : { text, source: runsText(at(shelf, 'footer')) }
 }

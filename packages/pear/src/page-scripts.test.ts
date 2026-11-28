@@ -6,6 +6,7 @@ import {
   SIGN_IN_SCRIPT,
   browseScript,
   continuationScript,
+  lyricsScript,
   nextScript,
   playScript,
 } from './page-scripts.ts'
@@ -116,6 +117,16 @@ describe('nextScript', () => {
     expect(page.fetches).toEqual([{ path: '/next', body: { videoId: 'LYFdsz622wA' } }])
     expect(await fakePage({ app: false }).run(nextScript('LYFdsz622wA'))).toBeNull()
     expect(() => nextScript('x"); evil()')).toThrow('not a video id')
+  })
+})
+
+describe('lyricsScript', () => {
+  it('asks for a Lyrics tab, and refuses anything that is no lyrics id', async () => {
+    const page = fakePage()
+    await page.run(lyricsScript('MPLYt_3ZQ73QV911h-1'))
+    expect(page.fetches).toEqual([{ path: '/browse', body: { browseId: 'MPLYt_3ZQ73QV911h-1' } }])
+    expect(await fakePage({ app: false }).run(lyricsScript('MPLYt_x'))).toBeNull()
+    expect(() => lyricsScript('MPLYt_x"); evil()')).toThrow('not a lyrics id')
   })
 })
 

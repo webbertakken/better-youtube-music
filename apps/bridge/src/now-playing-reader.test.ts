@@ -3,6 +3,9 @@ import albumAbout from '../../../packages/pear/src/fixtures/album-about.json' wi
 import artistAbout from '../../../packages/pear/src/fixtures/artist-about.json' with { type: 'json' }
 import nextSong from '../../../packages/pear/src/fixtures/next-song.json' with { type: 'json' }
 import nextVideo from '../../../packages/pear/src/fixtures/next-video.json' with { type: 'json' }
+import lyricsStargazers from '../../../packages/pear/src/fixtures/lyrics-stargazers.json' with { type: 'json' }
+import type { Lyrics } from '@better-youtube-music/contracts'
+import type { LyricsQuery } from './lrclib.ts'
 import {
   MAX_CACHED_SONGS,
   NOW_PLAYING_CACHE_MS,
@@ -14,13 +17,18 @@ const ok = (value: unknown): PageResult => ({ ok: true, value })
 
 /** Answers each script by what it asks for: a watch page, an album or an artist. */
 const page =
-  (next: unknown, overrides: { album?: PageResult; artist?: PageResult } = {}) =>
+  (
+    next: unknown,
+    overrides: { album?: PageResult; artist?: PageResult; lyrics?: PageResult } = {},
+  ) =>
   (script: string): PageResult =>
     script.includes("'/next'")
       ? ok(next)
-      : script.includes('MPREb_')
-        ? (overrides.album ?? ok(albumAbout))
-        : (overrides.artist ?? ok(artistAbout))
+      : script.includes('MPLYt_')
+        ? (overrides.lyrics ?? ok(lyricsStargazers))
+        : script.includes('MPREb_')
+          ? (overrides.album ?? ok(albumAbout))
+          : (overrides.artist ?? ok(artistAbout))
 
 /** A watch page for whichever song is asked. */
 const anySong = (script: string): PageResult => {
@@ -28,9 +36,15 @@ const anySong = (script: string): PageResult => {
   return ok({ playlistPanelVideoRenderer: { videoId, title: { runs: [{ text: 'Song' }] } } })
 }
 
-const setup = (answer: (script: string) => PageResult) => {
+const FROM_LRCLIB: Lyrics = { text: 'Words', source: 'Source: LRCLIB' }
+
+const setup = (
+  answer: (script: string) => PageResult,
+  options: { story?: string | null; lrclib?: Lyrics | null } = {},
+) => {
   const scripts: string[] = []
   const logs: { event: string; fields: unknown }[] = []
+  const lrclibAsked: LyricsQuery[] = []
   const reader = createNowPlayingReader({
     page: {
       evaluate: async (script) => {
@@ -39,9 +53,16 @@ const setup = (answer: (script: string) => PageResult) => {
       },
       close: () => undefined,
     },
+    stories: { find: async () => options.story ?? null },
+    lrclib: {
+      find: async (query) => {
+        lrclibAsked.push(query)
+        return options.lrclib === undefined ? FROM_LRCLIB : options.lrclib
+      },
+    },
     log: (event, fields) => logs.push({ event, fields }),
   })
-  return { reader, scripts, logs }
+  return { reader, scripts, logs, lrclibAsked }
 }
 
 describe('createNowPlayingReader', () => {
@@ -53,8 +74,8 @@ describe('createNowPlayingReader', () => {
     vi.useRealTimers()
   })
 
-  it('tells about a song: its album’s cover, year and story, and its artist’s', async () => {
-    const { reader, logs } = setup(page(nextSong))
+  it('tells about a song: its album’s cover, year and story, its artist’s, and its own', async () => {
+    const { reader, logs } = setup(page(nextSong), { story: 'Stargazers is a song.' })
     const read = await reader.read('LYFdsz622wA')
     expect(read.ok && read.value).toMatchObject({
       videoId: 'LYFdsz622wA',
@@ -65,6 +86,7 @@ describe('createNowPlayingReader', () => {
       stats: null,
       album: { title: 'Oceanborn', kind: 'Album' },
       artist: { name: 'Nightwish', audience: '5.54m monthly audience' },
+      story: 'Stargazers is a song.',
     })
     expect(read.ok && read.value.artworkUrl).toBe(read.ok && read.value.album?.artworkUrl)
     expect(logs.at(-1)).toEqual({
@@ -74,6 +96,7 @@ describe('createNowPlayingReader', () => {
         album: true,
         albumDescription: true,
         artistDescription: true,
+        story: true,
       },
     })
   })
@@ -127,6 +150,8 @@ describe('createNowPlayingReader', () => {
     const pending: ((result: PageResult) => void)[] = []
     const scripts: string[] = []
     const reader = createNowPlayingReader({
+      stories: { find: async () => null },
+      lrclib: { find: async () => null },
       page: {
         evaluate: (script) => {
           scripts.push(script)
@@ -141,9 +166,10 @@ describe('createNowPlayingReader', () => {
     const newer = reader.read('LYFdsz622wA')
     pending[0]?.({ ok: false, reason: 'unavailable', detail: 'late' })
     await older
-    expect(reader.read('LYFdsz622wA')).toBe(newer)
+    const again = reader.read('LYFdsz622wA')
+    expect(scripts).toHaveLength(2)
     pending[1]?.({ ok: false, reason: 'unavailable', detail: 'also' })
-    await newer
+    await Promise.all([newer, again])
     expect(scripts).toHaveLength(2)
   })
 
@@ -158,5 +184,50 @@ describe('createNowPlayingReader', () => {
       await reader.read(`aaaaaaaaa${String(index).padStart(2, '0')}`)
     await reader.read('LYFdsz622wA')
     expect(scripts.filter((each) => each.includes("'/next'"))).toHaveLength(MAX_CACHED_SONGS + 3)
+  })
+})
+
+describe('lyrics', () => {
+  it('reads YouTube Music’s Lyrics tab first, once', async () => {
+    const { reader, lrclibAsked, logs } = setup(page(nextSong))
+    const lyrics = await reader.lyrics('LYFdsz622wA')
+    expect(lyrics.ok && lyrics.value?.source).toBe('Source: Musixmatch')
+    await reader.lyrics('LYFdsz622wA')
+    expect(lrclibAsked).toEqual([])
+    expect(logs.filter((each) => each.event === 'lyrics.found')).toHaveLength(1)
+  })
+
+  it('asks LRCLIB by the artist, album and length when the tab fails or holds nothing', async () => {
+    const failed = setup(
+      page(nextSong, { lyrics: { ok: false, reason: 'unavailable', detail: 'gone' } }),
+    )
+    expect(await failed.reader.lyrics('LYFdsz622wA')).toEqual({ ok: true, value: FROM_LRCLIB })
+    expect(failed.lrclibAsked).toEqual([
+      { title: 'Stargazers', artists: 'Nightwish', album: 'Oceanborn', durationSeconds: 269 },
+    ])
+    expect(failed.logs.map((each) => each.event)).toContain('lyrics.youtube-music.failed')
+    const empty = setup(page(nextSong, { lyrics: ok({}) }), { lrclib: null })
+    expect(await empty.reader.lyrics('LYFdsz622wA')).toEqual({ ok: true, value: null })
+    expect(empty.logs.at(-1)).toEqual({
+      event: 'lyrics.none',
+      fields: { videoId: 'LYFdsz622wA', source: 'lrclib' },
+    })
+  })
+
+  it('asks LRCLIB straight away for a song without a Lyrics tab, by its artists when none is linked', async () => {
+    const { reader, lrclibAsked } = setup(anySong)
+    await reader.lyrics('abcdefghijk')
+    expect(lrclibAsked).toEqual([
+      { title: 'Song', artists: '', album: null, durationSeconds: null },
+    ])
+  })
+
+  it('fails as the song’s read fails', async () => {
+    const { reader } = setup(() => ({ ok: false, reason: 'unavailable', detail: 'no port' }))
+    expect(await reader.lyrics('LYFdsz622wA')).toEqual({
+      ok: false,
+      reason: 'unavailable',
+      detail: 'no port',
+    })
   })
 })

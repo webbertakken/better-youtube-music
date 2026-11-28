@@ -253,4 +253,9 @@ export type SongAbout = {
   readonly album: AlbumAbout | null
   /** The first linked artist. */
   readonly artist: ArtistAbout | null
+  /** Wikipedia's introduction to the song itself, ending with its source and licence; null when it has none. */
+  readonly story: string | null
 }
+
+/** A song's words, as `GET /api/lyrics?videoId=` answers them; `source` names who provides them. */
+export type Lyrics = { readonly text: string; readonly source: string }

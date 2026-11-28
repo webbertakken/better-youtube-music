@@ -1,0 +1,230 @@
+{
+ "entities": {
+  "Q3874602": {
+   "id": "Q3874602",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q12308941"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {}
+  },
+  "Q2011746": {
+   "id": "Q2011746",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q134556"
+        }
+       }
+      }
+     }
+    ],
+    "P175": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q43510"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Nemo (song)",
+     "badges": []
+    }
+   }
+  },
+  "Q18324365": {
+   "id": "Q18324365",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q101352"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {}
+  },
+  "Q14699024": {
+   "id": "Q14699024",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q16521"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {}
+  },
+  "Q1977192": {
+   "id": "Q1977192",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q5"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {}
+  },
+  "Q6991197": {
+   "id": "Q6991197",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q732970"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Nemo (file manager)",
+     "badges": []
+    }
+   }
+  },
+  "Q3256704": {
+   "id": "Q3256704",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q7889"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Nemo (arcade game)",
+     "badges": []
+    }
+   }
+  },
+  "Q264193": {
+   "id": "Q264193",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q5"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Émile Bernard",
+     "badges": []
+    }
+   }
+  },
+  "Q24915": {
+   "id": "Q24915",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q215380"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Nemo (Belgian band)",
+     "badges": []
+    }
+   }
+  },
+  "Q321067": {
+   "id": "Q321067",
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "datavalue": {
+        "value": {
+         "id": "Q484170"
+        }
+       }
+      }
+     }
+    ],
+    "P175": []
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Nemours",
+     "badges": []
+    }
+   }
+  }
+ }
+}

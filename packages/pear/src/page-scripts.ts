@@ -88,3 +88,15 @@ export const nextScript = (videoId: string): string => {
   return app ? app.networkManager.fetch('/next', { videoId: ${JSON.stringify(videoId)} }) : null
 })()`
 }
+
+/** A Lyrics tab's id: `MPLYt_` and the id YouTube Music gives it. */
+const LYRICS_ID = /^MPLYt_[\w-]+$/u
+
+/** A watch page's Lyrics tab. Only a validated lyrics id is spliced in, JSON-encoded. */
+export const lyricsScript = (browseId: string): string => {
+  if (!LYRICS_ID.test(browseId)) throw new Error(`not a lyrics id: ${browseId}`)
+  return `(() => {
+  const app = document.querySelector('ytmusic-app')
+  return app ? app.networkManager.fetch('/browse', { browseId: ${JSON.stringify(browseId)} }) : null
+})()`
+}

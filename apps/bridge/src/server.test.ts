@@ -9,7 +9,7 @@ import type { BridgeMessage, SearchResults } from '@better-youtube-music/contrac
 import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
 import type { CollectionRead } from './collection-reader.ts'
-import type { NowPlayingRead } from './now-playing-reader.ts'
+import type { LyricsRead, NowPlayingRead } from './now-playing-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { MAX_BODY_BYTES, createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
@@ -41,6 +41,7 @@ const start = async (options: { panels?: boolean } = {}) => {
   const allowedHosts = new Set<string>()
   const collectionReads = new Map<string, CollectionRead>()
   const songReads = new Map<string, NowPlayingRead>()
+  const lyricsReads = new Map<string, LyricsRead>()
   const collections = {
     read: async (browseId: string): Promise<CollectionRead> =>
       collectionReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
@@ -66,6 +67,8 @@ const start = async (options: { panels?: boolean } = {}) => {
     nowPlaying: {
       read: async (videoId: string): Promise<NowPlayingRead> =>
         songReads.get(videoId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
+      lyrics: async (videoId: string): Promise<LyricsRead> =>
+        lyricsReads.get(videoId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
     },
     panelsDir,
     allowedHosts,
@@ -89,6 +92,7 @@ const start = async (options: { panels?: boolean } = {}) => {
     panelsDir,
     collectionReads,
     songReads,
+    lyricsReads,
   }
 }
 
@@ -215,6 +219,7 @@ describe('bridge now playing', () => {
     artworkUrl: null,
     album: null,
     artist: null,
+    story: null,
   }
 
   it('answers what YouTube Music tells about a song', async () => {
@@ -231,6 +236,22 @@ describe('bridge now playing', () => {
     const down = await fetch(`${harness.base}/api/now-playing?videoId=h5nDeMvPJZE`)
     expect(down.status).toBe(503)
     expect(await down.json()).toEqual({ error: 'no port', reason: 'unavailable' })
+  })
+})
+
+describe('bridge lyrics', () => {
+  it('answers a song’s words, 404 when none are found, 400 for no video id, 503 when unread', async () => {
+    const lyrics = { text: 'A grand oasis', source: 'Source: Musixmatch' }
+    harness.lyricsReads.set('LYFdsz622wA', { ok: true, value: lyrics })
+    harness.lyricsReads.set('h5nDeMvPJZE', { ok: true, value: null })
+    const found = await fetch(`${harness.base}/api/lyrics?videoId=LYFdsz622wA`)
+    expect(found.status).toBe(200)
+    expect(await found.json()).toEqual(lyrics)
+    const none = await fetch(`${harness.base}/api/lyrics?videoId=h5nDeMvPJZE`)
+    expect(none.status).toBe(404)
+    expect(await none.json()).toEqual({ error: 'No lyrics found for this song.' })
+    expect((await fetch(`${harness.base}/api/lyrics?videoId=x%22y`)).status).toBe(400)
+    expect((await fetch(`${harness.base}/api/lyrics?videoId=aaaaaaaaaaa`)).status).toBe(503)
   })
 })
 

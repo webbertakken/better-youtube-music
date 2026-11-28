@@ -168,6 +168,16 @@ export const createBridgeServer = ({
     json(response, 200, read.value)
   }
 
+  /** A song's words; 404 when no source has them. */
+  const handleLyrics = async (url: URL, response: ServerResponse): Promise<void> => {
+    const videoId = url.searchParams.get('videoId')
+    if (!isVideoId(videoId)) return json(response, 400, { error: 'videoId is not a video id' })
+    const read = await nowPlaying.lyrics(videoId)
+    if (!read.ok) return json(response, 503, { error: read.detail, reason: read.reason })
+    if (read.value === null) return json(response, 404, { error: 'No lyrics found for this song.' })
+    json(response, 200, read.value)
+  }
+
   const serveFile = async (pathname: string, response: ServerResponse): Promise<void> => {
     const relative = normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/u, '')
     const isAsset = relative !== '' && !relative.split(sep).includes('..')
@@ -207,6 +217,7 @@ export const createBridgeServer = ({
     if (route === 'GET /api/search') return void handleSearch(url, response)
     if (route === 'GET /api/collection') return void handleCollection(url, response)
     if (route === 'GET /api/now-playing') return void handleNowPlaying(url, response)
+    if (route === 'GET /api/lyrics') return void handleLyrics(url, response)
     if (url.pathname.startsWith('/api/')) return json(response, 404, { error: 'no such route' })
     if (request.method !== 'GET') return json(response, 405, { error: 'method not allowed' })
     return void serveFile(url.pathname, response)

@@ -5,7 +5,8 @@ import artistAboutBare from './fixtures/artist-about-bare.json' with { type: 'js
 import artistAbout from './fixtures/artist-about.json' with { type: 'json' }
 import nextSong from './fixtures/next-song.json' with { type: 'json' }
 import nextVideo from './fixtures/next-video.json' with { type: 'json' }
-import { parseAlbumAbout, parseArtistAbout, parseWatchItem } from './now-playing.ts'
+import lyricsStargazers from './fixtures/lyrics-stargazers.json' with { type: 'json' }
+import { parseAlbumAbout, parseArtistAbout, parseLyrics, parseWatchItem } from './now-playing.ts'
 
 describe('parseWatchItem', () => {
   it('reads a song: artist, album and year from its byline', () => {
@@ -19,6 +20,8 @@ describe('parseWatchItem', () => {
       year: '1998',
       stats: null,
       artworkUrl: expect.stringMatching(/^https:\/\/yt3\.googleusercontent\.com\/.+w544-h544/u),
+      durationSeconds: 269,
+      lyricsBrowseId: 'MPLYt_3ZQ73QV911h-1',
     })
   })
 
@@ -61,6 +64,8 @@ describe('parseWatchItem', () => {
       year: null,
       stats: 'live',
       artworkUrl: null,
+      durationSeconds: null,
+      lyricsBrowseId: null,
     })
   })
 
@@ -115,5 +120,22 @@ describe('parseArtistAbout', () => {
       audience: null,
     })
     expect(parseArtistAbout({}, 'UCx')).toBeNull()
+  })
+})
+
+describe('parseLyrics', () => {
+  it('reads the lyrics and their source', () => {
+    expect(parseLyrics(lyricsStargazers)).toEqual({
+      text: 'A grand oasis in the vastness of gloom\nChild of dew-spangled cobweb, Mother to the Moon',
+      source: 'Source: Musixmatch',
+    })
+  })
+
+  it('is null for a page without lyrics', () => {
+    expect(
+      parseLyrics({
+        contents: { messageRenderer: { text: { runs: [{ text: 'Lyrics not available' }] } } },
+      }),
+    ).toBeNull()
   })
 })

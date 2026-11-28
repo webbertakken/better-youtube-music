@@ -8,7 +8,10 @@ import { execFile, spawn } from 'node:child_process'
 import { hostname } from 'node:os'
 import type { Run } from '@better-youtube-music/desktop'
 import { createCollectionReader } from './collection-reader.ts'
+import { createLrclib } from './lrclib.ts'
 import { createNowPlayingReader } from './now-playing-reader.ts'
+import { createSongStories } from './song-story.ts'
+import { type GetJson, USER_AGENT, WEB_TIMEOUT_MS } from './web.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { createPearWindow } from './pear-window.ts'
 import { watchSignIn } from './sign-in-watch.ts'
@@ -78,7 +81,26 @@ const link = createPearLink({
   log,
 })
 const collections = createCollectionReader({ page, log })
-const nowPlaying = createNowPlayingReader({ page, log })
+/** Public web APIs (Wikidata, Wikipedia, LRCLIB): named, bounded in time, any failure explained. */
+const getJson: GetJson = async (url) => {
+  try {
+    const response = await fetch(url, {
+      headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(WEB_TIMEOUT_MS),
+    })
+    if (!response.ok)
+      return { ok: false, detail: `${new URL(url).host} answered ${response.status}` }
+    return { ok: true, value: (await response.json()) as unknown }
+  } catch (error) {
+    return { ok: false, detail: `${new URL(url).host}: ${(error as Error).message}` }
+  }
+}
+const nowPlaying = createNowPlayingReader({
+  page,
+  stories: createSongStories({ getJson, log }),
+  lrclib: createLrclib({ getJson, log }),
+  log,
+})
 /** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
 const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'better-youtube-music')
 const restorer = createRestoreRunner(

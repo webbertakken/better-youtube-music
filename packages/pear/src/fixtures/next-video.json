@@ -192,6 +192,31 @@
                   }
                 }
               }
+            },
+            {
+              "tabRenderer": {
+                "title": "Lyrics",
+                "endpoint": {
+                  "browseEndpoint": {
+                    "browseId": "MPLYt_LghWotwCmRA"
+                  }
+                }
+              }
+            },
+            {
+              "tabRenderer": {
+                "title": "Comments"
+              }
+            },
+            {
+              "tabRenderer": {
+                "title": "Related",
+                "endpoint": {
+                  "browseEndpoint": {
+                    "browseId": "MPTRt_LghWotwCmRA"
+                  }
+                }
+              }
             }
           ]
         }
