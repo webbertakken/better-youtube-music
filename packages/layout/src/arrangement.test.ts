@@ -20,6 +20,14 @@ const half = (
   order: Settings['halfScreen']['order'] = 'player-first',
 ) => arrange(changed({ halfScreen: { screen: 'DP-2', side, order }, stream }), DESK)
 
+const wide = (side: Settings['halfScreen']['side']) =>
+  arrange(
+    changed({ halfScreen: { screen: 'DP-0', side, order: 'player-first' }, stream: true }),
+    DESK,
+  )
+const sized = (width: number, height: number) =>
+  arrange(DEFAULTS, [{ ...screen('DP-2', 0, width), height }])?.player
+
 describe('arrange, half screen', () => {
   it('puts the Player above the Panel on the left, a 1280×720 quarter each, the Stream across', () => {
     expect(half('left', true)).toEqual({
@@ -77,6 +85,30 @@ describe('arrange, half screen', () => {
       panel: { x: 0, y: 720 },
       stream: { x: 1280, y: 0 },
     })
+  })
+
+  it('halves an ultrawide as its 16:9 area at full height: 5120×1440 as one 2K screen, at the side', () => {
+    expect(wide('left')).toMatchObject({
+      player: { x: 2560, y: 0, width: 1280, height: 720 },
+      panel: { x: 2560, y: 720, width: 1280, height: 720 },
+      stream: { x: 3840, y: 0, width: 1280, height: 720 },
+    })
+    expect(wide('right')).toMatchObject({
+      player: { x: 6400, y: 0, width: 1280, height: 720 },
+      panel: { x: 6400, y: 720 },
+      stream: { x: 5120, y: 0 },
+    })
+    expect(wide('top')).toMatchObject({
+      player: { x: 2560, y: 0, width: 1280, height: 720 },
+      panel: { x: 3840, y: 0 },
+      stream: { x: 2560, y: 720 },
+    })
+  })
+
+  it('sizes the quarters by the screen’s height: 3840×1080 as 1080p, 5120×2160 as 4K', () => {
+    expect(sized(3840, 1080)).toEqual({ x: 0, y: 0, width: 960, height: 540 })
+    expect(sized(5120, 2160)).toEqual({ x: 0, y: 0, width: 1920, height: 1080 })
+    expect(sized(3840, 2160)).toEqual({ x: 0, y: 0, width: 1920, height: 1080 })
   })
 
   it('shows no Stream while it is off', () => {

@@ -1,4 +1,10 @@
-export { type Arrangement, STREAM_CORNER_FRACTION, arrange, quarter } from './arrangement.ts'
+export {
+  type Arrangement,
+  STREAM_CORNER_FRACTION,
+  arrange,
+  halfScreenArea,
+  quarter,
+} from './arrangement.ts'
 export { parseScreens } from './screens.ts'
 export {
   DEFAULT_SCREEN,
