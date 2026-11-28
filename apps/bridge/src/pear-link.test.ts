@@ -89,6 +89,8 @@ const fakePage = () => {
     artists: PageResult
     albums: PageResult
     autoplay: PageResult
+    /** Answers for a continuation token, before the generic `next` ones. */
+    tokens: Map<string, PageResult>
   } = {
     library: {
       ok: true,
@@ -104,6 +106,7 @@ const fakePage = () => {
     artists: { ok: true, value: { items: [artistRow('MPLAUCX1')] } },
     albums: { ok: true, value: { items: [tile('MPREb_X2')] } },
     autoplay: { ok: true, value: AUTOMIX },
+    tokens: new Map(),
   }
   const scripts: string[] = []
   let closed = 0
@@ -117,6 +120,8 @@ const fakePage = () => {
         if (expression.includes('FEmusic_liked_playlists')) return answers.library
         if (expression.includes('FEmusic_library_corpus_track_artists')) return answers.artists
         if (expression.includes('FEmusic_liked_albums')) return answers.albums
+        const token = [...answers.tokens.keys()].find((each) => expression.includes(`"${each}"`))
+        if (token !== undefined) return answers.tokens.get(token) as PageResult
         if (expression.includes('continuation:'))
           return answers.next.shift() ?? { ok: true, value: {} }
         return answers.autoplay
@@ -153,6 +158,20 @@ const setup = (tokens?: PearResult<string>[]) => {
 const flush = async () => {
   await vi.advanceTimersByTimeAsync(0)
 }
+
+/** A first page that answers in `selected` order, with YouTube Music's sort menu. */
+const sortedPage = (selected: string, items: unknown[]) => ({
+  items,
+  musicSortFilterButtonRenderer: {
+    title: { runs: [{ text: selected }] },
+    items: ['Recently saved', 'A to Z', 'Z to A'].map((title, index) => ({
+      musicMultiSelectMenuItemRenderer: {
+        title: { runs: [{ text: title }] },
+        reloadContinuationData: { continuation: `sort-${index}` },
+      },
+    })),
+  },
+})
 
 describe('createPearLink', () => {
   beforeEach(() => {
@@ -256,6 +275,48 @@ describe('createPearLink', () => {
     await link.refreshLibrary()
     expect(pageFake.scripts.filter((script) => script.includes('continuation:'))).toHaveLength(19)
     expect(logs).toContain('library.capped')
+  })
+
+  it('reads a shelf in recently-saved order, then asks for the operator’s own order again', async () => {
+    const { link, state, pageFake, logs } = setup()
+    pageFake.answers.albums = { ok: true, value: sortedPage('A to Z', [tile('MPREb_A')]) }
+    pageFake.answers.tokens.set('sort-0', {
+      ok: true,
+      value: { items: [tile('MPREb_B'), tile('MPREb_A')] },
+    })
+    pageFake.answers.tokens.set('sort-1', { ok: true, value: {} })
+    await link.refreshLibrary()
+    expect(state.library().albums.map((each) => each.browseId)).toEqual(['MPREb_B', 'MPREb_A'])
+    const asked = pageFake.scripts.filter((script) => script.includes('"sort-'))
+    expect(asked.map((script) => /sort-\d/u.exec(script)?.[0])).toEqual(['sort-0', 'sort-1'])
+    expect(logs).toContain('library.sort.restored')
+  })
+
+  it('asks for no order when the shelf already answers recently saved', async () => {
+    const { link, state, pageFake } = setup()
+    pageFake.answers.albums = { ok: true, value: sortedPage('Recently saved', [tile('MPREb_A')]) }
+    await link.refreshLibrary()
+    expect(state.library().albums.map((each) => each.browseId)).toEqual(['MPREb_A'])
+    expect(pageFake.scripts.some((script) => script.includes('"sort-'))).toBe(false)
+  })
+
+  it('says when the order could not be asked for, or not asked back', async () => {
+    const { link, state, pageFake, logs } = setup()
+    pageFake.answers.albums = { ok: true, value: sortedPage('A to Z', [tile('MPREb_A')]) }
+    pageFake.answers.artists = {
+      ok: true,
+      value: sortedPage('Most songs', [artistRow('MPLAUCX1')]),
+    }
+    pageFake.answers.tokens.set('sort-0', { ok: false, reason: 'timeout', detail: 'slow' })
+    await link.refreshLibrary()
+    expect(state.library().albums.map((each) => each.browseId)).toEqual(['MPREb_A'])
+    expect(logs.filter((event) => event === 'library.sort.failed')).toHaveLength(2)
+    pageFake.answers.tokens.set('sort-0', { ok: true, value: {} })
+    pageFake.answers.tokens.set('sort-1', { ok: false, reason: 'timeout', detail: 'slow' })
+    await link.refreshLibrary()
+    expect(logs).toContain('library.sort.restore.failed')
+    expect(logs).toContain('library.sort.restore.missing')
+    expect(logs).toContain('library.sort.missing')
   })
 
   it('reads the library once at a time: a read asked for meanwhile joins the running one', async () => {

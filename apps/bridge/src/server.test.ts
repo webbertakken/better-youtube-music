@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
-import type { BridgeMessage } from '@music-wall/contracts'
+import type { BridgeMessage, SearchResults } from '@music-wall/contracts'
 import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
 import type { CollectionRead } from './collection-reader.ts'
@@ -185,7 +185,7 @@ describe('bridge collection', () => {
   })
 
   it('refuses what is not a collection with 400, and explains an unread one with 503', async () => {
-    for (const query of ['', '?browseId=', '?browseId=UCX1', '?browseId=VL%22x']) {
+    for (const query of ['', '?browseId=', '?browseId=FEmusic_home', '?browseId=VL%22x']) {
       const response = await fetch(`${harness.base}/api/collection${query}`)
       expect(response.status).toBe(400)
     }
@@ -196,14 +196,15 @@ describe('bridge collection', () => {
 })
 
 describe('bridge search', () => {
-  it('searches Pear and answers lean results', async () => {
+  it('searches Pear and answers lean songs and collections', async () => {
     harness.answers.set('/search', { ok: true, value: searchArchEnemy })
     const response = await fetch(
       `${harness.base}/api/search?q=${encodeURIComponent(' arch enemy ')}`,
     )
     expect(response.status).toBe(200)
-    const { results } = (await response.json()) as { results: { videoId: string }[] }
-    expect(results[0]?.videoId).toBe('h5nDeMvPJZE')
+    const { tracks, collections } = (await response.json()) as SearchResults
+    expect(tracks[0]?.videoId).toBe('h5nDeMvPJZE')
+    expect(collections.map((each) => each.title)).toContain('Deceivers')
     expect(harness.calls).toEqual([
       { method: 'POST', path: '/search', body: { query: 'arch enemy' } },
     ])

@@ -3,6 +3,7 @@ import {
   AUTOPLAY_SCRIPT,
   LIBRARY_BROWSE_IDS,
   LIBRARY_SCRIPT,
+  RECENTLY_SAVED_OPTION,
   MAX_LIBRARY_PAGES,
   PEAR_SOCKET_URL,
   type Json,
@@ -13,6 +14,7 @@ import {
   browseScript,
   continuationScript,
   libraryContinuation,
+  librarySortMenu,
   parseAutoplay,
   parseLibrary,
   parsePearEvent,
@@ -109,6 +111,37 @@ export const createPearLink = ({
     return pages
   }
 
+  /**
+   * A shelf in "Recently saved" order, newest first. Asking for an order saves it as the operator's YouTube Music
+   * preference, so the order the shelf answered in is asked for again right after: the preference ends as it was.
+   */
+  const readRecentlySaved = async (kind: CollectionKind, first: Json): Promise<Json[]> => {
+    const menu = librarySortMenu(first)
+    const recent = menu.options[RECENTLY_SAVED_OPTION]
+    if (recent === undefined) {
+      log('library.sort.missing', { kind })
+      return readPages(kind, first)
+    }
+    if (menu.selected === recent.title) return readPages(kind, first)
+    const reordered = await page.evaluate(continuationScript(recent.token))
+    if (!reordered.ok) {
+      log('library.sort.failed', { kind, reason: reordered.reason, detail: reordered.detail })
+      return readPages(kind, first)
+    }
+    const pages = await readPages(kind, reordered.value)
+    const previous = menu.options.find((option) => option.title === menu.selected)
+    if (previous === undefined) {
+      log('library.sort.restore.missing', { kind, order: String(menu.selected) })
+      return pages
+    }
+    const restored = await page.evaluate(continuationScript(previous.token))
+    log(restored.ok ? 'library.sort.restored' : 'library.sort.restore.failed', {
+      kind,
+      order: previous.title,
+    })
+    return pages
+  }
+
   /** The artists or albums shelf; null when its first page fails, so the last one read stays. */
   const readShelf = async (kind: 'artist' | 'album'): Promise<Collection[] | null> => {
     const first = await page.evaluate(browseScript(LIBRARY_BROWSE_IDS[kind]))
@@ -116,7 +149,7 @@ export const createPearLink = ({
       log('library.shelf.failed', { kind, reason: first.reason, detail: first.detail })
       return null
     }
-    return parseLibrary(kind, await readPages(kind, first.value))
+    return parseLibrary(kind, await readRecentlySaved(kind, first.value))
   }
 
   const readLibrary = async (): Promise<void> => {
@@ -131,7 +164,10 @@ export const createPearLink = ({
       state.setLibrary({ status: 'signed-out', playlists: [], artists: [], albums: [] })
       return
     }
-    const playlists = parseLibrary('playlist', await readPages('playlist', at(first.value, 'page')))
+    const playlists = parseLibrary(
+      'playlist',
+      await readRecentlySaved('playlist', at(first.value, 'page')),
+    )
     const artists = (await readShelf('artist')) ?? state.library().artists
     const albums = (await readShelf('album')) ?? state.library().albums
     log('library.read', {

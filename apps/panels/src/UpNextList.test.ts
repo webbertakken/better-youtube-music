@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import UpNextColumn from './UpNextColumn.svelte'
+import UpNextList from './UpNextList.svelte'
 import { queueItem } from './test-data.ts'
 
-describe('UpNextColumn', () => {
+describe('UpNextList', () => {
   it('lists the queue, marks the current song and keeps it in view', () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
-    render(UpNextColumn, {
+    render(UpNextList, {
       queue: {
         items: [
           queueItem(0),
@@ -18,8 +18,6 @@ describe('UpNextColumn', () => {
       },
       onCommand: vi.fn(),
     })
-    expect(screen.getByRole('heading', { name: 'Up next' })).toBeInTheDocument()
-    expect(screen.getByText('2 songs')).toBeInTheDocument()
     const current = screen
       .getAllByRole('listitem')
       .find((item) => item.getAttribute('aria-current') === 'true')
@@ -35,7 +33,7 @@ describe('UpNextColumn', () => {
       ...original(query),
       matches: true,
     })) as typeof window.matchMedia
-    render(UpNextColumn, {
+    render(UpNextList, {
       queue: { items: [queueItem(0, { isCurrent: true })], autoplay: [] },
       onCommand: vi.fn(),
     })
@@ -45,7 +43,7 @@ describe('UpNextColumn', () => {
   })
 
   it('starts at the current song: what has played drops off', () => {
-    render(UpNextColumn, {
+    render(UpNextList, {
       queue: {
         items: [queueItem(0), queueItem(1), queueItem(2, { isCurrent: true }), queueItem(3)],
         autoplay: [],
@@ -56,12 +54,11 @@ describe('UpNextColumn', () => {
       expect.stringContaining('Song 2'),
       expect.stringContaining('Song 3'),
     ])
-    expect(screen.getByText('2 songs')).toBeInTheDocument()
   })
 
   it('plays a song and removes a song by its queue index', async () => {
     const onCommand = vi.fn()
-    render(UpNextColumn, {
+    render(UpNextList, {
       queue: { items: [queueItem(0), queueItem(4)], autoplay: [] },
       onCommand,
     })
@@ -73,22 +70,14 @@ describe('UpNextColumn', () => {
     ])
   })
 
-  it('counts one song in the singular, and explains an empty queue', () => {
-    const { unmount } = render(UpNextColumn, {
-      queue: { items: [queueItem(0)], autoplay: [] },
-      onCommand: vi.fn(),
-    })
-    expect(screen.getByText('1 song')).toBeInTheDocument()
-    unmount()
-    render(UpNextColumn, { queue: { items: [], autoplay: [] }, onCommand: vi.fn() })
-    expect(
-      screen.getByText('The queue is empty. Play something in YouTube Music to fill it.'),
-    ).toBeInTheDocument()
+  it('explains an empty queue', () => {
+    render(UpNextList, { queue: { items: [], autoplay: [] }, onCommand: vi.fn() })
+    expect(screen.getByText('The queue is empty. Play something to fill it.')).toBeInTheDocument()
   })
 
   it('lists what YouTube Music will autoplay after the queue, as plain rows', () => {
     const { videoId, title, artist, durationText } = queueItem(7)
-    render(UpNextColumn, {
+    render(UpNextList, {
       queue: {
         items: [queueItem(0, { isCurrent: true })],
         autoplay: [
@@ -104,11 +93,10 @@ describe('UpNextColumn', () => {
   })
 
   it('shows autoplay even when nothing is queued', () => {
-    render(UpNextColumn, {
+    render(UpNextList, {
       queue: { items: [], autoplay: [{ ...queueItem(9) }] },
       onCommand: vi.fn(),
     })
     expect(screen.getByRole('list', { name: 'Autoplay' })).toHaveTextContent('Song 9')
-    expect(screen.getByText('0 songs')).toBeInTheDocument()
   })
 })

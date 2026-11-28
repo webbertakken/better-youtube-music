@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectionContinuation, parseCollection } from './collection.ts'
+import { artistSongsBrowseId, collectionContinuation, parseCollection } from './collection.ts'
 
 const fixture = async (name: string): Promise<unknown[]> => {
   const { default: pages } = (await import(`./fixtures/${name}.json`, {
@@ -90,6 +90,23 @@ describe('parseCollection on real pages', () => {
       durationText: '1:30',
     })
     expect(playlistId).toBe('MLCAP0002')
+  })
+
+  it('reads an artist’s page: top songs with their album, played as the artist’s own mix', async () => {
+    const pages = await fixture('artist-page')
+    const { contents, playlistId } = parseCollection('UCX0001', pages)
+    expect(contents.summary).toBe('5 songs')
+    expect(contents.tracks[0]).toMatchObject({
+      videoId: 'vV0008',
+      title: 'Text T0007',
+      subtitle: 'Text T0012',
+    })
+    expect(playlistId).toBe('RDAOP0057')
+  })
+
+  it('finds the playlist of all an artist’s songs, linked from their top songs', async () => {
+    expect(artistSongsBrowseId((await fixture('artist-page'))[0])).toBe('VLP0004')
+    expect(artistSongsBrowseId((await fixture('album'))[0])).toBeNull()
   })
 
   it('counts one song in the singular', async () => {

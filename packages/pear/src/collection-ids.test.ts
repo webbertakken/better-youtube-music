@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { collectionKindOf, isPlaylistId, isVideoId, playlistIdOf } from './collection-ids.ts'
 
 describe('collectionKindOf', () => {
-  it('tells a playlist, an artist’s library songs and an album by their browse id', () => {
+  it('tells a playlist, an artist (library songs or page) and an album by their browse id', () => {
     expect(collectionKindOf('VLLM')).toBe('playlist')
     expect(collectionKindOf('VLPLe7NAU0z27etlUS65KGA1i12xef4Ds1J-')).toBe('playlist')
     expect(collectionKindOf('MPLAUCX0137')).toBe('artist')
     expect(collectionKindOf('MPREb_X0003')).toBe('album')
+    expect(collectionKindOf('UCrflfrfvAw_s8fGcVXUtnPA')).toBe('artist')
   })
 
   it('refuses anything else: other pages, bare prefixes, injected text, non-strings', () => {
     expect(collectionKindOf('FEmusic_liked_playlists')).toBeNull()
-    expect(collectionKindOf('UCX0004')).toBeNull()
+    expect(collectionKindOf('UC')).toBeNull()
     expect(collectionKindOf('VL')).toBeNull()
     expect(collectionKindOf('VLPL1"); evil()')).toBeNull()
     expect(collectionKindOf(`VL${'x'.repeat(129)}`)).toBeNull()

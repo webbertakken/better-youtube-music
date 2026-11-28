@@ -230,6 +230,13 @@ describe('createCommandRunner', () => {
     expect(unlisted.scripts[0]).toContain('{"videoId":"v2"}')
   })
 
+  it('plays a song found in a search on its own, so YouTube Music’s radio follows', async () => {
+    const { runner, scripts, read } = setup()
+    expect(await runner.run({ type: 'play-song', videoId: 'h5nDeMvPJZE' })).toEqual({ ok: true })
+    expect(scripts[0]).toContain('{"videoId":"h5nDeMvPJZE"}')
+    expect(read).toEqual([])
+  })
+
   it('refuses a song that is not in the collection', async () => {
     const { runner, scripts } = setup()
     expect(

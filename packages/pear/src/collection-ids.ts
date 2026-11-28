@@ -1,10 +1,14 @@
 import type { CollectionKind } from '@music-wall/contracts'
 
-/** A collection's browse id: its kind's prefix, then YouTube's id alphabet. */
-const COLLECTION_BROWSE_ID = /^(VL|MPLAUC|MPREb_)[\w-]{1,128}$/u
+/**
+ * A collection's browse id: its kind's prefix, then YouTube's id alphabet. An artist is either the library's songs
+ * by them (`MPLAUC…`) or their YouTube Music page (`UC…`).
+ */
+const COLLECTION_BROWSE_ID = /^(VL|MPLAUC|UC|MPREb_)[\w-]{1,128}$/u
 const KIND_OF_PREFIX: Readonly<Record<string, CollectionKind>> = {
   VL: 'playlist',
   MPLAUC: 'artist',
+  UC: 'artist',
   MPREb_: 'album',
 }
 const PLAYLIST_BROWSE_PREFIX = 'VL'

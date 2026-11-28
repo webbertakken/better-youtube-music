@@ -18,7 +18,7 @@ describe('parsePins', () => {
       pinned('MPREb_X1'),
       { ...pinned('MPLAUCX2'), thumbnailUrl: 'u' },
       { ...pinned('VLPL3'), kind: 'album' },
-      { ...pinned('UCX4'), kind: 'artist' },
+      { ...pinned('UCX4'), kind: 'album' },
       null,
     ])
     expect(parsePins(text).map((each) => each.browseId)).toEqual(['VLPL1', 'MPREb_X1', 'MPLAUCX2'])

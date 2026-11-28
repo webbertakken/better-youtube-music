@@ -1,4 +1,4 @@
-import type { Command, CollectionContents } from '@music-wall/contracts'
+import type { Command, CollectionContents, SearchResults } from '@music-wall/contracts'
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -30,17 +30,28 @@ export const sendCommand = async (
   }
 }
 
-/** What a collection holds, read through the bridge from YouTube Music. */
-export const fetchCollection = async (
-  browseId: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<ApiResult<CollectionContents>> => {
+/** A GET of the bridge's JSON, explained when it fails. */
+const getJson = async <T>(path: string, fetchImpl: typeof fetch): Promise<ApiResult<T>> => {
   try {
-    const response = await fetchImpl(`/api/collection?browseId=${encodeURIComponent(browseId)}`)
+    const response = await fetchImpl(path)
     return response.ok
-      ? { ok: true, value: (await response.json()) as CollectionContents }
+      ? { ok: true, value: (await response.json()) as T }
       : { ok: false, error: await errorOf(response) }
   } catch {
     return { ok: false, error: UNREACHABLE }
   }
 }
+
+/** What a collection holds, read through the bridge from YouTube Music. */
+export const fetchCollection = (
+  browseId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<CollectionContents>> =>
+  getJson(`/api/collection?browseId=${encodeURIComponent(browseId)}`, fetchImpl)
+
+/** All of YouTube Music, searched through Pear. */
+export const searchYouTubeMusic = (
+  query: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<SearchResults>> =>
+  getJson(`/api/search?q=${encodeURIComponent(query)}`, fetchImpl)

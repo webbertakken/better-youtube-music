@@ -1,6 +1,6 @@
 # Panels
 
-One panel, the queue, dark, sized for the bottom half of a 2560×1440 screen (2560×720) and fluid below that.
+One panel, the queue, dark, sized for the quarter of a 2560×1440 screen under the video (1280×720), and fluid.
 The video's own hover bar (Pear's player bar) is the controls; there is no controls panel.
 
 ## Visual language
@@ -20,14 +20,14 @@ The current queue row is marked by a raised ground, an accent title and a playin
 
 ## Columns
 
-Four equal columns, split by hairlines: Library (list), Library (contents), Pinned, Up next.
-The library keeps the left half: the right half may sit under another window (Discord), so it holds what can wait.
+Two equal columns, split by a hairline: Browse, and the contents of what is picked there.
+The panel stands under the video, in the left half of the wall; the right half is free for another window (Discord).
 One row, exactly the panel high; each column scrolls inside it.
-Below 1100 px wide, only the library list and Up next remain.
+Below 900 px wide, only Browse remains.
 
 ### Sign in
 
-While Pear is signed out, one panel takes the place of the library and Pinned (three columns):
+While Pear is signed out, one panel takes the place of both columns:
 "Sign in to YouTube Music", a line on what appears once signed in, and a Sign in button.
 The button sends Pear to Google's sign-in (YouTube Music's own link) with the panel's area on screen;
 the bridge moves Pear's window onto that area and raises it, so the sign-in stands in its own panel, not over the video.
@@ -36,46 +36,57 @@ Once the library is read, the bridge runs `music-wall restore`, which puts Pear 
 Pressing Sign in while Pear is already on Google's pages only moves the window.
 The bridge looks at the library every poll (5 s) until it is read, so the columns appear within seconds.
 
-### Library list (first column)
+### Browse (first column)
 
-- A switch of three: Playlists (default), Artists, Albums; beside it, how many of the shown kind are saved.
-- A sort control: A to Z (default) or Z to A, by title, accents and case ignored, numbers by value.
-  The panel sorts; YouTube Music's own orders are never asked for, since asking saves them as the operator's preference.
-  Orders by date are an open question (AMBIGUITIES.md).
-- A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
-- Rows: artwork (round for an artist), title, subtitle. Pressing a row selects it (raised ground, accent title,
-  `aria-current`) and opens its contents in the second column; the selection survives switching kinds and back.
+- A switch of five: Playlists (default), Artists, Albums, Pinned, Up next; beside it, how many the view holds.
+- One search field, "Search everything", and a sort control (see Search and Sort).
+- Playlists, Artists and Albums: the library's rows: artwork (round for an artist), title, subtitle.
+  Pressing a row selects it (raised ground, accent title, `aria-current`) and opens its contents in the second column;
+  the selection is marked in whichever view or search group holds it.
+- Pinned: the pinned playlists, artists and albums as the same rows, in the order they were pinned.
+  Pressing one opens it, like a library row (default); Play and the pin toggle are in its contents.
+- Up next: what plays now and next, starting at the current song; what has played drops off.
+  The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
+  Pressing a row plays it; each row has a remove button, shown on hover or focus.
+  Below the queue, under "Autoplay", the songs YouTube Music will autoplay once the queue runs out, as plain rows.
 - States: "Loading your library…", "Your library is out of reach. Quit Pear, then press the Wall key.",
-  "You have no {kind} saved yet.", "No {kind} match “query”." While out of reach, the last lists stay listed.
+  "You have no {kind} saved yet.", "Pin a playlist, artist or album to keep it here.",
+  "The queue is empty. Play something to fill it." While out of reach, the last lists stay listed.
 
-### Library contents (second column)
+### Search
 
-- Empty until a row is selected: "Pick a playlist, artist or album to see what is in it."
+- While the field holds text, Browse shows grouped results in place of the view; no view is marked as chosen.
+  Picking a view clears the search; so does Escape.
+- At once, from what is saved: Playlists, Artists, Albums (in the sort order), Pinned, and Up next
+  (title or artist), each a group with its count, empty groups left out. Every word must appear, case and accents
+  ignored. When none matches: "Nothing saved matches “query”."
+- Then "YouTube Music": once typing settles (300 ms) and the query has two letters or more, its artists, albums
+  and playlists (opened like a library row) and its songs and videos (pressing plays the song, with YouTube Music's
+  radio after it; a "Play next" button on hover or focus queues it after the current song).
+  States: "Type one more letter to search YouTube Music.", "Searching YouTube Music…", the failure's reason,
+  "YouTube Music found nothing for “query”." Only the latest query's answer is shown.
+- Profiles, podcasts and episodes are left out.
+
+### Sort
+
+- A to Z (default), Z to A, or Recently saved; shown for the library views and while searching.
+- A to Z and Z to A sort by title, accents and case ignored, numbers by value.
+- Recently saved is the library's own order, newest first, as the bridge reads it (see architecture.md).
+
+### Contents (second column)
+
+- Empty until something is picked: "Pick a playlist, artist or album to see what is in it."
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned").
 - The tracks as rows: artwork, or the track's position when it has none (an album); title,
   artist (or album for an artist's songs), duration. Pressing a row plays that track within the collection,
   so what follows is the rest of it.
-- Play starts a playlist from its start, an album as its own list, and an artist as the list of their songs
-  in the library (or their first song when YouTube Music names no list).
+- Play starts a playlist from its start, an album as its own list, an artist in the library as the list of their
+  songs there, and an artist from YouTube Music as the list of all their songs (their page's own mix when it
+  links none), or the first song when YouTube Music names no list.
 - Loading: "Opening {title}…"; failure: the reason, in the danger ink, and the list stays usable;
   nothing playable: "Nothing in {title} can be played." Only the latest pick is shown, whatever answers first.
-- A playlist's tracks are read page by page (at most 20 pages); an artist shows the songs of theirs in the library.
-
-### Pinned (third column)
-
-- Pinned playlists, artists and albums as artwork tiles with their title, in the order they were pinned;
-  a tile without artwork shows its kind's icon.
-- Pressing a tile plays it; an unpin button appears on the tile on hover or focus.
-- Empty: "Pin a playlist, artist or album to keep it here."
-
-### Up next (fourth column)
-
-- What plays now and next, starting at the current song; what has played drops off.
-- The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
-- Pressing a row plays it; each row has a remove button, shown on hover or focus.
-- Below the queue, under "Autoplay", the songs YouTube Music will autoplay once the queue runs out, as plain rows.
-- Empty: "The queue is empty. Play something in YouTube Music to fill it."
+- A playlist's tracks are read page by page (at most 20 pages).
 
 ## Shared states
 

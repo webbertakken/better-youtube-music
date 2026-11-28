@@ -62,7 +62,7 @@ export type CollectionKind = 'playlist' | 'artist' | 'album'
 
 /**
  * A playlist, artist or album in the operator's library, named by its YouTube Music browse id:
- * `VL…` a playlist, `MPLAUC…` the library's songs by an artist, `MPREb_…` an album.
+ * `VL…` a playlist, `MPLAUC…` the library's songs by an artist, `UC…` an artist's page, `MPREb_…` an album.
  */
 export type Collection = {
   readonly kind: CollectionKind
@@ -121,6 +121,12 @@ export type SearchResult = {
   readonly thumbnailUrl: string | null
 }
 
+/** `GET /api/search?q=`: YouTube Music's songs and videos, and the artists, albums and playlists it found. */
+export type SearchResults = {
+  readonly tracks: readonly SearchResult[]
+  readonly collections: readonly Collection[]
+}
+
 /** Pushed by the bridge over `/ws`. A fresh socket first receives one of each. */
 export type BridgeMessage =
   | { readonly type: 'pear'; readonly pear: PearStatus }
@@ -157,6 +163,7 @@ export type Command =
   | { readonly type: 'sign-in'; readonly area?: ScreenArea }
   | { readonly type: 'play-collection'; readonly browseId: string }
   | { readonly type: 'play-track'; readonly browseId: string; readonly videoId: string }
+  | { readonly type: 'play-song'; readonly videoId: string }
   | { readonly type: 'pin-collection'; readonly browseId: string }
   | { readonly type: 'unpin-collection'; readonly browseId: string }
 

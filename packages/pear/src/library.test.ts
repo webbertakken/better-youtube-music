@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { LIBRARY_BROWSE_IDS, libraryContinuation, parseLibrary } from './library.ts'
+import {
+  LIBRARY_BROWSE_IDS,
+  libraryContinuation,
+  librarySortMenu,
+  parseLibrary,
+} from './library.ts'
 
 const tile = (browseId: string | null, title: string, extra: Record<string, unknown> = {}) => ({
   musicTwoRowItemRenderer: {
@@ -142,5 +147,40 @@ describe('parseLibrary on a real library', () => {
     })
     expect(artists.every((artist) => artist.thumbnailUrl !== null)).toBe(true)
     expect(libraryContinuation(pages[0])).not.toBeNull()
+  })
+})
+
+describe('librarySortMenu', () => {
+  it('reads the order a shelf answers in, and the reload token of each order it offers', async () => {
+    const { default: menus } = await import('./fixtures/library-sort-menus.json', {
+      with: { type: 'json' },
+    })
+    expect(librarySortMenu(menus.playlist)).toEqual({
+      selected: 'A to Z',
+      options: [
+        { title: 'Recently saved', token: 'sort-1' },
+        { title: 'A to Z', token: 'sort-2' },
+        { title: 'Z to A', token: 'sort-3' },
+      ],
+    })
+    expect(librarySortMenu(menus.artist).options.map((option) => option.title)).toEqual([
+      'Recently saved',
+      'A to Z',
+      'Z to A',
+      'Most songs',
+    ])
+  })
+
+  it('has no orders on a page without the menu, and skips an order without a token', () => {
+    expect(librarySortMenu({ items: [] })).toEqual({ selected: null, options: [] })
+    const bare = {
+      musicSortFilterButtonRenderer: {
+        title: { runs: [{ text: 'A to Z' }] },
+        menu: {
+          items: [{ musicMultiSelectMenuItemRenderer: { title: { runs: [{ text: 'X' }] } } }],
+        },
+      },
+    }
+    expect(librarySortMenu(bare)).toEqual({ selected: 'A to Z', options: [] })
   })
 })

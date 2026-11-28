@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchCollection, sendCommand } from './bridge-api.ts'
+import { fetchCollection, searchYouTubeMusic, sendCommand } from './bridge-api.ts'
 
 const answer = (status: number, body?: unknown) =>
   vi.fn(
@@ -72,5 +72,16 @@ describe('fetchCollection', () => {
       ok: false,
       error: 'Music wall is not running.',
     })
+  })
+})
+
+describe('searchYouTubeMusic', () => {
+  it('asks the bridge to search, the query encoded', async () => {
+    const fetchImpl = answer(200, { tracks: [], collections: [] })
+    expect(await searchYouTubeMusic('arch & enemy', fetchImpl)).toEqual({
+      ok: true,
+      value: { tracks: [], collections: [] },
+    })
+    expect(fetchImpl).toHaveBeenCalledWith('/api/search?q=arch%20%26%20enemy')
   })
 })

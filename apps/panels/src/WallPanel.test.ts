@@ -13,7 +13,7 @@ const LIBRARY = {
 }
 
 describe('WallPanel', () => {
-  it('lays out the library, its contents, pinned and up next, left to right', () => {
+  it('lays out browsing on the left and what is picked beside it', () => {
     render(WallPanel, {
       queue: QUEUE,
       library: LIBRARY,
@@ -22,7 +22,7 @@ describe('WallPanel', () => {
     })
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Library', 'Contents', 'Pinned', 'Up next'])
+    ).toEqual(['Browse', 'Contents'])
   })
 
   it('opens a picked collection in the second column, with its pin state', async () => {
@@ -52,7 +52,7 @@ describe('WallPanel', () => {
     )
   })
 
-  it('puts sign-in in place of the library and pinned while signed out', async () => {
+  it('puts sign-in in place of the whole panel while signed out', async () => {
     const onCommand = vi.fn()
     render(WallPanel, {
       queue: QUEUE,
@@ -62,7 +62,7 @@ describe('WallPanel', () => {
     })
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Sign in to YouTube Music', 'Up next'])
+    ).toEqual(['Sign in to YouTube Music'])
     expect(screen.queryByRole('status')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(onCommand).toHaveBeenCalledWith({ type: 'sign-in' })

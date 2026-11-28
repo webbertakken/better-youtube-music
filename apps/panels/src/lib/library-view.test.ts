@@ -1,6 +1,6 @@
 import type { Collection } from '@music-wall/contracts'
 import { describe, expect, it } from 'vitest'
-import { filterCollections, sortCollections } from './library-view.ts'
+import { filterCollections, matchesQuery, sortCollections } from './library-view.ts'
 
 const list = (title: string): Collection => ({
   kind: 'playlist',
@@ -52,5 +52,14 @@ describe('sortCollections', () => {
       'a 9',
     ])
     expect(titles.map((each) => each.title)).toEqual(['b', 'Éclipse', 'a 10', 'a 9', 'Delta'])
+    expect(sortCollections(titles, 'recent')).toBe(titles)
+  })
+})
+
+describe('matchesQuery', () => {
+  it('matches every word anywhere, ignoring case and accents', () => {
+    expect(matchesQuery('The Watcher ARCH ENEMY', 'enemy watch')).toBe(true)
+    expect(matchesQuery('Beyoncé', 'BEYONCE')).toBe(true)
+    expect(matchesQuery('Nemesis', 'nemesis live')).toBe(false)
   })
 })

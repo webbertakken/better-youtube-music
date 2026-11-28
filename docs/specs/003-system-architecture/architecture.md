@@ -37,9 +37,10 @@ evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
 
 - the library, through the page's network manager, which carries the account's credentials: three shelves,
   `FEmusic_liked_playlists`, `FEmusic_library_corpus_track_artists` and `FEmusic_liked_albums`,
-  each with its continuation pages (at most 20), paged by the bridge, in the order YouTube Music answers;
+  each with its continuation pages (at most 20), paged by the bridge, in "Recently saved" order (below);
 - a collection's contents: its browse page (`VL…` a playlist, `MPLAUC…` an artist's songs in the library,
-  `MPREb_…` an album), then only its track shelf's continuations (at most 20 pages), never the suggestions after it;
+  `UC…` an artist's page, `MPREb_…` an album), then only its track shelf's continuations (at most 20 pages), never
+  the suggestions after it; an artist's page is read as the playlist of all their songs that its top songs link to;
 - the autoplay items: the page's queue state, `automixItems`;
 - playing: a `yt-navigate` to a watch endpoint, as a click does: a list, a song within a list, or a song;
 - signing in: following YouTube Music's own `ServiceLogin` link.
@@ -48,8 +49,10 @@ The page may also be on `accounts.google.com` or `www.youtube.com` while the ope
 
 The only values ever spliced into a script are validated browse, playlist and video ids and continuation tokens,
 JSON-encoded.
-The library's sort menu is never used: its reload continuation saves the order as the operator's YouTube Music
-preference (seen live: the playlists shelf answered "Recently saved" seconds after one such read).
+Each shelf names its order and offers the others in a sort menu ("Recently saved" first); reading an order's reload
+continuation answers in that order and also saves it as the operator's YouTube Music preference, seconds later.
+So the bridge reads "Recently saved" (unless the shelf answers in it already), then reads the order the shelf
+answered in, which saves that one back: the operator's preference ends as it was (`library.sort.restored`).
 The bridge opens only a socket on Pear's own loopback port, whatever the target list says.
 Trust: any program the operator runs can drive the signed-in Pear through that port; nothing off this machine can.
 
@@ -69,8 +72,11 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 - Answers `GET /api/collection?browseId=` with a collection's contents (`@music-wall/contracts` `CollectionContents`);
   the id is validated (400), a failed read is a 503 with its reason. Reads are cached 60 s (at most 32 collections),
   and overlapping reads of one collection are one read. Contents are not shared state: only the asking panel sees them.
-- Carries `play-collection` and `play-track` through the page: a playlist plays by its own id, an album or an artist
-  by the list its page names; a track plays within that list, and only a track the collection holds.
+- Answers `GET /api/search?q=` with YouTube Music's songs and videos and its artists, albums and playlists
+  (`SearchResults`); profiles, podcasts and episodes are left out.
+- Carries `play-collection`, `play-track` and `play-song` (a search's song, alone) through the page:
+  a playlist plays by its own id, an album or an artist by the list its page names; a track plays within that list,
+  and only a track the collection holds.
 - Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
 - Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/music-wall/pins.json` (mode 600,
   at most 24), refreshed from the library's titles; a pin in the playlist-only format (`playlistId`) loads as one.
@@ -81,7 +87,6 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 
 A Svelte SPA; `#/queue` is the queue panel, in a Chrome app window from a dedicated profile
 (`~/.config/music-wall/chrome`).
-The bridge's `/api/search` remains for a song search; no panel calls it yet.
 
 ## Wall
 

@@ -3,13 +3,12 @@
   import X from '@lucide/svelte/icons/x'
   import InfinityIcon from '@lucide/svelte/icons/infinity'
   import type { Command, Queue } from '@music-wall/contracts'
+  import { upcomingItems } from './lib/queue-view.ts'
 
   let { queue, onCommand }: { queue: Queue; onCommand: (command: Command) => void } = $props()
 
   let list = $state<HTMLOListElement>()
-  /** What has played is behind us: the list starts at the current song. */
-  const upcoming = $derived(queue.items.slice(Math.max(0, queue.items.findIndex((item) => item.isCurrent))))
-  const countText = $derived(`${upcoming.length} ${upcoming.length === 1 ? 'song' : 'songs'}`)
+  const upcoming = $derived(upcomingItems(queue))
   const currentIndex = $derived(queue.items.find((item) => item.isCurrent)?.index ?? null)
 
   $effect(() => {
@@ -21,14 +20,8 @@
   })
 </script>
 
-<section class="queue" aria-labelledby="queue-heading">
-  <header>
-    <h2 id="queue-heading">Up next</h2>
-    <span class="count numeric">{countText}</span>
-  </header>
-
   {#if upcoming.length === 0 && queue.autoplay.length === 0}
-    <p class="empty">The queue is empty. Play something in YouTube Music to fill it.</p>
+    <p class="empty">The queue is empty. Play something to fill it.</p>
   {:else}
     <div class="scroller">
     <ol bind:this={list}>
@@ -86,30 +79,8 @@
     {/if}
     </div>
   {/if}
-</section>
 
 <style>
-  .queue {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: var(--space-5) var(--space-5) var(--space-3);
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 1.375rem;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-  }
-
-  .count,
   .empty {
     color: var(--ink-muted);
   }
@@ -121,6 +92,7 @@
 
   .scroller {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 0 var(--space-3) var(--space-5);
   }

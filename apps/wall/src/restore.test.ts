@@ -325,7 +325,7 @@ describe('tileStep', () => {
     const system = fake()
     expect(await tileStep(system, WALL, 'queue')).toMatchObject({
       ok: true,
-      detail: 'placed at 2560×720+0+720',
+      detail: 'placed at 1280×720+0+720',
     })
     expect(system.spawned).toEqual([
       [
@@ -335,7 +335,7 @@ describe('tileStep', () => {
         '--no-first-run',
         '--no-default-browser-check',
         '--window-position=0,720',
-        '--window-size=2560,720',
+        '--window-size=1280,720',
         '--app=http://127.0.0.1:26539/#/queue',
       ],
     ])

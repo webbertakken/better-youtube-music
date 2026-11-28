@@ -95,6 +95,12 @@ export const parseCommand = (body: unknown): CommandParse => {
         ? rejected(`${type}.browseId is not a collection`)
         : { ok: true, command: { type, browseId: browseId as string } }
     }
+    case 'play-song': {
+      const videoId = body['videoId']
+      return isVideoId(videoId)
+        ? { ok: true, command: { type, videoId } }
+        : rejected('play-song.videoId is not a video id')
+    }
     case 'play-track': {
       const { browseId, videoId } = body
       if (collectionKindOf(browseId) === null)
@@ -111,7 +117,13 @@ export const parseCommand = (body: unknown): CommandParse => {
 export type WallCommand = Extract<
   Command,
   {
-    type: 'sign-in' | 'play-collection' | 'play-track' | 'pin-collection' | 'unpin-collection'
+    type:
+      | 'sign-in'
+      | 'play-collection'
+      | 'play-track'
+      | 'play-song'
+      | 'pin-collection'
+      | 'unpin-collection'
   }
 >
 export type PearCommand = Exclude<Command, WallCommand>
@@ -120,6 +132,7 @@ const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'sign-in',
   'play-collection',
   'play-track',
+  'play-song',
   'pin-collection',
   'unpin-collection',
 ])

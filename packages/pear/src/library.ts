@@ -52,3 +52,30 @@ export const libraryContinuation = (page: Json): string | null =>
   ]
     .map(asString)
     .find((token): token is string => token !== null) ?? null
+
+export type LibrarySortOption = { readonly title: string; readonly token: string }
+
+export type LibrarySortMenu = {
+  /** The order the shelf answers in: the operator's saved YouTube Music preference. */
+  readonly selected: string | null
+  /** In YouTube Music's order: "Recently saved" first, then "A to Z", "Z to A" (and "Most songs" for artists). */
+  readonly options: readonly LibrarySortOption[]
+}
+
+/** Where "Recently saved" stands in every shelf's sort menu (seen on all three shelves; titles are localised). */
+export const RECENTLY_SAVED_OPTION = 0
+
+/**
+ * A shelf's sort menu. Reading an option's reload token answers the shelf in that order, and also saves the
+ * order as the operator's YouTube Music preference.
+ */
+export const librarySortMenu = (page: Json): LibrarySortMenu => {
+  const button = findAll(page, 'musicSortFilterButtonRenderer')[0]
+  const options = findAll(button, 'musicMultiSelectMenuItemRenderer')
+    .map((item) => ({
+      title: runsText(at(item, 'title')),
+      token: asString(at(findAll(item, 'reloadContinuationData')[0], 'continuation')),
+    }))
+    .filter((option): option is LibrarySortOption => option.token !== null)
+  return { selected: button === undefined ? null : runsText(at(button, 'title')), options }
+}

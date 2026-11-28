@@ -121,6 +121,8 @@ export const createCommandRunner = ({
         return playCollection(command.browseId)
       case 'play-track':
         return playTrack(command.browseId, command.videoId)
+      case 'play-song':
+        return startPlaying({ videoId: command.videoId })
       case 'pin-collection': {
         const { playlists, artists, albums } = state.library()
         const collection = [...playlists, ...artists, ...albums].find(

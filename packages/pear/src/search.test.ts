@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import searchArchEnemy from './fixtures/search-arch-enemy.json' with { type: 'json' }
 import searchNightwish from './fixtures/search-nightwish.json' with { type: 'json' }
-import { parseSearch } from './search.ts'
+import { parseSearch, parseSearchCollections } from './search.ts'
 
 const listItem = (columns: string[], extra: Record<string, unknown> = {}) => ({
   musicResponsiveListItemRenderer: {
@@ -119,5 +119,65 @@ describe('parseSearch', () => {
 
   it('is empty for an answer without results', () => {
     expect(parseSearch({})).toEqual([])
+  })
+})
+
+describe('parseSearch without podcasts', () => {
+  it('leaves out podcast episodes, which are no music', () => {
+    const results = parseSearch(searchNightwish)
+    expect(results.some((result) => result.title.startsWith('Breaking Absolutes'))).toBe(false)
+    expect(results.some((result) => result.title === 'Amaranth')).toBe(true)
+  })
+})
+
+const row = (browseId: string, pageType: string) => ({
+  musicResponsiveListItemRenderer: {
+    navigationEndpoint: {
+      browseEndpoint: {
+        browseId,
+        browseEndpointContextSupportedConfigs: { browseEndpointContextMusicConfig: { pageType } },
+      },
+    },
+  },
+})
+
+describe('parseSearchCollections', () => {
+  it('reads the artists, albums and playlists of a real search, top card first, in rank order', () => {
+    const collections = parseSearchCollections(searchNightwish)
+    expect(collections[0]).toMatchObject({
+      kind: 'artist',
+      browseId: 'UCnDibivBAgWYKWi9qOiCNnA',
+      title: 'Nightwish',
+      subtitle: 'Artist • 5.55M monthly audience',
+    })
+    expect(collections.map((each) => `${each.kind}:${each.title}`).slice(1, 6)).toEqual([
+      'playlist:Nightwish Greatest Hits',
+      'album:Highest Hopes-The Best Of Nightwish',
+      'album:Wishmaster',
+      'album:Once',
+      'artist:Floor Jansen',
+    ])
+    expect(collections.every((each) => each.thumbnailUrl !== null)).toBe(true)
+  })
+
+  it('leaves out profiles and podcasts, and lists each collection once', () => {
+    const collections = parseSearchCollections(searchNightwish)
+    expect(collections.some((each) => each.subtitle.startsWith('Profile'))).toBe(false)
+    expect(collections.some((each) => each.subtitle.startsWith('Podcast'))).toBe(false)
+    expect(new Set(collections.map((each) => each.browseId)).size).toBe(collections.length)
+    expect(parseSearchCollections(searchArchEnemy).map((each) => each.title)).toContain('Deceivers')
+  })
+
+  it('leaves out a row whose page type and id disagree, and a card that is a song', () => {
+    expect(
+      parseSearchCollections({
+        contents: [
+          row('UCX1', 'MUSIC_PAGE_TYPE_USER_CHANNEL'),
+          row('UCX2', 'MUSIC_PAGE_TYPE_ALBUM'),
+          row('MPREb_X3', 'MUSIC_PAGE_TYPE_ALBUM'),
+          { musicCardShelfRenderer: { title: { runs: [{ text: 'Song' }] } } },
+        ],
+      }).map((each) => each.browseId),
+    ).toEqual(['MPREb_X3'])
   })
 })

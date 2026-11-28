@@ -44,6 +44,10 @@ describe('parseCommand', () => {
     for (const type of ['play-collection', 'pin-collection', 'unpin-collection']) {
       expect(ok({ type, browseId: 'MPREb_X0003' })).toEqual({ type, browseId: 'MPREb_X0003' })
     }
+    expect(ok({ type: 'play-song', videoId: 'h5nDeMvPJZE' })).toEqual({
+      type: 'play-song',
+      videoId: 'h5nDeMvPJZE',
+    })
     expect(ok({ type: 'play-track', browseId: 'VLLM', videoId: 'vV0241' })).toEqual({
       type: 'play-track',
       browseId: 'VLLM',
@@ -81,8 +85,9 @@ describe('parseCommand', () => {
       'play-collection.browseId is not a collection',
     ],
     [{ type: 'pin-collection' }, 'pin-collection.browseId is not a collection'],
+    [{ type: 'play-song', videoId: 'a b' }, 'play-song.videoId is not a video id'],
     [
-      { type: 'play-track', browseId: 'UCX1', videoId: 'v' },
+      { type: 'play-track', browseId: 'FEmusic_home', videoId: 'v' },
       'play-track.browseId is not a collection',
     ],
     [
@@ -159,6 +164,7 @@ describe('isWallCommand', () => {
     expect(isWallCommand({ type: 'play-track', browseId: 'VLLM', videoId: 'v' })).toBe(true)
     expect(isWallCommand({ type: 'pin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'unpin-collection', browseId: 'VLLM' })).toBe(true)
+    expect(isWallCommand({ type: 'play-song', videoId: 'v' })).toBe(true)
     expect(isWallCommand({ type: 'next' })).toBe(false)
   })
 })

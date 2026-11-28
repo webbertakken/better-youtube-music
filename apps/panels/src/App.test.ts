@@ -38,8 +38,11 @@ describe('App', () => {
     render(App, { connection: connection(), send: vi.fn() })
     at('#/queue')
     window.dispatchEvent(new HashChangeEvent('hashchange'))
-    expect(await screen.findByRole('heading', { name: 'Up next' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Browse' })).toBeInTheDocument()
     expect(document.title).toBe('Music wall · Queue')
+    await userEvent.click(screen.getByRole('button', { name: 'Pinned' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
+    expect(screen.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
   })
 
   it('shows a failed command until the next one succeeds', async () => {

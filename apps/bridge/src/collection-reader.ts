@@ -2,6 +2,7 @@ import {
   type Json,
   MAX_COLLECTION_PAGES,
   type ParsedCollection,
+  artistSongsBrowseId,
   browseScript,
   collectionContinuation,
   continuationScript,
@@ -14,6 +15,8 @@ import type { PageFailure, PearPage } from './pear-page.ts'
 export const COLLECTION_CACHE_MS = 60_000
 /** About 2 MB of tracks at worst; the oldest read is forgotten first. */
 export const MAX_CACHED_COLLECTIONS = 32
+/** An artist's YouTube Music page, rather than the library's songs by them. */
+const ARTIST_PAGE_PREFIX = 'UC'
 
 export type CollectionRead = { readonly ok: true; readonly value: ParsedCollection } | PageFailure
 
@@ -38,6 +41,14 @@ export const createCollectionReader = ({
     if (!first.ok) return first
     if (first.value === null)
       return { ok: false, reason: 'unavailable', detail: 'YouTube Music’s page is not ready' }
+    // An artist's page shows five top songs; the playlist it links holds all of them.
+    const songs = browseId.startsWith(ARTIST_PAGE_PREFIX) ? artistSongsBrowseId(first.value) : null
+    if (songs !== null) {
+      const all = await readPages(songs)
+      return all.ok
+        ? { ok: true, value: { ...all.value, contents: { ...all.value.contents, browseId } } }
+        : all
+    }
     const pages: Json[] = [first.value]
     let token = collectionContinuation(first.value)
     while (token !== null && pages.length < MAX_COLLECTION_PAGES) {

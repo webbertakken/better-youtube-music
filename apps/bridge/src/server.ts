@@ -2,7 +2,14 @@ import { readFile } from 'node:fs/promises'
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { WebSocketServer } from 'ws'
-import { type PearClient, type PearFailure, collectionKindOf, parseSearch } from '@music-wall/pear'
+import {
+  type PearClient,
+  type PearFailure,
+  collectionKindOf,
+  parseSearch,
+  parseSearchCollections,
+} from '@music-wall/pear'
+import type { SearchResults } from '@music-wall/contracts'
 import type { CollectionReader } from './collection-reader.ts'
 import type { CommandRunner } from './command-runner.ts'
 import { parseCommand } from './commands.ts'
@@ -130,9 +137,12 @@ export const createBridgeServer = ({
       log('search.failed', { reason: result.reason, detail: result.detail })
       return pearFailure(response, result)
     }
-    const results = parseSearch(result.value)
-    log('search.done', { results: results.length })
-    json(response, 200, { results })
+    const results: SearchResults = {
+      tracks: parseSearch(result.value),
+      collections: parseSearchCollections(result.value),
+    }
+    log('search.done', { tracks: results.tracks.length, collections: results.collections.length })
+    json(response, 200, results)
   }
 
   /** A collection's contents, read from YouTube Music's page; a failure is a 503 the panel explains. */

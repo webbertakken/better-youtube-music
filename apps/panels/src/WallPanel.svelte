@@ -1,11 +1,16 @@
 <script lang="ts">
-  import type { Collection, CollectionContents, Command, Library, Queue } from '@music-wall/contracts'
+  import type {
+    Collection,
+    CollectionContents,
+    Command,
+    Library,
+    Queue,
+    SearchResults,
+  } from '@music-wall/contracts'
+  import BrowseColumn from './BrowseColumn.svelte'
   import CollectionColumn from './CollectionColumn.svelte'
-  import LibraryColumn from './LibraryColumn.svelte'
-  import PinnedColumn from './PinnedColumn.svelte'
   import SignInPanel from './SignInPanel.svelte'
-  import UpNextColumn from './UpNextColumn.svelte'
-  import { type ApiResult, fetchCollection } from './lib/bridge-api.ts'
+  import { type ApiResult, fetchCollection, searchYouTubeMusic } from './lib/bridge-api.ts'
 
   type Props = {
     queue: Queue
@@ -13,9 +18,17 @@
     pins: readonly Collection[]
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
+    search?: (query: string) => Promise<ApiResult<SearchResults>>
   }
 
-  let { queue, library, pins, onCommand, loadCollection = fetchCollection }: Props = $props()
+  let {
+    queue,
+    library,
+    pins,
+    onCommand,
+    loadCollection = fetchCollection,
+    search = searchYouTubeMusic,
+  }: Props = $props()
 
   let selected = $state<Collection | null>(null)
   const selectedId = $derived(selected?.browseId ?? null)
@@ -26,25 +39,31 @@
   {#if library.status === 'signed-out'}
     <div class="wide"><SignInPanel {onCommand} /></div>
   {:else}
-    <LibraryColumn {library} selected={selectedId} onSelect={(collection) => (selected = collection)} />
+    <BrowseColumn
+      {library}
+      {pins}
+      {queue}
+      selected={selectedId}
+      onSelect={(collection) => (selected = collection)}
+      {onCommand}
+      {search}
+    />
     <CollectionColumn {selected} {pinned} {onCommand} load={loadCollection} />
-    <PinnedColumn {pins} {onCommand} />
   {/if}
-  <UpNextColumn {queue} {onCommand} />
 </div>
 
 <style>
-  /* The library keeps the left half; the right half may sit under another window, so it holds what can wait. */
+  /* The panel stands under the video, in the wall's bottom-left quarter: browse on the left, what is picked beside it. */
   .columns {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     /* One row, exactly the panel high: each column scrolls inside it. */
     grid-template-rows: minmax(0, 1fr);
     height: 100%;
   }
 
   .wide {
-    grid-column: span 3;
+    grid-column: span 2;
     min-height: 0;
   }
 
@@ -56,17 +75,16 @@
     border-left: 0;
   }
 
-  @media (max-width: 1100px) {
+  @media (max-width: 900px) {
     .columns {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .wide {
       grid-column: span 1;
     }
 
-    .columns > :global(.collection),
-    .columns > :global(.pinned) {
+    .columns > :global(.collection) {
       display: none;
     }
   }

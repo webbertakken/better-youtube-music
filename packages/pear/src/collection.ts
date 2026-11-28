@@ -1,6 +1,6 @@
 import type { CollectionContents, Track } from '@music-wall/contracts'
 import { collectionKindOf, isPlaylistId, playlistIdOf } from './collection-ids.ts'
-import { type Json, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 
 /** A playlist answers about 100 tracks a page: at most 2,000 tracks are read. */
 export const MAX_COLLECTION_PAGES = 20
@@ -36,10 +36,10 @@ const songRows = (pages: readonly Json[]): Json[] =>
     .flatMap((page) => findAll(page, 'musicResponsiveListItemRenderer'))
     .filter((row) => asString(at(row, 'playlistItemData', 'videoId')) !== null)
 
-/** Per row: the artist, but an artist's songs name their album, and an album's rows leave it to the header. */
+/** Per row: the artist, but an artist's songs name their album (the last column), and an album's rows leave it to the header. */
 const subtitleOf = (browseId: string, row: Json, albumArtist: string): string => {
   const kind = collectionKindOf(browseId)
-  if (kind === 'artist') return flexText(row, 2)
+  if (kind === 'artist') return flexText(row, asArray(at(row, 'flexColumns')).length - 1)
   const artist = flexText(row, 1)
   return kind === 'album' && artist === '' ? albumArtist : artist
 }
@@ -53,6 +53,22 @@ const toTrack = (browseId: string, row: Json, albumArtist: string): Track => ({
   ),
   thumbnailUrl: lastThumbnailUrl(at(row, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
 })
+
+/** The list an artist page's Play button starts (their mix), when the page is one. */
+const headerPlaylistId = (page: Json): string | null => {
+  const header = findAll(page, 'musicImmersiveHeaderRenderer')[0]
+  const playlistId = findAll(at(header, 'playButton'), 'watchEndpoint').map((each) =>
+    at(each, 'playlistId'),
+  )[0]
+  return isPlaylistId(playlistId) ? playlistId : null
+}
+
+/** The playlist of all an artist's songs, which their page's top songs link to; null when the page has none. */
+export const artistSongsBrowseId = (page: Json): string | null => {
+  const shelf = findAll(page, 'musicShelfRenderer')[0]
+  const browseId = asString(at(shelf, 'bottomEndpoint', 'browseEndpoint', 'browseId'))
+  return collectionKindOf(browseId) === 'playlist' ? browseId : null
+}
 
 const songCount = (count: number): string => `${count} ${count === 1 ? 'song' : 'songs'}`
 
@@ -82,7 +98,7 @@ export const parseCollection = (browseId: string, pages: readonly Json[]): Parse
       summary: summaryOf(header) ?? songCount(tracks.length),
       tracks,
     },
-    playlistId: playlistIdOf(browseId) ?? listed,
+    playlistId: playlistIdOf(browseId) ?? headerPlaylistId(pages[0]) ?? listed,
   }
 }
 

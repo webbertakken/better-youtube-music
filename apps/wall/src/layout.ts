@@ -7,28 +7,27 @@ export type Tile = 'cinema' | 'camera' | 'queue'
 /** The screen the wall takes over: the left one. */
 export const WALL_OUTPUT = 'DP-2'
 
-/** Each tile's cell in the 2×2 grid: video and camera on top, the queue across the bottom. */
-export const TILE_CELLS: Readonly<
-  Record<Tile, { readonly column: 0 | 1; readonly row: 0 | 1; readonly columns: 1 | 2 }>
-> = {
-  cinema: { column: 0, row: 0, columns: 1 },
-  camera: { column: 1, row: 0, columns: 1 },
-  queue: { column: 0, row: 1, columns: 2 },
+/**
+ * Each tile's quarter of the 2×2 grid: video and camera on top, the queue panel under the video.
+ * The bottom-right quarter is left free (another window, such as Discord, may stand there).
+ */
+export const TILE_CELLS: Readonly<Record<Tile, { readonly column: 0 | 1; readonly row: 0 | 1 }>> = {
+  cinema: { column: 0, row: 0 },
+  camera: { column: 1, row: 0 },
+  queue: { column: 0, row: 1 },
 }
 
 export const TILES: readonly Tile[] = ['cinema', 'camera', 'queue']
 
 /** A tile's rectangle in the 2×2 grid; the odd pixel goes to the right column and the bottom row. */
 export const tileRect = (monitor: Rect, tile: Tile): Rect => {
-  const { column, row, columns } = TILE_CELLS[tile]
+  const { column, row } = TILE_CELLS[tile]
   const leftWidth = Math.floor(monitor.width / 2)
   const topHeight = Math.floor(monitor.height / 2)
-  const x = column === 0 ? 0 : leftWidth
-  const right = column + columns === 2 ? monitor.width : leftWidth
   return {
-    x: monitor.x + x,
+    x: monitor.x + (column === 0 ? 0 : leftWidth),
     y: monitor.y + (row === 0 ? 0 : topHeight),
-    width: right - x,
+    width: column === 0 ? leftWidth : monitor.width - leftWidth,
     height: row === 0 ? topHeight : monitor.height - topHeight,
   }
 }

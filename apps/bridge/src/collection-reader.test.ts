@@ -9,8 +9,8 @@ import type { PageResult } from './pear-page.ts'
 const fixture = async (name: string): Promise<unknown[]> => {
   const { default: pages } = (await import(`../../../packages/pear/src/fixtures/${name}.json`, {
     with: { type: 'json' },
-  })) as { default: unknown[] }
-  return pages
+  })) as { default: unknown }
+  return Array.isArray(pages) ? pages : [pages]
 }
 
 const setup = (answer: (script: string) => PageResult) => {
@@ -53,6 +53,29 @@ describe('createCollectionReader', () => {
     expect(scripts).toHaveLength(3)
     expect(logs.map((each) => each.event)).toEqual(['collection.page.failed', 'collection.read'])
     expect(logs[1]?.fields).toEqual({ browseId: 'VLPLP0001', tracks: 6, pages: 2 })
+  })
+
+  it('opens an artist’s page as the playlist of all their songs, or as their page without one', async () => {
+    const [artist] = await fixture('artist-page')
+    const [playlist] = await fixture('playlist-pages')
+    const { reader, scripts } = setup((script) =>
+      script.includes('VLP0004') ? { ok: true, value: playlist } : { ok: true, value: artist },
+    )
+    const read = await reader.read('UCX0001')
+    expect(scripts.map((script) => /"(UC|VL)\w+"/u.exec(script)?.[0])).toEqual([
+      '"UCX0001"',
+      '"VLP0004"',
+    ])
+    expect(read.ok && read.value.contents.browseId).toBe('UCX0001')
+    expect(read.ok && read.value.contents.tracks).toHaveLength(93)
+    const failing = setup((script) =>
+      script.includes('VLP0004')
+        ? { ok: false, reason: 'timeout', detail: 'slow' }
+        : { ok: true, value: artist },
+    )
+    expect((await failing.reader.read('UCX0001')).ok).toBe(false)
+    const bare = setup(() => ({ ok: true, value: { contents: [] } }))
+    expect((await bare.reader.read('UCX0002')).ok).toBe(true)
   })
 
   it('answers from its cache for a minute, and asks once for reads that overlap', async () => {
