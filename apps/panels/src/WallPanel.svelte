@@ -11,6 +11,11 @@
     Settings,
   } from '@better-youtube-music/contracts'
   import BrowseColumn from './BrowseColumn.svelte'
+  import PinnedList from './PinnedList.svelte'
+  import PlayingList from './PlayingList.svelte'
+  import SideColumn from './SideColumn.svelte'
+  import { separatesColumns } from './lib/columns.ts'
+  import { upcomingItems } from './lib/queue-view.ts'
   import CollectionColumn from './CollectionColumn.svelte'
   import SettingsColumn from './SettingsColumn.svelte'
   import SignInPanel from './SignInPanel.svelte'
@@ -47,9 +52,16 @@
   let settingsOpen = $state(false)
   const selectedId = $derived(selected?.browseId ?? null)
   const pinned = $derived(selectedId !== null && pins.some((each) => each.browseId === selectedId))
+
+  /** The Panel fills its window, so the window's width is the Panel's. */
+  let width = $state(window.innerWidth)
+  const separate = $derived(separatesColumns(settings, width))
+  const upcoming = $derived(upcomingItems(queue).length)
 </script>
 
-<div class="columns" class:settings-open={settingsOpen}>
+<svelte:window bind:innerWidth={width} />
+
+<div class="columns" class:settings-open={settingsOpen} class:separate>
   {#if library.status === 'signed-out'}
     <div class="wide"><SignInPanel {onCommand} /></div>
   {:else}
@@ -64,6 +76,7 @@
       {settingsOpen}
       onSettings={() => (settingsOpen = !settingsOpen)}
       bind:query={searchText}
+      {separate}
     />
     {#if settingsOpen}
       <SettingsColumn {settings} {screens} {onCommand} onDone={() => (settingsOpen = false)} />
@@ -76,6 +89,14 @@
         onClose={() => (selected = null)}
         load={loadCollection}
       />
+    {/if}
+    {#if separate}
+      <SideColumn title="Pinned" count={pins.length} countLabel={`${pins.length} pinned`}>
+        <PinnedList {pins} selected={selectedId} onSelect={(collection) => (selected = collection)} />
+      </SideColumn>
+      <SideColumn title="Playing" count={upcoming} countLabel={`${upcoming} songs playing`}>
+        <PlayingList {queue} {onCommand} />
+      </SideColumn>
     {/if}
   {/if}
 </div>
@@ -90,8 +111,13 @@
     height: 100%;
   }
 
+  /* Wide (2200 px and more): Browse, Contents, then Pinned and Playing, four equal columns. */
+  .separate {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .wide {
-    grid-column: span 2;
+    grid-column: 1 / -1;
     min-height: 0;
   }
 
@@ -106,10 +132,6 @@
   @media (max-width: 900px) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .wide {
-      grid-column: span 1;
     }
 
     .columns > :global(.collection) {

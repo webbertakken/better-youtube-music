@@ -25,6 +25,16 @@ The panel stands under the video, in the left half of the wall; the right half i
 One row, exactly the panel high; each column scrolls inside it.
 Below 900 px wide, only Browse remains.
 
+From 2200 px wide, with "Separate columns" on (see [layouts.md](../006-wall/layouts.md#columns)), four equal columns:
+Browse, Contents, Pinned, Playing; every header ends on one line.
+
+- Browse's switch then holds Playlists, Artists and Albums; a view that moved out leaves Browse on Playlists.
+- Pinned: its heading and count, then the pinned rows as in Browse (pressing opens in Contents), or
+  "Pin a playlist, artist or album to keep it here."
+- Playing: its heading and the count of songs playing, then the queue and Autoplay as in Browse.
+- Search still groups Pinned and Playing among its results (default).
+- Contents keeps "Playing now" while nothing is picked: the song's story, where the Playing column is the queue.
+
 ### Sign in
 
 While Pear is signed out, one panel takes the place of both columns:

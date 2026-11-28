@@ -19,6 +19,8 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  /* A column header's row: as tall as Browse's switch, so every column's header ends on one line. */
+  --header-row: 46px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   color-scheme: dark;
@@ -47,6 +49,11 @@ body,
 
 body {
   overflow: hidden;
+}
+
+/* No lone word on a paragraph's last line. */
+p {
+  text-wrap: pretty;
 }
 
 ::selection {

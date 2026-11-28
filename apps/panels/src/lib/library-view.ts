@@ -38,3 +38,6 @@ export const sortCollections = (
   const direction = order === 'a-z' ? 1 : -1
   return collections.toSorted((one, other) => direction * byTitle.compare(one.title, other.title))
 }
+
+/** Pinned, empty: in Browse's switch and in its own column alike. */
+export const NO_PINS_TEXT = 'Pin a playlist, artist or album to keep it here.'

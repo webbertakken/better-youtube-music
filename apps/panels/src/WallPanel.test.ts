@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/svelte'
+import { fireEvent, render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import WallPanel from './WallPanel.svelte'
 import { IDLE_PLAYER } from '@better-youtube-music/contracts'
 import { SCREENS, SETTINGS, collection, queueItem, track } from './test-data.ts'
@@ -131,5 +131,100 @@ describe('WallPanel', () => {
       area: { x: window.screenX, y: window.screenY + frame, width: 1668, height: 720 },
     })
     box.mockRestore()
+  })
+})
+
+const NARROW = window.innerWidth
+const wide = (width: number) => {
+  window.innerWidth = width
+  window.dispatchEvent(new Event('resize'))
+}
+const panel = (overrides: Partial<{ settings: typeof SETTINGS | null }> = {}) =>
+  render(WallPanel, {
+    player: IDLE_PLAYER,
+    queue: QUEUE,
+    library: LIBRARY,
+    pins: [collection('playlist', 'PL1')],
+    settings: SETTINGS,
+    screens: SCREENS,
+    onCommand: vi.fn(),
+    loadCollection: async (browseId: string) => ({
+      ok: true as const,
+      value: { browseId, summary: '', tracks: [] },
+    }),
+    ...overrides,
+  })
+const headings = () =>
+  screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+
+describe('WallPanel, wide', () => {
+  afterEach(() => wide(NARROW))
+
+  it('stands Pinned and Playing in their own columns from 2200 px', async () => {
+    wide(2200)
+    panel()
+    expect(headings()).toEqual(['Browse', 'Playing now', 'Pinned', 'Playing'])
+    const show = within(screen.getByRole('group', { name: 'Show' }))
+    expect(show.getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
+      'Playlists',
+      'Artists',
+      'Albums',
+    ])
+    const pinned = within(screen.getByRole('region', { name: 'Pinned' }))
+    expect(pinned.getByLabelText('1 pinned')).toHaveTextContent('1')
+    await userEvent.click(pinned.getByRole('button', { name: /PL1/u }))
+    expect(screen.getByRole('heading', { level: 2, name: /PL1/u })).toBeInTheDocument()
+    const playing = within(screen.getByRole('region', { name: 'Playing' }))
+    expect(playing.getByLabelText('1 songs playing')).toHaveTextContent('1')
+    expect(playing.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()
+  })
+
+  it('says what Pinned holds when nothing is pinned, and counts nothing playing', () => {
+    wide(2560)
+    render(WallPanel, {
+      player: IDLE_PLAYER,
+      queue: { items: [], autoplay: [] },
+      library: LIBRARY,
+      pins: [],
+      settings: SETTINGS,
+      screens: SCREENS,
+      onCommand: vi.fn(),
+    })
+    const pinned = within(screen.getByRole('region', { name: 'Pinned' }))
+    expect(pinned.getByRole('status')).toHaveTextContent(
+      'Pin a playlist, artist or album to keep it here.',
+    )
+    expect(pinned.queryByLabelText('0 pinned')).toBeNull()
+  })
+
+  it('keeps two columns below 2200 px, with Separate columns off, and until settings arrive', async () => {
+    wide(2199)
+    panel()
+    expect(headings()).toEqual(['Browse', 'Playing now'])
+    wide(2560)
+    await fireEvent(window, new Event('resize'))
+    expect(headings()).toEqual(['Browse', 'Playing now', 'Pinned', 'Playing'])
+  })
+
+  it('folds Pinned and Playing back into Browse when Separate columns is off', () => {
+    wide(2560)
+    panel({ settings: { ...SETTINGS, separateColumns: false } })
+    expect(headings()).toEqual(['Browse', 'Playing now'])
+  })
+
+  it('splits once the settings say so, not before', () => {
+    wide(2560)
+    panel({ settings: null })
+    expect(headings()).toEqual(['Browse', 'Playing now'])
+  })
+
+  it('leaves a Browse view that moved into its own column for Playlists', async () => {
+    wide(2199)
+    const { rerender } = panel()
+    await userEvent.click(screen.getByRole('button', { name: 'Pinned' }))
+    wide(2560)
+    await rerender({})
+    const show = within(screen.getByRole('group', { name: 'Show' }))
+    expect(show.getByRole('button', { name: 'Playlists' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

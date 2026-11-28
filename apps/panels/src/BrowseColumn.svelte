@@ -10,7 +10,7 @@
   import SearchResults from './SearchResults.svelte'
   import PlayingList from './PlayingList.svelte'
   import { type ApiResult, searchYouTubeMusic } from './lib/bridge-api.ts'
-  import { type SortOrder, sortCollections } from './lib/library-view.ts'
+  import { NO_PINS_TEXT, type SortOrder, sortCollections } from './lib/library-view.ts'
   import { upcomingItems } from './lib/queue-view.ts'
 
   type Props = {
@@ -27,6 +27,8 @@
     onSettings: () => void
     /** What the search field holds; bound, so the Cinema Panel never hides while it holds text. */
     query?: string
+    /** Pinned and Playing stand as their own columns: the switch holds the library alone. */
+    separate?: boolean
   }
 
   let {
@@ -40,6 +42,7 @@
     settingsOpen,
     onSettings,
     query = $bindable(''),
+    separate = false,
   }: Props = $props()
 
   let cog = $state<HTMLButtonElement>()
@@ -52,7 +55,8 @@
 
   type View = 'playlist' | 'artist' | 'album' | 'pinned' | 'playing'
 
-  const VIEWS: readonly View[] = ['playlist', 'artist', 'album', 'pinned', 'playing']
+  const ALL_VIEWS: readonly View[] = ['playlist', 'artist', 'album', 'pinned', 'playing']
+  const LIBRARY_VIEWS: readonly View[] = ['playlist', 'artist', 'album']
   const LABELS: Readonly<Record<View, string>> = {
     playlist: 'Playlists',
     artist: 'Artists',
@@ -73,7 +77,10 @@
     unavailable: 'Your library is out of reach. Quit Pear, then press the Wall key.',
   } as const
 
-  let view = $state<View>('playlist')
+  let picked = $state<View>('playlist')
+  const views = $derived(separate ? LIBRARY_VIEWS : ALL_VIEWS)
+  /** A view that moved into its own column leaves Browse on Playlists. */
+  const view = $derived(views.includes(picked) ? picked : 'playlist')
   let order = $state<SortOrder>('a-z')
 
   const searching = $derived(query.trim() !== '')
@@ -88,7 +95,7 @@
   const note = $derived(
     shelf === null
       ? items.length === 0
-        ? 'Pin a playlist, artist or album to keep it here.'
+        ? NO_PINS_TEXT
         : null
       : library.status !== 'ready' && items.length === 0
         ? STATUS_TEXT[library.status]
@@ -99,7 +106,7 @@
 
   /** Picking a view leaves a search: the view is what the operator asked to see. */
   const show = (next: View): void => {
-    view = next
+    picked = next
     query = ''
   }
 </script>
@@ -108,7 +115,7 @@
   <h2 id="browse-heading" class="visually-hidden">Browse</h2>
 
   <header>
-    <Segmented label="Show" options={VIEWS} labels={LABELS} value={searching ? null : view} onPick={show} />
+    <Segmented label="Show" options={views} labels={LABELS} value={searching ? null : view} onPick={show} />
     <div class="aside">
       {#if !searching && count > 0}
         <span class="count numeric" aria-label={countLabel}>{count}</span>
@@ -184,7 +191,9 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+    min-height: var(--header-row);
     padding: var(--space-5) var(--space-5) var(--space-3) var(--space-3);
+    box-sizing: content-box;
   }
 
   .aside {
