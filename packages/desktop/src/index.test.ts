@@ -5,6 +5,8 @@ import {
   parseWindows,
   placeWindow,
   raiseWindow,
+  isSameWindow,
+  readActiveWindow,
   readPointer,
   readStacking,
   stackWindow,
@@ -107,5 +109,24 @@ describe('readPointer', () => {
     expect(await readPointer(run)).toEqual({ x: 120, y: -4 })
     expect(runs).toEqual(['xdotool getmouselocation --shell'])
     expect(await readPointer(recorder('X=1\n').run)).toBeNull()
+  })
+})
+
+const NO_FOCUS: Run = async () => ({ code: 1, stdout: '', stderr: 'no window' })
+
+describe('readActiveWindow', () => {
+  it('reads the focused window as wmctrl names it, or null when none has focus', async () => {
+    const { run, runs } = recorder('44040195\n')
+    expect(await readActiveWindow(run)).toBe('0x02a00003')
+    expect(runs).toEqual(['xdotool getactivewindow'])
+    expect(await readActiveWindow(NO_FOCUS)).toBeNull()
+    expect(await readActiveWindow(recorder('\n').run)).toBeNull()
+  })
+})
+
+describe('isSameWindow', () => {
+  it('compares ids by value, whatever their padding', () => {
+    expect(isSameWindow('0x2a00003', '0x02a00003')).toBe(true)
+    expect(isSameWindow('0x2a00003', '0x2a00004')).toBe(false)
   })
 })

@@ -35,9 +35,17 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
   pointer gives it no focus, while Super+M does (default).
   The pointer resting over the Panel counts as use (default).
   `better-youtube-music panel` shows or hides it; Super+M runs it (a Cinnamon custom shortcut). No Stream Deck key.
+- The bottom edge is the Player's lowest 2 px; resting is staying there 400 ms; the pointer leaves it before it
+  shows the Panel again (default). The bridge reads the pointer every 150 ms while in Cinema, never moving it.
+- Use is a pointer move, a press, a key or a wheel in the Panel; the Panel's own page keeps the 8 s.
+  The bridge refuses an idle hide while the pointer is over the Panel, and the page counts again (default).
+- Hiding a Panel that Super+M focused gives the focus back to the window that held it (default).
+- `restore` stacks the Panel below the Player (hidden); in Half screen and Multi-screen it stacks it as a normal
+  window again (default).
+- Outside Cinema the Panel always shows: `panel` is refused with that reason (default).
 - Studio (later): a large Player with the Panel's columns beside it.
-- A turned-on Stream stands as a corner picture over the Player (bottom right, a quarter of its width, 16:9)
-  (default).
+- A turned-on Stream stands as a corner picture over the Player, kept above it: top right, a quarter of its width,
+  16:9 (default). Top, not bottom, so the shown Panel never covers it.
 
 ## Multi-screen
 

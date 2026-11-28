@@ -5,10 +5,14 @@ import { access, chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promi
 import { homedir, hostname } from 'node:os'
 import { dirname, join } from 'node:path'
 import { formatLogLine } from '@better-youtube-music/log'
+import { togglePanel } from './panel.ts'
 import { restore } from './restore.ts'
 import type { System } from './system.ts'
 
-const USAGE = `better-youtube-music restore   Place the Player, the Panel and the Stream by the layout in Settings, starting what is missing.`
+const USAGE = [
+  'better-youtube-music restore   Place the Player, the Panel and the Stream by the layout in Settings, starting what is missing.',
+  'better-youtube-music panel     In Cinema, show the Panel over the Player (with focus) or hide it again.',
+].join('\n')
 
 const system: System = {
   home: homedir(),
@@ -57,15 +61,23 @@ const system: System = {
       },
       () => false,
     ),
+  post: (url, body) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5_000),
+    }).then(
+      async (response) => ({ status: response.status, text: await response.text() }),
+      () => null,
+    ),
 }
+
+const log = (event: string, fields?: Readonly<Record<string, string | number | boolean>>) =>
+  console.log(formatLogLine('wall', event, fields))
 
 const [verb] = process.argv.slice(2)
-if (verb !== 'restore') {
-  console.log(USAGE)
-  process.exit(verb === undefined || verb === '--help' || verb === '-h' ? 0 : 2)
-}
-
-const restored = await restore(system, (event, fields) =>
-  console.log(formatLogLine('wall', event, fields)),
-)
-process.exit(restored ? 0 : 1)
+if (verb === 'restore') process.exit((await restore(system, log)) ? 0 : 1)
+if (verb === 'panel') process.exit((await togglePanel(system, log)) ? 0 : 1)
+console.log(USAGE)
+process.exit(verb === undefined || verb === '--help' || verb === '-h' ? 0 : 2)

@@ -92,3 +92,18 @@ export const readPointer = async (run: Run): Promise<Point | null> => {
   const y = /^Y=(-?\d+)$/mu.exec(stdout)?.[1]
   return x === undefined || y === undefined ? null : { x: Number(x), y: Number(y) }
 }
+
+/** Ids as wmctrl writes them: `0x` and eight hex digits. */
+const WINDOW_ID_DIGITS = 8
+
+/** The window with the keyboard focus (`xdotool getactivewindow`, decimal), as wmctrl names it; null when none. */
+export const readActiveWindow = async (run: Run): Promise<string | null> => {
+  const { code, stdout } = await run('xdotool', ['getactivewindow'])
+  const decimal = stdout.trim()
+  if (code !== 0 || !/^\d+$/u.test(decimal)) return null
+  return `0x${Number(decimal).toString(16).padStart(WINDOW_ID_DIGITS, '0')}`
+}
+
+/** wmctrl pads ids and xprop does not: compare them by value. */
+export const isSameWindow = (one: string, other: string): boolean =>
+  Number.parseInt(one, 16) === Number.parseInt(other, 16)

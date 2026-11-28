@@ -136,6 +136,16 @@ export type BridgeMessage =
   | { readonly type: 'pins'; readonly pins: readonly Collection[] }
   | { readonly type: 'settings'; readonly settings: Settings }
   | { readonly type: 'screens'; readonly screens: readonly Screen[] }
+  | { readonly type: 'panel-visibility'; readonly visibility: PanelVisibility }
+
+/** Outside Cinema the Panel always shows; in Cinema it is shown over the Player or hidden below it. */
+export type PanelVisibility = 'always' | 'shown' | 'hidden'
+
+/** In Cinema, the shown Panel hides after this long without use (docs/specs/006-wall/layouts.md). */
+export const CINEMA_IDLE_MS = 8_000
+
+/** The Panel's window title: how `restore` and the bridge find its window. */
+export const PANEL_WINDOW_TITLE = 'Better YouTube Music · Queue'
 
 /** A rectangle on the X11 screen, in pixels: where a panel asks Pear's window to stand. */
 export type ScreenArea = {
@@ -169,6 +179,10 @@ export type Command =
   | { readonly type: 'pin-collection'; readonly browseId: string }
   | { readonly type: 'unpin-collection'; readonly browseId: string }
   | { readonly type: 'set-settings'; readonly settings: Settings }
+  /** Cinema: shows the Panel over the Player with focus, or hides it (`better-youtube-music panel`, Super+M). */
+  | { readonly type: 'toggle-panel' }
+  /** Cinema: the Panel's page hides it after a spell without use. */
+  | { readonly type: 'hide-panel' }
 
 export const BRIDGE_PORT = 26539
 
@@ -204,11 +218,11 @@ export type Settings = {
   readonly multiScreen: { readonly roles: Readonly<Record<string, ScreenRole>> }
   /** Whether the Stream window shows. */
   readonly stream: boolean
-  /** Pinned and Up next as their own columns once the Panel is wide enough. */
+  /** Pinned and Playing as their own columns once the Panel is wide enough. */
   readonly separateColumns: boolean
 }
 
-/** From this width the Panel gives Pinned and Up next their own columns. */
+/** From this width the Panel gives Pinned and Playing their own columns. */
 export const SEPARATE_COLUMNS_MIN_WIDTH = 2200
 
 /** Multi-screen gives the Player and the Panel a screen each. */

@@ -32,6 +32,7 @@ describe('createWallState', () => {
       { type: 'pins', pins: [] },
       { type: 'settings', settings: defaultSettings([]) },
       { type: 'screens', screens: [] },
+      { type: 'panel-visibility', visibility: 'always' },
     ])
   })
 
@@ -53,6 +54,8 @@ describe('createWallState', () => {
     state.setSettings({ ...defaultSettings([]), stream: true })
     state.setScreens([SCREEN])
     state.setScreens([{ ...SCREEN }])
+    state.setPanelVisibility('always')
+    state.setPanelVisibility('hidden')
     unsubscribe()
     state.setPear('offline')
 
@@ -64,7 +67,9 @@ describe('createWallState', () => {
       'pins',
       'settings',
       'screens',
+      'panel-visibility',
     ])
+    expect(state.panelVisibility()).toBe('hidden')
     expect(state.settings().stream).toBe(true)
     expect(state.screens()).toEqual([SCREEN])
     expect(state.player().isPlaying).toBe(true)

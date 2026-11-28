@@ -4,6 +4,7 @@ import {
   IDLE_PLAYER,
   type Library,
   LOADING_LIBRARY,
+  type PanelVisibility,
   type PearStatus,
   type Player,
   type Queue,
@@ -24,6 +25,7 @@ export type WallState = {
   readonly pins: () => readonly Collection[]
   readonly settings: () => Settings
   readonly screens: () => readonly Screen[]
+  readonly panelVisibility: () => PanelVisibility
   readonly setPear: (pear: PearStatus) => void
   readonly setPlayer: (player: Player) => void
   readonly setQueue: (queue: Queue) => void
@@ -31,6 +33,7 @@ export type WallState = {
   readonly setPins: (pins: readonly Collection[]) => void
   readonly setSettings: (settings: Settings) => void
   readonly setScreens: (screens: readonly Screen[]) => void
+  readonly setPanelVisibility: (visibility: PanelVisibility) => void
 }
 
 /** One slice of state that emits its message when its value really changed. */
@@ -77,6 +80,11 @@ export const createWallState = (): WallState => {
     (value) => ({ type: 'screens', screens: value }),
     emit,
   )
+  const panelVisibility = slice<PanelVisibility>(
+    'always',
+    (value) => ({ type: 'panel-visibility', visibility: value }),
+    emit,
+  )
 
   return {
     snapshot: () => [
@@ -87,6 +95,7 @@ export const createWallState = (): WallState => {
       pins.message(),
       settings.message(),
       screens.message(),
+      panelVisibility.message(),
     ],
     subscribe: (listener) => {
       listeners.add(listener)
@@ -98,6 +107,7 @@ export const createWallState = (): WallState => {
     pins: pins.get,
     settings: settings.get,
     screens: screens.get,
+    panelVisibility: panelVisibility.get,
     setPear: pear.set,
     setPlayer: player.set,
     setQueue: queue.set,
@@ -105,5 +115,6 @@ export const createWallState = (): WallState => {
     setPins: pins.set,
     setSettings: settings.set,
     setScreens: screens.set,
+    setPanelVisibility: panelVisibility.set,
   }
 }

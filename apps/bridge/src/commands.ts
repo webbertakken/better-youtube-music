@@ -11,7 +11,10 @@ export type PearCall = {
   readonly body?: unknown
 }
 
+/** Commands that carry nothing but their type. */
 const SIMPLE = new Set([
+  'toggle-panel',
+  'hide-panel',
   'toggle-play',
   'next',
   'previous',
@@ -132,6 +135,8 @@ export type WallCommand = Extract<
       | 'pin-collection'
       | 'unpin-collection'
       | 'set-settings'
+      | 'toggle-panel'
+      | 'hide-panel'
   }
 >
 export type PearCommand = Exclude<Command, WallCommand>
@@ -144,6 +149,8 @@ const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'pin-collection',
   'unpin-collection',
   'set-settings',
+  'toggle-panel',
+  'hide-panel',
 ])
 
 export const isWallCommand = (command: Command): command is WallCommand =>

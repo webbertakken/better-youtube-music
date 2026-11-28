@@ -7,6 +7,8 @@ export type Arrangement = {
   readonly player: Rect
   readonly panel: Rect
   readonly stream: Rect | null
+  /** The Stream is a corner picture: it stands above the Player rather than beside it. */
+  readonly streamOverPlayer: boolean
   /** Cinema: the Panel stands over the Player only when called. */
   readonly panelOnDemand: boolean
 }
@@ -61,11 +63,11 @@ const bottomHalf = (screen: Rect): Rect => {
   return { ...screen, y: screen.y + topHeight, height: screen.height - topHeight }
 }
 
-/** A 16:9 picture in the Player's bottom-right corner, a quarter of its width. */
+/** A 16:9 picture in the Player's top-right corner, a quarter of its width: clear of the Cinema Panel below. */
 const corner = (player: Rect): Rect => {
   const width = Math.round(player.width * STREAM_CORNER_FRACTION)
   const height = Math.round(width * WIDESCREEN)
-  return { x: player.x + player.width - width, y: player.y + player.height - height, width, height }
+  return { x: player.x + player.width - width, y: player.y, width, height }
 }
 
 const area = ({ x, y, width, height }: Screen): Rect => ({ x, y, width, height })
@@ -90,6 +92,7 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
       player: quarter(screen, cells.player),
       panel: quarter(screen, cells.panel),
       stream: stream ? quarter(screen, cells.stream) : null,
+      streamOverPlayer: false,
       panelOnDemand: false,
     }
   }
@@ -101,6 +104,7 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
       player: screen,
       panel: bottomHalf(screen),
       stream: stream ? corner(screen) : null,
+      streamOverPlayer: stream,
       panelOnDemand: true,
     }
   }
@@ -113,6 +117,7 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
     player,
     panel,
     stream: stream ? (streamScreen ?? corner(player)) : null,
+    streamOverPlayer: stream && streamScreen === null,
     panelOnDemand: false,
   }
 }

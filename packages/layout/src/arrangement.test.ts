@@ -24,6 +24,7 @@ describe('arrange, half screen', () => {
       player: { x: 0, y: 0, width: 1280, height: 720 },
       panel: { x: 0, y: 720, width: 1280, height: 720 },
       stream: { x: 1280, y: 0, width: 1280, height: 720 },
+      streamOverPlayer: false,
       panelOnDemand: false,
     })
   })
@@ -74,17 +75,21 @@ describe('arrange, whole screen', () => {
       player: { x: 0, y: 0, width: 2560, height: 1440 },
       panel: { x: 0, y: 720, width: 2560, height: 720 },
       stream: null,
+      streamOverPlayer: false,
       panelOnDemand: true,
     })
   })
 
-  it('stands the Stream as a 16:9 corner picture, a quarter of the Player wide, bottom right', () => {
+  it('stands the Stream over the Player as a 16:9 corner picture, a quarter of it wide, top right', () => {
     const settings = changed({
       mode: 'whole-screen',
       wholeScreen: { screen: 'DP-0', style: 'cinema' },
       stream: true,
     })
-    expect(arrange(settings, DESK)?.stream).toEqual({ x: 6400, y: 720, width: 1280, height: 720 })
+    expect(arrange(settings, DESK)).toMatchObject({
+      stream: { x: 6400, y: 0, width: 1280, height: 720 },
+      streamOverPlayer: true,
+    })
   })
 })
 
@@ -98,16 +103,15 @@ describe('arrange, multi-screen', () => {
       player: { x: 0, y: 0, width: 2560, height: 1440 },
       panel: { x: 2560, y: 0, width: 5120, height: 1440 },
       stream: { x: 7680, y: 0, width: 2560, height: 1440 },
+      streamOverPlayer: false,
       panelOnDemand: false,
     })
   })
 
   it('stands a Stream with no screen as a corner picture over the Player, and shows none while off', () => {
-    expect(arrange(changed({ mode: 'multi-screen', stream: true }), DESK)?.stream).toEqual({
-      x: 1920,
-      y: 1080,
-      width: 640,
-      height: 360,
+    expect(arrange(changed({ mode: 'multi-screen', stream: true }), DESK)).toMatchObject({
+      stream: { x: 1920, y: 0, width: 640, height: 360 },
+      streamOverPlayer: true,
     })
     const roles = { 'DP-2': 'player', 'DP-0': 'panel', 'HDMI-1': 'stream' } as const
     expect(

@@ -108,6 +108,7 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
         : url.includes(':26541')
           ? system.devtoolsUp
           : system.bridgeUp,
+    post: async () => null,
     ...overrides,
   }
   return system
@@ -317,6 +318,19 @@ describe('roleStep', () => {
       'wmctrl -i -r 0x01 -b remove,fullscreen',
       'xprop -id 0x01 -f _MOTIF_WM_HINTS 32c -set _MOTIF_WM_HINTS 2, 0, 0, 0, 0',
       'wmctrl -i -r 0x01 -e 0,0,0,1280,720',
+      'wmctrl -i -r 0x01 -b remove,above,below',
+    ])
+  })
+
+  it('stacks a window below or above the others, and says so', async () => {
+    const system = fake()
+    expect(await roleStep(system, 'player', TOP_LEFT, 'below')).toMatchObject({
+      ok: true,
+      detail: 'placed at 1280×720+0+0, stacked below',
+    })
+    expect(system.runs.slice(-2)).toEqual([
+      'wmctrl -i -r 0x01 -b remove,above',
+      'wmctrl -i -r 0x01 -b add,below',
     ])
   })
 
@@ -463,6 +477,23 @@ describe('restore', () => {
       expect.arrayContaining([
         'wmctrl -i -r 0x01 -e 0,1280,0,1280,720',
         'wmctrl -i -r 0x0c -e 0,0,0,1280,720',
+      ]),
+    )
+  })
+})
+
+describe('restore, whole screen', () => {
+  it('stacks the Cinema Panel below the Player and the corner Stream above it', async () => {
+    const system = fake({ pearRunning: false })
+    const settings = { ...defaultSettings([]), mode: 'whole-screen' as const, stream: true }
+    system.files.set(SETTINGS_FILE, settingsText(settings))
+    const logs: unknown[] = []
+    expect(await restore(system, (event, fields) => logs.push([event, fields]))).toBe(true)
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        ['player ok', { detail: 'placed at 2560×1440+0+0' }],
+        ['panel ok', { detail: 'placed at 2560×720+0+720, stacked below' }],
+        ['stream ok', { detail: 'placed at 640×360+1920+0, stacked above' }],
       ]),
     )
   })

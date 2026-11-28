@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PearClient, PearResult } from '@better-youtube-music/pear'
 import type { Collection } from '@better-youtube-music/contracts'
+import type { CinemaOutcome } from './cinema-panel.ts'
 import type { CollectionRead } from './collection-reader.ts'
 import { QUEUE_SETTLE_MS, createCommandRunner } from './command-runner.ts'
 import type { PageResult, PearPage } from './pear-page.ts'
@@ -38,6 +39,7 @@ const setup = (
     pearWindow?: boolean
     collection?: CollectionRead
     settingsSave?: SettingsSave
+    cinema?: CinemaOutcome
   } = {},
 ) => {
   const calls: string[] = []
@@ -70,6 +72,7 @@ const setup = (
   })
   const read: string[] = []
   const shown: unknown[] = []
+  const panel: string[] = []
   const runner = createCommandRunner({
     client,
     page,
@@ -97,9 +100,19 @@ const setup = (
       },
     },
     restorer: { request: async () => void restores.push('restore') },
+    cinema: {
+      toggle: async () => {
+        panel.push('toggle')
+        return options.cinema ?? { ok: true }
+      },
+      hide: async () => {
+        panel.push('hide')
+        return options.cinema ?? { ok: true }
+      },
+    },
     log: (event) => logs.push(event),
   })
-  return { runner, calls, scripts, refreshed, logs, state, shown, read, saved, restores }
+  return { runner, calls, scripts, refreshed, logs, state, shown, read, saved, restores, panel }
 }
 
 describe('createCommandRunner', () => {
@@ -109,6 +122,15 @@ describe('createCommandRunner', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('shows, hides and idles the Cinema Panel, passing on a refusal', async () => {
+    const { runner, panel } = setup()
+    expect(await runner.run({ type: 'toggle-panel' })).toEqual({ ok: true })
+    expect(await runner.run({ type: 'hide-panel' })).toEqual({ ok: true })
+    expect(panel).toEqual(['toggle', 'hide'])
+    const refusal = { ok: false, status: 409, error: 'The pointer is over the Panel' } as const
+    expect(await setup({ cinema: refusal }).runner.run({ type: 'hide-panel' })).toEqual(refusal)
   })
 
   it('saves settings and applies them with a restore', async () => {

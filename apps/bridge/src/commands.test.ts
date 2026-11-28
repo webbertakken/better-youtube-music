@@ -54,6 +54,8 @@ describe('parseCommand', () => {
       browseId: 'VLLM',
       videoId: 'vV0241',
     })
+    expect(ok({ type: 'toggle-panel' })).toEqual({ type: 'toggle-panel' })
+    expect(ok({ type: 'hide-panel' })).toEqual({ type: 'hide-panel' })
     expect(ok({ type: 'set-settings', settings: { mode: 'x' } })).toEqual({
       type: 'set-settings',
       settings: { mode: 'x' },
@@ -172,6 +174,8 @@ describe('isWallCommand', () => {
     expect(isWallCommand({ type: 'unpin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'play-song', videoId: 'v' })).toBe(true)
     expect(isWallCommand({ type: 'set-settings', settings: defaultSettings([]) })).toBe(true)
+    expect(isWallCommand({ type: 'toggle-panel' })).toBe(true)
+    expect(isWallCommand({ type: 'hide-panel' })).toBe(true)
     expect(isWallCommand({ type: 'next' })).toBe(false)
   })
 })

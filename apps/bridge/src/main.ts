@@ -12,6 +12,7 @@ import { createLrclib } from './lrclib.ts'
 import { createNowPlayingReader } from './now-playing-reader.ts'
 import { createSongStories } from './song-story.ts'
 import { type GetJson, USER_AGENT, WEB_TIMEOUT_MS } from './web.ts'
+import { createCinemaPanel } from './cinema-panel.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { createPearWindow } from './pear-window.ts'
 import { watchSignIn } from './sign-in-watch.ts'
@@ -120,6 +121,7 @@ watchSignIn(state, () => {
   log('sign-in.done', { next: 'better-youtube-music restore' })
   void restorer.request()
 })
+const cinema = createCinemaPanel({ run, host: hostname(), state, log })
 const runner = createCommandRunner({
   client,
   page,
@@ -129,6 +131,7 @@ const runner = createCommandRunner({
   link,
   settings,
   restorer,
+  cinema,
   log,
 })
 
@@ -160,11 +163,13 @@ server.on('error', (error) => {
 server.listen(BRIDGE_PORT, HOST, () => {
   log('listening', { url: `http://${HOST}:${BRIDGE_PORT}` })
   link.start()
+  cinema.start()
 })
 
 const shutdown = (signal: string): void => {
   log('stopping', { signal })
   link.stop()
+  cinema.stop()
   void close().then(() => process.exit(0))
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'))

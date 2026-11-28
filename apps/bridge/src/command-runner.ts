@@ -14,6 +14,7 @@ import {
   isWallCommand,
   toPearCall,
 } from './commands.ts'
+import type { CinemaPanel } from './cinema-panel.ts'
 import type { CollectionReader } from './collection-reader.ts'
 import type { PearLink } from './pear-link.ts'
 import type { PageFailure, PearPage } from './pear-page.ts'
@@ -44,6 +45,7 @@ export type CommandRunnerOptions = {
   readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState'>
   readonly settings: Pick<SettingsStore, 'save'>
   readonly restorer: RestoreRunner
+  readonly cinema: Pick<CinemaPanel, 'toggle' | 'hide'>
   readonly log: Log
 }
 
@@ -66,6 +68,7 @@ export const createCommandRunner = ({
   link,
   settings,
   restorer,
+  cinema,
   log,
 }: CommandRunnerOptions) => {
   /** A navigation to play, as a click does; the queue is re-read once YouTube Music has loaded it. */
@@ -149,6 +152,10 @@ export const createCommandRunner = ({
         void restorer.request()
         return { ok: true }
       }
+      case 'toggle-panel':
+        return cinema.toggle()
+      case 'hide-panel':
+        return cinema.hide()
       // unpin-collection: the last wall command, so no path falls out of the switch.
       default:
         state.setPins(unpin(state.pins(), command.browseId))

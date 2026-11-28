@@ -61,6 +61,7 @@ const start = async (options: { panels?: boolean } = {}) => {
       },
       settings: { save: async () => ({ ok: true }) },
       restorer: { request: async () => undefined },
+      cinema: { toggle: async () => ({ ok: true }), hide: async () => ({ ok: true }) },
       log: (event) => logs.push(event),
     }),
     collections,
@@ -371,6 +372,7 @@ describe('bridge socket', () => {
       'pins',
       'settings',
       'screens',
+      'panel-visibility',
       'pear',
     ])
     panel.close()

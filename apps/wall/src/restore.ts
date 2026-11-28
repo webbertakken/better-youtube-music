@@ -2,6 +2,7 @@ import type { Log } from '@better-youtube-music/log'
 import { join } from 'node:path'
 import {
   BRIDGE_PORT,
+  PANEL_WINDOW_TITLE,
   PEAR_DEVTOOLS_PORT,
   STREAM_SECRET_NAME,
 } from '@better-youtube-music/contracts'
@@ -9,10 +10,12 @@ import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
 import { streamUrl } from './stream.ts'
 import {
   type Rect,
+  type Stacking,
   type WindowInfo,
   isPearWindow,
   listWindows,
   placeWindow,
+  stackWindow,
 } from '@better-youtube-music/desktop'
 import {
   type Arrangement,
@@ -49,7 +52,7 @@ export const STREAM_PROBE_SECONDS = 8
 export type Role = 'player' | 'panel' | 'stream'
 
 const ROLE_TITLES: Readonly<Record<Exclude<Role, 'player'>, string>> = {
-  panel: 'Better YouTube Music · Queue',
+  panel: PANEL_WINDOW_TITLE,
   stream: 'Better YouTube Music · Stream',
 }
 
@@ -256,7 +259,13 @@ const launchRole = async (
 const place = (system: System, window: WindowInfo, rect: Rect): Promise<void> =>
   placeWindow(system.run, window.id, rect)
 
-export const roleStep = async (system: System, role: Role, rect: Rect): Promise<StepOutcome> => {
+/** Places a role's window, opening it when missing, then stacks it: the Cinema Panel waits below the Player. */
+export const roleStep = async (
+  system: System,
+  role: Role,
+  rect: Rect,
+  stacking: Stacking = 'normal',
+): Promise<StepOutcome> => {
   let window = findRoleWindow(await windowsOf(system), role)
   if (window === null) {
     // Pear is started by its own step; its window maps a moment after its API answers.
@@ -270,7 +279,9 @@ export const roleStep = async (system: System, role: Role, rect: Rect): Promise<
       return failed(role, `no window appeared within ${WINDOW_TIMEOUT_MS / 1000} s`)
   }
   await place(system, window, rect)
-  return ok(role, `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`)
+  await stackWindow(system.run, window.id, stacking)
+  const placed = `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`
+  return ok(role, stacking === 'normal' ? placed : `${placed}, stacked ${stacking}`)
 }
 
 /** A Stream that is off has no window: an open one is closed. */
@@ -324,11 +335,23 @@ export const restore = async (system: System, log: Log): Promise<boolean> => {
         ? await roleStep(system, 'player', arrangement.player)
         : failed('player', 'skipped: Pear is not running'),
     )
-    record(await roleStep(system, 'panel', arrangement.panel))
+    record(
+      await roleStep(
+        system,
+        'panel',
+        arrangement.panel,
+        arrangement.panelOnDemand ? 'below' : 'normal',
+      ),
+    )
     record(
       arrangement.stream === null
         ? await streamOffStep(system)
-        : await roleStep(system, 'stream', arrangement.stream),
+        : await roleStep(
+            system,
+            'stream',
+            arrangement.stream,
+            arrangement.streamOverPlayer ? 'above' : 'normal',
+          ),
     )
   }
 

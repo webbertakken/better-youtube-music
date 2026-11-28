@@ -22,4 +22,9 @@ export type System = {
   readonly sleep: (ms: number) => Promise<void>
   /** Whether a GET of the url answers at all (any status). */
   readonly answers: (url: string) => Promise<boolean>
+  /** POSTs a JSON body; the status and text of the answer, or null when nothing answers. */
+  readonly post: (
+    url: string,
+    body: unknown,
+  ) => Promise<{ readonly status: number; readonly text: string } | null>
 }
