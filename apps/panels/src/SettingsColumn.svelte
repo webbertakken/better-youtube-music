@@ -9,6 +9,7 @@
     SEPARATE_COLUMNS_MIN_WIDTH,
     type Settings,
   } from '@better-youtube-music/contracts'
+  import DeskMap from './DeskMap.svelte'
   import HalfScreenMap from './HalfScreenMap.svelte'
   import Segmented from './Segmented.svelte'
   import Toggle from './Toggle.svelte'
@@ -78,43 +79,36 @@
         </p>
 
         {#if current.mode === 'half-screen'}
-          <label class="field">
-            <span>Screen</span>
-            <select
-              value={`${current.halfScreen.screen}`}
-              onchange={(event) =>
-                change({ ...current, halfScreen: { ...current.halfScreen, screen: event.currentTarget.value } })}
-            >
-              {#each screens as screen (screen.name)}
-                <option value={`${screen.name}`}>{`${screenLabel(screen)}`}</option>
-              {/each}
-            </select>
-          </label>
-          {@const halfScreen = screens.find((each) => each.name === current.halfScreen.screen)}
-          {#if halfScreen !== undefined}
-            <div class="field stacked">
-              <span>Where</span>
-              <HalfScreenMap
-                settings={current}
-                screen={halfScreen}
-                onPick={(half) => change({ ...current, halfScreen: half })}
-              />
-              <p class="hint">Pick a half near its edge; press the half in use to swap the video and the panel.</p>
-            </div>
-          {/if}
+          <div class="field stacked">
+            <span>Where</span>
+            <DeskMap {screens}>
+              {#snippet screen(each)}
+                <HalfScreenMap
+                  settings={current}
+                  screen={each}
+                  onPick={(half) => change({ ...current, halfScreen: half })}
+                />
+              {/snippet}
+            </DeskMap>
+            <p class="hint">Pick a half near its edge on any screen; press the half in use to swap the video and the panel.</p>
+          </div>
         {:else if current.mode === 'whole-screen'}
-          <label class="field">
-            <span>Screen</span>
-            <select
-              value={`${current.wholeScreen.screen}`}
-              onchange={(event) =>
-                change({ ...current, wholeScreen: { ...current.wholeScreen, screen: event.currentTarget.value } })}
-            >
-              {#each screens as screen (screen.name)}
-                <option value={`${screen.name}`}>{`${screenLabel(screen)}`}</option>
-              {/each}
-            </select>
-          </label>
+          <div class="field stacked">
+            <span>Where</span>
+            <DeskMap {screens}>
+              {#snippet screen(each)}
+                {@const inUse = current.wholeScreen.screen === each.name}
+                <button
+                  class="whole"
+                  aria-label={`Whole of ${each.name}`}
+                  aria-pressed={inUse}
+                  onclick={() => change({ ...current, wholeScreen: { ...current.wholeScreen, screen: each.name } })}
+                >
+                  {#if inUse}Video{/if}
+                </button>
+              {/snippet}
+            </DeskMap>
+          </div>
         {:else}
           <ul class="screens" aria-label="Screens">
             {#each screens as screen (screen.name)}
@@ -242,31 +236,33 @@
     gap: var(--space-2);
   }
 
+  /* A whole screen on the desk: pressed, the video fills it. */
+  .whole {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .whole:hover {
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+  }
+
+  .whole[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--accent) 30%, var(--surface-raised));
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
   .field > span {
     font-weight: 550;
     font-variant-numeric: tabular-nums;
   }
 
-  select {
-    height: 40px;
-    padding: 0 var(--space-3);
-    border-radius: 20px;
-    font: inherit;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    cursor: pointer;
-  }
 
-  select:focus-visible {
-    border-color: var(--accent);
-  }
 
-  option {
-    background: var(--surface-raised);
-    color: var(--ink);
-  }
 
   .screens {
     display: flex;

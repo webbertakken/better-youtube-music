@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Screen } from '@better-youtube-music/contracts'
 import { SETTINGS } from '../test-data.ts'
-import { halfOf, isCurrent, mapZones, percentRect, picked, standing } from './half-screen-map.ts'
+import {
+  halfOf,
+  isCurrent,
+  mapZones,
+  percentRect,
+  picked,
+  standing,
+  zoneName,
+} from './half-screen-map.ts'
 
 const DP_2: Screen = { name: 'DP-2', x: 0, y: 0, width: 2560, height: 1440, primary: false }
 const DP_0: Screen = { name: 'DP-0', x: 2560, y: 0, width: 5120, height: 1440, primary: true }
@@ -64,13 +72,22 @@ describe('picked and isCurrent', () => {
       place: 'right' as const,
     }
     const [left, , topLeft] = mapZones(DP_0)
-    expect(picked(half, topLeft!)).toEqual({ ...half, side: 'top', place: 'left' })
-    expect(picked({ ...half, side: 'top' }, left!)).toEqual({ ...half, side: 'left' })
+    expect(picked(half, topLeft!, DP_0)).toEqual({ ...half, side: 'top', place: 'left' })
+    expect(picked({ ...half, side: 'top' }, left!, DP_0)).toEqual({ ...half, side: 'left' })
+    expect(picked(half, mapZones(DP_2)[2]!, DP_2)).toEqual({ ...half, screen: 'DP-2', side: 'top' })
+    expect(isCurrent(half, left!, { ...DP_0, name: 'DP-9' })).toBe(false)
     expect(isCurrent(half, left!, DP_0)).toBe(true)
     expect(isCurrent({ ...half, side: 'top', place: 'left' }, topLeft!, DP_0)).toBe(true)
     expect(isCurrent({ ...half, side: 'top', place: 'centre' }, topLeft!, DP_0)).toBe(false)
     const top = mapZones(DP_2)[2]!
     expect(isCurrent({ ...half, screen: 'DP-2', side: 'top' }, top, DP_2)).toBe(true)
+  })
+})
+
+describe('zoneName', () => {
+  it('names a part with its screen', () => {
+    expect(zoneName(mapZones(DP_2)[0]!, DP_2)).toBe('Left half of DP-2')
+    expect(zoneName(mapZones(DP_0)[3]!, DP_0)).toBe('Top half, centre, of DP-0')
   })
 })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Settings } from '@better-youtube-music/contracts'
-import { canTurnOff, roleOf, screenLabel, withRole } from './settings-view.ts'
+import { canTurnOff, roleOf, screenLabel, screenName, withRole } from './settings-view.ts'
 
 const SETTINGS: Settings = {
   mode: 'multi-screen',
@@ -54,5 +54,13 @@ describe('screenLabel', () => {
     const screen = { name: 'DP-0', x: 2560, y: 0, width: 5120, height: 1440, primary: true }
     expect(screenLabel(screen)).toBe('DP-0 · 5120 × 1440 · main')
     expect(screenLabel({ ...screen, primary: false })).toBe('DP-0 · 5120 × 1440')
+  })
+})
+
+describe('screenName', () => {
+  it('names a screen, and marks the main one', () => {
+    const screen = { name: 'DP-0', x: 2560, y: 0, width: 5120, height: 1440, primary: true }
+    expect(screenName(screen)).toBe('DP-0 · main')
+    expect(screenName({ ...screen, primary: false })).toBe('DP-0')
   })
 })

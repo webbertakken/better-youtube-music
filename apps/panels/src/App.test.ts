@@ -58,7 +58,10 @@ describe('App', () => {
     at('#/queue')
     render(App, { connection: wall, send: vi.fn() })
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    expect(screen.getByRole('combobox', { name: 'Screen' })).toHaveValue('DP-2')
+    expect(screen.getByRole('button', { name: 'Left half of DP-2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('shows a failed command until the next one succeeds', async () => {

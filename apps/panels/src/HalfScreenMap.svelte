@@ -10,21 +10,21 @@
     mapZones,
     picked,
     standing,
+    zoneName,
   } from './lib/half-screen-map.ts'
 
   type Props = {
     settings: Settings
-    /** The screen the half stands on. */
+    /** One screen of the desk: the half stands on it, or can be moved there. */
     screen: Screen
     onPick: (halfScreen: Settings['halfScreen']) => void
   }
 
   let { settings, screen, onPick }: Props = $props()
 
-  /** The map is never taller than this, so a 16:9 screen does not crowd Settings. */
-  const MAP_MAX_HEIGHT_PX = 200
-
   const half = $derived(settings.halfScreen)
+  /** Whether the half stands on this screen. */
+  const inUse = $derived(half.screen === screen.name)
   const zones = $derived(mapZones(screen))
   const stand = $derived(standing(settings, half, screen))
   const vertical = $derived(half.side === 'left' || half.side === 'right')
@@ -32,7 +32,7 @@
   /** The part pointed at or focused: its half is outlined before it is picked. */
   let previewing = $state<MapZone | null>(null)
   const preview = $derived(
-    previewing === null ? null : halfOf(standing(settings, picked(half, previewing), screen)),
+    previewing === null ? null : halfOf(standing(settings, picked(half, previewing, screen), screen)),
   )
 
   const box = ({ left, top, width, height }: MapRect): string =>
@@ -47,12 +47,7 @@
   })
 </script>
 
-<div
-  class="map"
-  role="group"
-  aria-label={`Where on ${screen.name}`}
-  style={`aspect-ratio: ${screen.width} / ${screen.height}; width: min(100%, ${(MAP_MAX_HEIGHT_PX * screen.width) / screen.height}px)`}
->
+<div class="spots">
   <svg viewBox={`0 0 ${screen.width} ${screen.height}`} preserveAspectRatio="none" aria-hidden="true">
     {#each zones as zone (zone.label)}
       <polygon points={zone.points.map((point) => point.join(',')).join(' ')} vector-effect="non-scaling-stroke" />
@@ -63,23 +58,24 @@
     <button
       class="zone"
       style={clip(zone)}
-      aria-label={zone.label}
+      aria-label={zoneName(zone, screen)}
       aria-pressed={isCurrent(half, zone, screen)}
       onpointerenter={() => (previewing = zone)}
       onpointerleave={() => (previewing = null)}
       onfocus={() => (previewing = zone)}
       onblur={() => (previewing = null)}
-      onclick={() => onPick(picked(half, zone))}
+      onclick={() => onPick(picked(half, zone, screen))}
     ></button>
   {/each}
 
   {#if preview !== null}
     <div class="preview" style={box(preview)} aria-hidden="true"></div>
   {/if}
-  {#if stand.stream !== null}
+  {#if inUse && stand.stream !== null}
     <div class="stream" style={box(stand.stream)} aria-hidden="true">Stream</div>
   {/if}
 
+  {#if inUse}
   <button
     class="half"
     class:vertical
@@ -96,18 +92,16 @@
       {:else}
         <ArrowLeftRight size={14} aria-hidden="true" />
       {/if}
-      Swap
+      <span class="word">Swap</span>
     </span>
   </button>
+  {/if}
 </div>
 
 <style>
-  .map {
-    position: relative;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    overflow: hidden;
+  .spots {
+    position: absolute;
+    inset: 0;
   }
 
   svg {
@@ -166,6 +160,7 @@
 
   /* The half in use: the video and the panel where they stand; pressing it swaps them. */
   .half {
+    container-type: inline-size;
     display: flex;
     flex-direction: row;
     gap: 2px;
@@ -219,6 +214,13 @@
     color: var(--accent-ink);
     font-size: 0.8125rem;
     font-weight: 700;
+  }
+
+  /* On a small screen of the desk the half is narrow: the mark keeps its arrows only. */
+  @container (max-width: 96px) {
+    .word {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

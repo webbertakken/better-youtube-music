@@ -17,26 +17,23 @@ const part = (name: string) => screen.getByRole('button', { name })
 const half = () => part('Swap the video and the panel')
 
 describe('HalfScreenMap', () => {
-  it('draws the screen to scale with the half in use filled, the video first', () => {
+  it('fills the half in use on its screen, the video first, with a part per edge', () => {
     const { container } = show()
-    const map = screen.getByRole('group', { name: 'Where on DP-2' })
-    expect(map.getAttribute('style')).toContain('aspect-ratio: 2560 / 1440')
-    expect(map.getAttribute('style')).toContain('width: min(100%, 355.55')
     expect(half().getAttribute('style')).toBe('left: 0%; top: 0%; width: 50%; height: 100%;')
     expect(half()).toHaveClass('vertical')
     expect(half()).not.toHaveClass('panel-first')
     expect(half()).toHaveTextContent(/^Video\s*Panel\s*Swap$/u)
     expect(container.querySelectorAll('polygon')).toHaveLength(4)
-    expect(part('Left half')).toHaveAttribute('aria-pressed', 'true')
-    expect(part('Top half')).toHaveAttribute('aria-pressed', 'false')
-    expect(part('Left half').getAttribute('style')).toBe(
+    expect(part('Left half of DP-2')).toHaveAttribute('aria-pressed', 'true')
+    expect(part('Top half of DP-2')).toHaveAttribute('aria-pressed', 'false')
+    expect(part('Left half of DP-2').getAttribute('style')).toBe(
       'clip-path: polygon(0% 0%, 50% 50%, 0% 100%);',
     )
   })
 
   it('picks a half by its edge, and swaps the video and the panel from the half in use', async () => {
     const { onPick } = show()
-    await userEvent.click(part('Bottom half'))
+    await userEvent.click(part('Bottom half of DP-2'))
     expect(onPick).toHaveBeenLastCalledWith({ ...SETTINGS.halfScreen, side: 'bottom' })
     await userEvent.click(half())
     expect(onPick).toHaveBeenLastCalledWith({ ...SETTINGS.halfScreen, order: 'panel-first' })
@@ -57,31 +54,40 @@ describe('HalfScreenMap', () => {
   it('outlines the half a part would pick while pointed at or focused', async () => {
     const { container } = show()
     const preview = () => container.querySelector('.preview')?.getAttribute('style') ?? null
-    await fireEvent.pointerEnter(part('Right half'))
+    await fireEvent.pointerEnter(part('Right half of DP-2'))
     expect(preview()).toBe('left: 50%; top: 0%; width: 50%; height: 100%;')
-    await fireEvent.pointerLeave(part('Right half'))
+    await fireEvent.pointerLeave(part('Right half of DP-2'))
     expect(preview()).toBeNull()
-    await fireEvent.focus(part('Bottom half'))
+    await fireEvent.focus(part('Bottom half of DP-2'))
     expect(preview()).toBe('left: 0%; top: 50%; width: 100%; height: 50%;')
-    await fireEvent.blur(part('Bottom half'))
+    await fireEvent.blur(part('Bottom half of DP-2'))
     expect(preview()).toBeNull()
   })
 
-  it('splits a wide screen’s top and bottom in three, and shows a turned-on Stream', async () => {
+  it('offers a screen the half is not on, without a filled half, and moves the half there', async () => {
+    const settings: Settings = { ...SETTINGS, stream: true }
+    const { onPick } = show(settings, DP_0)
+    expect(screen.queryByRole('button', { name: 'Swap the video and the panel' })).toBeNull()
+    expect(screen.queryByText('Stream')).toBeNull()
+    expect(screen.getAllByRole('button', { name: /of DP-0$/u })).toHaveLength(8)
+    expect(part('Top half, centre, of DP-0')).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(part('Bottom half, right, of DP-0'))
+    expect(onPick).toHaveBeenLastCalledWith({
+      ...settings.halfScreen,
+      screen: 'DP-0',
+      side: 'bottom',
+      place: 'right',
+    })
+  })
+
+  it('shows a turned-on Stream beside the half in use', () => {
     const settings: Settings = {
       ...SETTINGS,
       stream: true,
       halfScreen: { screen: 'DP-0', side: 'top', order: 'player-first', place: 'centre' },
     }
-    const { onPick } = show(settings, DP_0)
-    expect(screen.getAllByRole('button', { name: /half/u })).toHaveLength(8)
-    expect(part('Top half, centre')).toHaveAttribute('aria-pressed', 'true')
+    show(settings, DP_0)
+    expect(part('Top half, centre, of DP-0')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Stream')).toBeInTheDocument()
-    await userEvent.click(part('Bottom half, right'))
-    expect(onPick).toHaveBeenLastCalledWith({
-      ...settings.halfScreen,
-      side: 'bottom',
-      place: 'right',
-    })
   })
 })

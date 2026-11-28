@@ -29,17 +29,19 @@ describe('SettingsColumn', () => {
     expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
   })
 
-  it('shows Half screen’s screen and its map, and applies each change at once', async () => {
+  it('shows the desk for Half screen, where one press picks a screen and a half', async () => {
     const { onCommand, sent } = setup()
     const layout = screen.getByRole('group', { name: 'Layout' })
     expect(within(layout).getByRole('button', { name: 'Half screen' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    expect(screen.getByRole('combobox', { name: 'Screen' })).toHaveValue('DP-2')
-    expect(screen.getByRole('option', { name: 'DP-0 · 5120 × 1440 · main' })).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Bottom half' }))
+    expect(screen.queryByRole('combobox', { name: 'Screen' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Left half of DP-2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Bottom half of DP-2' }))
     expect(onCommand).toHaveBeenLastCalledWith({
       type: 'set-settings',
       settings: {
@@ -47,12 +49,12 @@ describe('SettingsColumn', () => {
         halfScreen: { screen: 'DP-2', side: 'bottom', order: 'player-first', place: 'left' },
       },
     })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Screen' }), 'HDMI-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Top half, centre, of DP-0' }))
     expect(sent().halfScreen).toEqual({
-      screen: 'HDMI-1',
-      side: 'left',
+      screen: 'DP-0',
+      side: 'top',
       order: 'player-first',
-      place: 'left',
+      place: 'centre',
     })
     await userEvent.click(within(layout).getByRole('button', { name: 'Whole screen' }))
     expect(sent().mode).toBe('whole-screen')
@@ -60,7 +62,6 @@ describe('SettingsColumn', () => {
 
   it('swaps the video and the panel when the half in use is pressed', async () => {
     const { sent } = setup()
-    expect(screen.getByRole('group', { name: 'Where on DP-2' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Swap the video and the panel' }))
     expect(sent().halfScreen).toEqual({
       screen: 'DP-2',
@@ -70,20 +71,20 @@ describe('SettingsColumn', () => {
     })
   })
 
-  it('shows no map until the half screen’s screen is among the connected ones', () => {
-    setup(SETTINGS, [])
-    expect(screen.queryByRole('group', { name: 'Where on DP-2' })).toBeNull()
-  })
-
   it('shows only the chosen mode’s controls', () => {
     setup({ ...SETTINGS, mode: 'whole-screen' })
-    expect(screen.queryByRole('group', { name: 'Where on DP-2' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Left half of DP-2' })).toBeNull()
     expect(screen.getByText(/this panel rises over it when called/u)).toBeInTheDocument()
   })
 
-  it('picks Whole screen’s screen', async () => {
+  it('picks Whole screen’s screen on the desk, the one in use pressed', async () => {
     const { sent } = setup({ ...SETTINGS, mode: 'whole-screen' })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Screen' }), 'DP-0')
+    expect(screen.getByRole('button', { name: 'Whole of DP-2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Whole of DP-2' })).toHaveTextContent('Video')
+    await userEvent.click(screen.getByRole('button', { name: 'Whole of DP-0' }))
     expect(sent().wholeScreen).toEqual({ screen: 'DP-0', style: 'cinema' })
   })
 
@@ -103,8 +104,10 @@ describe('SettingsColumn', () => {
     expect(sent().multiScreen.roles).toEqual({ 'DP-2': 'panel', 'HDMI-1': 'player' })
   })
 
+  const resized = SCREENS.map((each) => ({ ...each, width: each.width / 2 }))
+
   it.each(['half-screen', 'whole-screen', 'multi-screen'] as const)(
-    'follows the bridge while open in %s: new settings and resized screens',
+    'follows the bridge while open in %s: new settings',
     async (mode) => {
       const view = render(SettingsColumn, {
         settings: { ...SETTINGS, mode },
@@ -112,12 +115,38 @@ describe('SettingsColumn', () => {
         onCommand: vi.fn(),
         onDone: vi.fn(),
       })
-      const resized = SCREENS.map((each) => ({ ...each, width: each.width / 2 }))
       await view.rerender({ settings: { ...SETTINGS, mode, stream: true }, screens: resized })
       expect(screen.getByRole('switch', { name: 'Stream' })).toHaveAttribute('aria-checked', 'true')
-      expect(screen.getAllByText(/DP-0 · 2560 × 1440 · main/u).length).toBeGreaterThan(0)
     },
   )
+
+  it.each(['half-screen', 'whole-screen'] as const)(
+    'redraws the desk in %s when the screens change',
+    async (mode) => {
+      const view = render(SettingsColumn, {
+        settings: { ...SETTINGS, mode },
+        screens: SCREENS,
+        onCommand: vi.fn(),
+        onDone: vi.fn(),
+      })
+      await view.rerender({ screens: resized })
+      expect(view.container.querySelector('.desk')).toHaveAttribute(
+        'style',
+        'aspect-ratio: 8960 / 1440;',
+      )
+    },
+  )
+
+  it('names resized screens with their new size in Multi-screen', async () => {
+    const view = render(SettingsColumn, {
+      settings: { ...SETTINGS, mode: 'multi-screen' },
+      screens: SCREENS,
+      onCommand: vi.fn(),
+      onDone: vi.fn(),
+    })
+    await view.rerender({ screens: resized })
+    expect(screen.getByText('DP-0 · 2560 × 1440 · main')).toBeInTheDocument()
+  })
 
   it('offers no Multi-screen with one screen, and says why', () => {
     setup(SETTINGS, [SCREENS[2] as (typeof SCREENS)[number]])

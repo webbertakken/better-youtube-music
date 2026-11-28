@@ -132,15 +132,20 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   "Done" closes it. Every change applies at once (see [layouts.md](../006-wall/layouts.md#applying)).
 - First a switch of three: Half screen (default), Whole screen, Multi-screen.
   Under it, only the chosen mode's controls:
-  - Half screen: the screen, then a map of it to scale ("Where on {screen}"), on which the half is picked:
+  - The desk: every connected screen drawn as the screens are arranged (their positions, to scale), each named
+    under it ("DP-0 · main"), in one map ("Screens") as wide as the column and at most 200 px high.
+  - Half screen: the desk, on which one press picks a screen and a half on it:
     - The half in use is drawn filled, the video and the panel (and a turned-on Stream) where they stand.
-      Pressing it swaps the video and the panel ("Swap the video and the panel"; a Swap mark shows on it).
-    - Every other half is a part of the map near its edge: Left, Right, Top and Bottom; on a screen wider than
+      Pressing it swaps the video and the panel ("Swap the video and the panel"; a Swap mark shows on it,
+      its word left out when the half is too narrow for it).
+    - Every other half is a part of its screen near its edge: Left, Right, Top and Bottom; on a screen wider than
       16:9 the top and bottom split in three (left, centre, right), as the 16:9 area stands (see layouts.md).
       Dashed lines mark the parts; pointing at or focusing one outlines the half it picks; pressing picks it.
-    - Each part is a button named for its half ("Left half", "Top half, centre"); the half in use is pressed.
+    - Each part is a button named for its half and screen ("Left half of DP-2", "Top half, centre, of DP-0");
+      the half in use is pressed.
     - Reduced motion: the outlines and fills change without transitions.
-  - Whole screen: the screen, and Cinema (Studio later).
+  - Whole screen: the desk, on which pressing a screen picks it ("Whole of DP-0", pressed when in use; the
+    video fills it); then Cinema (Studio later).
   - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
 - Then Stream: on or off; its source is a secret file, named but never shown.
 - Then Columns: "Separate columns" for Pinned and Playing when the Panel is wide.

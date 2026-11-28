@@ -99,16 +99,23 @@ export const mapZones = (screen: Screen): MapZone[] => {
   ]
 }
 
-/** The half moved to a part: its side, and its place when the part names one; the order stays. */
-export const picked = (half: HalfScreen, zone: MapZone): HalfScreen => ({
+/** The half moved to a part of a screen: that screen, its side, and its place when it names one; the order stays. */
+export const picked = (half: HalfScreen, zone: MapZone, screen: Screen): HalfScreen => ({
   ...half,
+  screen: screen.name,
   side: zone.side,
   place: zone.place ?? half.place,
 })
 
-/** Whether a part is where the half stands now. */
+/** Whether a part of a screen is where the half stands now. */
 export const isCurrent = (half: HalfScreen, zone: MapZone, screen: Screen): boolean =>
-  half.side === zone.side && (zone.place === null || !isWide(screen) || half.place === zone.place)
+  half.screen === screen.name &&
+  half.side === zone.side &&
+  (zone.place === null || !isWide(screen) || half.place === zone.place)
+
+/** A part's name with its screen: "Left half of DP-2", "Top half, centre, of DP-0". */
+export const zoneName = (zone: MapZone, screen: Screen): string =>
+  `${zone.label}${zone.place === null ? '' : ','} of ${screen.name}`
 
 export const percentRect = (rect: Rect, screen: Screen): MapRect => ({
   left: ((rect.x - screen.x) / screen.width) * 100,

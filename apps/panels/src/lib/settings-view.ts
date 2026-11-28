@@ -27,3 +27,7 @@ export const canTurnOff = (settings: Settings, screen: string): boolean => {
 /** "DP-2 · 2560 × 1440", and "main" for the primary screen. */
 export const screenLabel = (screen: Screen): string =>
   `${screen.name} · ${screen.width} × ${screen.height}${screen.primary ? ' · main' : ''}`
+
+/** "DP-0 · main": a screen's name, and "main" for the primary screen. */
+export const screenName = (screen: Screen): string =>
+  `${screen.name}${screen.primary ? ' · main' : ''}`
