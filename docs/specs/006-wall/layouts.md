@@ -30,12 +30,11 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 ## Whole screen
 
 - Cinema (default): the Player fills the screen.
-  The Panel shows over the bottom half on demand: a Stream Deck key, a keyboard shortcut, or the pointer resting
-  at the bottom edge (default); it hides after 8 s without use (default), never while its search holds text.
+  The Panel shows over the bottom half on demand: Super+M, or the pointer resting at the bottom edge (default); it hides after 8 s without use (default), never while its search holds text.
   Hidden, the Panel is stacked below the Player; shown, above it: no window is minimised, and showing by the
-  pointer gives it no focus, while the key and the shortcut do (default).
+  pointer gives it no focus, while Super+M does (default).
   The pointer resting over the Panel counts as use (default).
-  `better-youtube-music panel` shows or hides it; the Stream Deck key and the shortcut run it.
+  `better-youtube-music panel` shows or hides it; Super+M runs it (a Cinnamon custom shortcut). No Stream Deck key.
 - Studio (later): a large Player with the Panel's columns beside it.
 - A turned-on Stream stands as a corner picture over the Player (bottom right, a quarter of its width, 16:9)
   (default).
