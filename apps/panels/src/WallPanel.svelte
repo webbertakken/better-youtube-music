@@ -82,6 +82,23 @@
     onCommand(command)
     if (command.type !== 'enqueue') resultsOpen = false
   }
+  /** The song's words in place of its info; stays as songs change. */
+  let lyricsShown = $state(false)
+  /** Lyrics show in Playing now: pressed over a pick or Settings, they close for it. */
+  const toggleLyrics = (): void => {
+    lyricsShown = selected !== null || settingsOpen || !lyricsShown
+    selected = null
+    settingsOpen = false
+  }
+  /** The header line closes the pick, else the lyrics; with neither there is nothing to close. */
+  const closeLabel = $derived(
+    settingsOpen ? null : selected !== null ? `Close ${selected.title}` : lyricsShown ? 'Close lyrics' : null,
+  )
+  const close = (): void => {
+    if (selected === null) lyricsShown = false
+    selected = null
+  }
+
   /** Picking a view in Browse leaves the search. */
   const leaveSearch = (): void => {
     query = ''
@@ -114,6 +131,10 @@
         onCloseResults={() => (resultsOpen = false)}
         {settingsOpen}
         onSettings={() => (settingsOpen = !settingsOpen)}
+        lyricsShown={player.song === null ? null : lyricsShown && selected === null && !settingsOpen}
+        onLyrics={toggleLyrics}
+        {closeLabel}
+        onClose={close}
       />
       <div class="body">
     {#if settingsOpen}
@@ -126,7 +147,7 @@
         positionSeconds={player.positionSeconds}
         isPlaying={player.isPlaying}
         {onCommand}
-        onClose={() => (selected = null)}
+        showLyrics={lyricsShown}
         load={loadCollection}
       />
     {/if}

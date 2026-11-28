@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WallPanel from './WallPanel.svelte'
 import { IDLE_PLAYER } from '@better-youtube-music/contracts'
-import { SCREENS, SETTINGS, collection, queueItem, track } from './test-data.ts'
+import { PLAYING, SCREENS, SETTINGS, collection, queueItem, track } from './test-data.ts'
 
 const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
 const LIBRARY = {
@@ -321,5 +321,65 @@ describe('WallPanel, search', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Artists' }))
     expect(box).toHaveValue('')
     expect(layer()).toBeNull()
+  })
+})
+
+const contents = (player = PLAYING) =>
+  render(WallPanel, {
+    player,
+    queue: QUEUE,
+    library: LIBRARY,
+    pins: [],
+    settings: SETTINGS,
+    screens: SCREENS,
+    onCommand: vi.fn(),
+    loadCollection: async (browseId: string) => ({
+      ok: true as const,
+      value: { browseId, summary: '', tracks: [] },
+    }),
+  })
+const button = (name: string) => screen.getByRole('button', { name })
+
+describe('WallPanel, the Contents header line', () => {
+  it('toggles the lyrics, with a close button while they show', async () => {
+    contents()
+    expect(button('Lyrics')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('button', { name: /^Close/u })).toBeNull()
+    await userEvent.click(button('Lyrics'))
+    expect(button('Lyrics')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('region', { name: 'Lyrics' })).toBeInTheDocument()
+    await userEvent.click(button('Close lyrics'))
+    expect(screen.queryByRole('region', { name: 'Lyrics' })).toBeNull()
+    await userEvent.click(button('Lyrics'))
+    await userEvent.click(button('Lyrics'))
+    expect(screen.queryByRole('region', { name: 'Lyrics' })).toBeNull()
+  })
+
+  it('closes a pick from the header line, and shows the lyrics over a pick or Settings', async () => {
+    contents()
+    await userEvent.click(
+      within(screen.getByRole('list', { name: 'Playlists' })).getAllByRole(
+        'button',
+      )[0] as HTMLElement,
+    )
+    await userEvent.click(button('Close playlist LM'))
+    expect(screen.getByRole('heading', { level: 2, name: 'Playing now' })).toBeInTheDocument()
+    await userEvent.click(
+      within(screen.getByRole('list', { name: 'Playlists' })).getAllByRole(
+        'button',
+      )[0] as HTMLElement,
+    )
+    expect(button('Lyrics')).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(button('Lyrics'))
+    expect(screen.getByRole('region', { name: 'Lyrics' })).toBeInTheDocument()
+    await userEvent.click(button('Settings'))
+    expect(screen.queryByRole('button', { name: /^Close/u })).toBeNull()
+    await userEvent.click(button('Lyrics'))
+    expect(screen.getByRole('region', { name: 'Lyrics' })).toBeInTheDocument()
+  })
+
+  it('disables the lyrics while nothing plays', () => {
+    contents(IDLE_PLAYER)
+    expect(button('Lyrics')).toBeDisabled()
   })
 })

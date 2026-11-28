@@ -38,7 +38,6 @@ describe('CollectionColumn', () => {
     const loadNowPlaying = vi.fn(async () => ({ ok: false as const, error: 'later' }))
     render(CollectionColumn, {
       song: SONG,
-      onClose: vi.fn(),
       selected: null,
       pinned: false,
       onCommand: vi.fn(),
@@ -50,25 +49,10 @@ describe('CollectionColumn', () => {
     expect(loadNowPlaying).toHaveBeenCalledWith('h5nDeMvPJZE')
   })
 
-  it('closes the pick with its close button', async () => {
-    const onClose = vi.fn()
-    render(CollectionColumn, {
-      song: null,
-      onClose,
-      selected: ALBUM,
-      pinned: false,
-      onCommand: vi.fn(),
-      load: vi.fn(async () => ({ ok: true as const, value: CONTENTS })),
-    })
-    await userEvent.click(screen.getByRole('button', { name: 'Close Oceanborn' }))
-    expect(onClose).toHaveBeenCalled()
-  })
-
   it('opens the pick: its header while loading, then its count and songs', async () => {
     const { load, answer } = deferredLoad()
     render(CollectionColumn, {
       song: null,
-      onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
       onCommand: vi.fn(),
@@ -88,7 +72,6 @@ describe('CollectionColumn', () => {
     const onCommand = vi.fn()
     const { rerender } = render(CollectionColumn, {
       song: null,
-      onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
       onCommand,
@@ -115,7 +98,6 @@ describe('CollectionColumn', () => {
   it('says the size once, when the subtitle already says it', async () => {
     render(CollectionColumn, {
       song: null,
-      onClose: vi.fn(),
       selected: collection('artist', 'X7', { title: 'ABDCTN', subtitle: '2 songs' }),
       pinned: false,
       onCommand: vi.fn(),
@@ -133,7 +115,6 @@ describe('CollectionColumn', () => {
     const other = collection('playlist', 'PL9', { title: 'Yoga' })
     const { rerender } = render(CollectionColumn, {
       song: null,
-      onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
       onCommand: vi.fn(),
@@ -152,7 +133,6 @@ describe('CollectionColumn', () => {
   it('says why it could not open, or that there is nothing to play', async () => {
     const { rerender } = render(CollectionColumn, {
       song: null,
-      onClose: vi.fn(),
       selected: ALBUM,
       pinned: false,
       onCommand: vi.fn(),

@@ -163,7 +163,7 @@ describe('NowPlaying', () => {
     expect(screen.getByRole('region', { name: 'About Arch Enemy' })).toBeInTheDocument()
   })
 
-  it('switches to the lyrics and back, and keeps them shown as songs change', async () => {
+  it('shows the lyrics in place of the info while asked, as songs change', async () => {
     const words: Lyrics = { text: 'Line one\nLine two', source: 'Source: Musixmatch', lines: null }
     const loadLyrics = vi.fn(async (videoId: string) =>
       videoId === SONG.videoId
@@ -177,16 +177,15 @@ describe('NowPlaying', () => {
       loadLyrics,
     })
     await screen.findByRole('region', { name: 'About the album' })
-    await userEvent.click(screen.getByRole('button', { name: 'Lyrics' }))
+    await view.rerender({ showLyrics: true })
     const lyrics = await screen.findByRole('region', { name: 'Lyrics' })
     expect(await screen.findByText(/Line one/u)).toBeInTheDocument()
     expect(lyrics).toHaveTextContent('Source: Musixmatch')
     expect(screen.queryByRole('region', { name: 'About the album' })).toBeNull()
     await view.rerender({ song: { ...SONG, videoId: 'other000000', title: 'Other' } })
     expect(await screen.findByText('No lyrics found for this song.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Close lyrics' }))
+    await view.rerender({ showLyrics: false })
     expect(screen.queryByRole('region', { name: 'Lyrics' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Lyrics' })).toBeInTheDocument()
   })
 
   it('says it is finding the lyrics, and why it could not', async () => {
@@ -199,8 +198,8 @@ describe('NowPlaying', () => {
       song: SONG,
       load: answered({ ok: true, value: ABOUT }),
       loadLyrics,
+      showLyrics: true,
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Lyrics' }))
     expect(screen.getByText('Finding the lyrics…')).toBeInTheDocument()
     await view.rerender({ song: { ...SONG, videoId: 'other000000', title: 'Other' } })
     pending[0]?.({ ok: false, error: 'an answer for the song before' })

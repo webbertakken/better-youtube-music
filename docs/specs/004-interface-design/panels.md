@@ -113,8 +113,11 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
     "YouTube Music tells nothing more about this song."
   - YouTube Music has no description of a song itself (a video's description answers empty); Wikipedia is the
     song's source.
-  - A "Lyrics" button at the top right shows the song's words in place of the info, with their source;
-    a close button there ("Close lyrics") returns to the info. Lyrics stay shown as songs change (default).
+  - A "Lyrics" toggle in the Contents header line, between the search and the cog (pressed while shown), shows
+    the song's words in place of the info, with their source; pressing it again, or the close button beside it
+    ("Close lyrics"), returns to the info. Lyrics stay shown as songs change (default).
+    Pressed while a collection or Settings is open, it closes them and shows the lyrics (default); with nothing
+    playing it is disabled (default).
     States: "Finding the lyrics…", "No lyrics found for this song.", a failure in the danger ink.
   - Timed lyrics sing along, karaoke-like, every line large (24 px, bold): within the current line a magenta sweep
     runs word by word over full ink, with a soft leading edge; the lines sung are dimmed, those to come muted.
@@ -127,7 +130,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   - Untimed lyrics show as text, as before.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
-  a close button at its top right ("Close {title}") clears the pick, so "Playing now" shows again.
+  a close button in the Contents header line, before the cog ("Close {title}"), clears the pick, so "Playing now"
+  shows again. The header line shows a close button only while there is a pick or the lyrics to close.
 - The tracks as rows: artwork, or the track's position when it has none (an album); title,
   artist (or album for an artist's songs), duration. Pressing a row plays that track within the collection,
   so what follows is the rest of it.

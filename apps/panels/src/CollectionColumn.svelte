@@ -1,7 +1,6 @@
 <script lang="ts">
   import Pin from '@lucide/svelte/icons/pin'
   import Play from '@lucide/svelte/icons/play'
-  import X from '@lucide/svelte/icons/x'
   import type {
     Collection,
     CollectionContents,
@@ -23,8 +22,8 @@
     positionSeconds?: number
     isPlaying?: boolean
     onCommand: (command: Command) => void
-    /** Closes the picked collection, so what plays now shows again. */
-    onClose: () => void
+    /** Playing now shows the song's words in place of its info. */
+    showLyrics?: boolean
     load?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     loadNowPlaying?: (videoId: string) => Promise<ApiResult<SongAbout>>
   }
@@ -36,7 +35,7 @@
     positionSeconds = 0,
     isPlaying = false,
     onCommand,
-    onClose,
+    showLyrics = false,
     load = fetchCollection,
     loadNowPlaying = fetchNowPlaying,
   }: Props = $props()
@@ -64,12 +63,9 @@
 
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
-    <NowPlaying {song} {positionSeconds} {isPlaying} {onCommand} load={loadNowPlaying} />
+    <NowPlaying {song} {positionSeconds} {isPlaying} {onCommand} {showLyrics} load={loadNowPlaying} />
   {:else}
     <header>
-      <button class="close" aria-label={`Close ${selected.title}`} onclick={onClose}>
-        <X size={20} aria-hidden="true" />
-      </button>
       <span class="art"><CollectionArt collection={selected} size={40} /></span>
       <div class="about">
         <h2 id="collection-heading">{selected.title}</h2>
@@ -148,33 +144,14 @@
   }
 
 
-  .close {
-    position: absolute;
-    top: var(--space-4);
-    right: var(--space-4);
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    color: var(--ink-muted);
-    transition:
-      background-color 160ms var(--ease-out),
-      color 160ms var(--ease-out);
-  }
 
-  .close:hover {
-    color: var(--ink);
-    background: var(--surface-raised);
-  }
 
   header {
     position: relative;
     display: flex;
     gap: var(--space-5);
     align-items: flex-end;
-    /* Room on the right for the close button. */
-    padding: var(--space-5) calc(var(--space-5) + 40px) var(--space-4) var(--space-5);
+    padding: var(--space-5) var(--space-5) var(--space-4);
   }
 
   .art {

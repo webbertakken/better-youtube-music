@@ -1,6 +1,8 @@
 <script lang="ts">
   import Cog from '@lucide/svelte/icons/cog'
+  import MicVocal from '@lucide/svelte/icons/mic-vocal'
   import Search from '@lucide/svelte/icons/search'
+  import X from '@lucide/svelte/icons/x'
 
   type Props = {
     /** What the search field holds. */
@@ -11,6 +13,12 @@
     /** Whether Settings stands in the Contents column. */
     settingsOpen: boolean
     onSettings: () => void
+    /** Whether the song's words show; null while nothing plays (the toggle is disabled). */
+    lyricsShown: boolean | null
+    onLyrics: () => void
+    /** What the close button closes ("Close Oceanborn", "Close lyrics"); null shows none. */
+    closeLabel: string | null
+    onClose: () => void
   }
 
   let {
@@ -19,6 +27,10 @@
     onCloseResults,
     settingsOpen,
     onSettings,
+    lyricsShown,
+    onLyrics,
+    closeLabel,
+    onClose,
   }: Props = $props()
 
   let cog = $state<HTMLButtonElement>()
@@ -45,7 +57,21 @@
       onkeydown={(event) => event.key === 'Escape' && onCloseResults()}
     />
   </label>
-  <button class="cog" aria-label="Settings" aria-expanded={settingsOpen} bind:this={cog} onclick={onSettings}>
+  <button
+    class="lyrics"
+    aria-pressed={lyricsShown === true}
+    disabled={lyricsShown === null}
+    onclick={onLyrics}
+  >
+    <MicVocal size={18} aria-hidden="true" />
+    Lyrics
+  </button>
+  {#if closeLabel !== null}
+    <button class="round" aria-label={closeLabel} onclick={onClose}>
+      <X size={20} aria-hidden="true" />
+    </button>
+  {/if}
+  <button class="round cog" aria-label="Settings" aria-expanded={settingsOpen} bind:this={cog} onclick={onSettings}>
     <Cog size={20} aria-hidden="true" />
   </button>
 </header>
@@ -97,7 +123,38 @@
     appearance: none;
   }
 
-  .cog {
+  .lyrics {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-4);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    font-weight: 600;
+    color: var(--ink-muted);
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
+  }
+
+  .lyrics:not(:disabled):hover,
+  .lyrics[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+
+  .lyrics[aria-pressed='true'] {
+    border-color: var(--accent);
+  }
+
+  .lyrics:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .round {
     flex: none;
     display: grid;
     place-items: center;
@@ -110,14 +167,15 @@
       color 160ms var(--ease-out);
   }
 
-  .cog:hover,
+  .round:hover,
   .cog[aria-expanded='true'] {
     color: var(--ink);
     background: var(--surface-raised);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .cog {
+    .lyrics,
+    .round {
       transition: none;
     }
   }

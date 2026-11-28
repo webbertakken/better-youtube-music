@@ -1,6 +1,4 @@
 <script lang="ts">
-  import MicVocal from '@lucide/svelte/icons/mic-vocal'
-  import X from '@lucide/svelte/icons/x'
   import type { Command, Lyrics, Song, SongAbout } from '@better-youtube-music/contracts'
   import LyricsView from './LyricsView.svelte'
   import Story from './Story.svelte'
@@ -13,6 +11,8 @@
     positionSeconds?: number
     isPlaying?: boolean
     onCommand: (command: Command) => void
+    /** The song's words in place of its info (the Lyrics toggle in the header line). */
+    showLyrics?: boolean
     load?: (videoId: string) => Promise<ApiResult<SongAbout>>
     loadLyrics?: (videoId: string) => Promise<ApiResult<Lyrics | null>>
   }
@@ -22,12 +22,11 @@
     positionSeconds = 0,
     isPlaying = false,
     onCommand,
+    showLyrics = false,
     load = fetchNowPlaying,
     loadLyrics = fetchLyrics,
   }: Props = $props()
 
-  /** Lyrics or info; lyrics stay shown as songs change. */
-  let showLyrics = $state(false)
 
   let loaded = $state<{ videoId: string; result: ApiResult<SongAbout> } | null>(null)
   const videoId = $derived(song?.videoId ?? null)
@@ -71,16 +70,6 @@
   <p class="note idle" role="status">Nothing is playing. Play something to read about it here.</p>
 {:else}
   <div class="now">
-    {#if showLyrics}
-      <button class="toggle" aria-label="Close lyrics" onclick={() => (showLyrics = false)}>
-        <X size={20} aria-hidden="true" />
-      </button>
-    {:else}
-      <button class="toggle lyrics-button" onclick={() => (showLyrics = true)}>
-        <MicVocal size={18} aria-hidden="true" />
-        Lyrics
-      </button>
-    {/if}
     <div class="hero">
       <span class="cover">
         {#if artworkUrl !== null}
@@ -145,37 +134,10 @@
     padding: var(--space-5);
   }
 
-  .toggle {
-    position: absolute;
-    top: var(--space-4);
-    right: var(--space-4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-width: 40px;
-    height: 40px;
-    border-radius: 20px;
-    color: var(--ink-muted);
-    transition:
-      background-color 160ms var(--ease-out),
-      color 160ms var(--ease-out);
-  }
 
-  .lyrics-button {
-    padding: 0 var(--space-4);
-    font-weight: 600;
-    border: 1px solid var(--line);
-  }
 
-  .toggle:hover {
-    color: var(--ink);
-    background: var(--surface-raised);
-  }
 
   .hero {
-    /* Room on the right for the Lyrics toggle. */
-    padding-right: 112px;
     display: flex;
     gap: var(--space-5);
     align-items: flex-end;
