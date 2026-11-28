@@ -3,6 +3,7 @@
   import X from '@lucide/svelte/icons/x'
   import InfinityIcon from '@lucide/svelte/icons/infinity'
   import type { Command, Queue } from '@better-youtube-music/contracts'
+  import Byline from './Byline.svelte'
   import { upcomingItems } from './lib/queue-view.ts'
 
   let { queue, onCommand }: { queue: Queue; onCommand: (command: Command) => void } = $props()
@@ -26,26 +27,30 @@
     <div class="scroller">
     <ol bind:this={list}>
       {#each upcoming as item (`${item.index}:${item.videoId}`)}
-        <li data-index={item.index} class:current={item.isCurrent} aria-current={item.isCurrent ? 'true' : undefined}>
+        <li
+          data-index={item.index}
+          class="press-row"
+          class:current={item.isCurrent}
+          aria-current={item.isCurrent ? 'true' : undefined}
+        >
           <button
-            class="play"
+            class="press"
             onclick={() => onCommand({ type: 'play-queue-item', index: item.index })}
             aria-label={`Play ${item.title} by ${item.artist}`}
-          >
-            <span class="thumb">
-              {#if item.thumbnailUrl !== null}
-                <img src={item.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
-              {/if}
-              {#if item.isCurrent}
-                <span class="playing"><AudioLines size={20} aria-hidden="true" /></span>
-              {/if}
-            </span>
-            <span class="text">
-              <span class="title">{item.title}</span>
-              <span class="artist">{item.artist}</span>
-            </span>
-            <span class="duration numeric">{item.durationText}</span>
-          </button>
+          ></button>
+          <span class="thumb">
+            {#if item.thumbnailUrl !== null}
+              <img src={item.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
+            {/if}
+            {#if item.isCurrent}
+              <span class="playing"><AudioLines size={20} aria-hidden="true" /></span>
+            {/if}
+          </span>
+          <span class="text">
+            <span class="title">{`${item.title}`}</span>
+            <span class="artist"><Byline text={item.artist} links={item.links} /></span>
+          </span>
+          <span class="duration numeric">{`${item.durationText}`}</span>
           <button
             class="remove"
             onclick={() => onCommand({ type: 'remove-queue-item', index: item.index })}
@@ -68,10 +73,10 @@
                 {/if}
               </span>
               <span class="text">
-                <span class="title">{item.title}</span>
-                <span class="artist">{item.artist}</span>
+                <span class="title">{`${item.title}`}</span>
+                <span class="artist"><Byline text={item.artist} links={item.links} /></span>
               </span>
-              <span class="duration numeric">{item.durationText}</span>
+              <span class="duration numeric">{`${item.durationText}`}</span>
             </span>
           </li>
         {/each}
@@ -131,10 +136,19 @@
 
   li {
     position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    gap: var(--space-4);
     align-items: center;
+    padding: var(--space-2);
+    padding-right: 44px;
     border-radius: var(--radius);
     transition: background-color 160ms var(--ease-out);
+  }
+
+  .autoplay li {
+    display: flex;
+    padding: 0;
   }
 
   li:hover,
@@ -144,18 +158,6 @@
 
   li.current {
     background: var(--surface-raised);
-  }
-
-  .play {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: 80px 1fr auto;
-    gap: var(--space-4);
-    align-items: center;
-    padding: var(--space-2);
-    padding-right: 44px;
-    text-align: left;
   }
 
   .thumb {
@@ -211,7 +213,9 @@
 
   .remove {
     position: absolute;
+    inset-block: 0;
     right: var(--space-2);
+    margin-block: auto;
     display: grid;
     place-items: center;
     width: 32px;

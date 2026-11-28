@@ -15,19 +15,27 @@ const LIST = (browseId: string): Collection => ({
   browseId,
   title: browseId,
   subtitle: '',
+  links: [],
   thumbnailUrl: null,
 })
 const TRACK = (videoId: string) => ({
   videoId,
   title: videoId,
   subtitle: '',
+  links: [],
   durationText: '1:00',
   thumbnailUrl: null,
 })
-const ALBUM: CollectionRead = {
+const HEADER = { title: '', subtitle: '', links: [], thumbnailUrl: null }
+const ALBUM: Extract<CollectionRead, { ok: true }> = {
   ok: true,
   value: {
-    contents: { browseId: 'MPREb_X1', summary: '2 songs', tracks: [TRACK('v1'), TRACK('v2')] },
+    contents: {
+      ...HEADER,
+      browseId: 'MPREb_X1',
+      summary: '2 songs',
+      tracks: [TRACK('v1'), TRACK('v2')],
+    },
     playlistId: 'OLAK5uy_P1',
   },
 }
@@ -248,7 +256,7 @@ describe('createCommandRunner', () => {
       collection: {
         ok: true,
         value: {
-          contents: { browseId: 'MPLAUCX1', summary: '0 songs', tracks: [] },
+          contents: { ...HEADER, browseId: 'MPLAUCX1', summary: '0 songs', tracks: [] },
           playlistId: null,
         },
       },

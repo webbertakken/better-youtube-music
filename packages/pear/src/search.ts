@@ -6,6 +6,7 @@ import type {
 } from '@better-youtube-music/contracts'
 import { collectionKindOf } from './collection-ids.ts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+import { nameLinks, nameLinksWithin } from './name-links.ts'
 
 const SEGMENT_SEPARATOR = ' • '
 /** The type word YouTube Music puts first in a result's subtitle. */
@@ -54,20 +55,23 @@ const fromCard = (card: Json): SearchResult | null => {
   const videoId = asString(at(watchEndpoint, 'videoId'))
   if (videoId === null) return null
   const segments = segmentsOf(runsText(at(card, 'subtitle')))
+  const artist = artistOf(segments)
   return {
     videoId,
     kind: kindOf(watchEndpoint),
     title: runsText(at(card, 'title')),
-    artist: artistOf(segments),
+    artist,
+    links: nameLinksWithin(at(card, 'subtitle'), artist),
     durationText: durationOf(segments),
     thumbnailUrl: lastThumbnailUrl(at(card, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
   }
 }
 
 const fromListItem = (item: Json): SearchResult | null => {
-  const columns = asArray(at(item, 'flexColumns')).map((column) =>
-    runsText(at(column, 'musicResponsiveListItemFlexColumnRenderer', 'text')),
+  const lines = asArray(at(item, 'flexColumns')).map((column) =>
+    at(column, 'musicResponsiveListItemFlexColumnRenderer', 'text'),
   )
+  const columns = lines.map(runsText)
   const titleEndpoint = at(
     item,
     'flexColumns',
@@ -95,11 +99,13 @@ const fromListItem = (item: Json): SearchResult | null => {
     )
   if (videoId === null || segmentsOf(columns[1] ?? '')[0] === EPISODE) return null
   const segments = columns.slice(1).flatMap(segmentsOf)
+  const artist = artistOf(segmentsOf(columns[1] ?? ''))
   return {
     videoId,
     kind: kindOf(titleEndpoint),
     title: columns[0] ?? '',
-    artist: artistOf(segmentsOf(columns[1] ?? '')),
+    artist,
+    links: nameLinksWithin(lines[1], artist),
     durationText: durationOf(segments),
     thumbnailUrl: lastThumbnailUrl(at(item, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
   }
@@ -130,7 +136,7 @@ const PAGE_KINDS: Readonly<Record<string, CollectionKind>> = {
 const toCollection = (
   endpoint: Json,
   title: string,
-  subtitle: string,
+  subtitle: Json,
   thumbnailUrl: string | null,
 ): Collection | null => {
   const browseId = asString(at(endpoint, 'browseId'))
@@ -144,23 +150,30 @@ const toCollection = (
   )
   const kind = PAGE_KINDS[pageType ?? '']
   if (kind === undefined || collectionKindOf(browseId) !== kind) return null
-  return { kind, browseId: browseId as string, title, subtitle, thumbnailUrl }
+  return {
+    kind,
+    browseId: browseId as string,
+    title,
+    subtitle: runsText(subtitle),
+    links: nameLinks(subtitle),
+    thumbnailUrl,
+  }
 }
 
 const cardCollection = (card: Json): Collection | null =>
   toCollection(
     at(card, 'title', 'runs', 0, 'navigationEndpoint', 'browseEndpoint'),
     runsText(at(card, 'title')),
-    runsText(at(card, 'subtitle')),
+    at(card, 'subtitle'),
     lastThumbnailUrl(at(card, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
   )
 
 const rowCollection = (row: Json): Collection | null => {
-  const column = (index: number): string =>
-    runsText(at(row, 'flexColumns', index, 'musicResponsiveListItemFlexColumnRenderer', 'text'))
+  const column = (index: number): Json =>
+    at(row, 'flexColumns', index, 'musicResponsiveListItemFlexColumnRenderer', 'text')
   return toCollection(
     at(row, 'navigationEndpoint', 'browseEndpoint'),
-    column(0),
+    runsText(column(0)),
     column(1),
     lastThumbnailUrl(at(row, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail')),
   )

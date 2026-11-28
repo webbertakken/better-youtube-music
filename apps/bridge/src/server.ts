@@ -6,11 +6,13 @@ import {
   type PearClient,
   type PearFailure,
   collectionKindOf,
+  isNameBrowseId,
   isVideoId,
   parseSearch,
   parseSearchCollections,
 } from '@better-youtube-music/pear'
 import type { SearchResults } from '@better-youtube-music/contracts'
+import type { ArtistReader } from './artist-reader.ts'
 import type { CollectionReader } from './collection-reader.ts'
 import type { CommandRunner } from './command-runner.ts'
 import type { NowPlayingReader } from './now-playing-reader.ts'
@@ -23,6 +25,7 @@ export type BridgeServerOptions = {
   readonly client: PearClient
   readonly runner: Pick<CommandRunner, 'run'>
   readonly collections: CollectionReader
+  readonly artists: ArtistReader
   readonly nowPlaying: NowPlayingReader
   /** The built panels (`apps/panels/dist`). */
   readonly panelsDir: string
@@ -34,6 +37,8 @@ export type BridgeServerOptions = {
 /** A command body is a few dozen bytes; anything near this is not a panel talking. */
 export const MAX_BODY_BYTES = 4_096
 export const MAX_QUERY_LENGTH = 200
+/** An artist's YouTube Music page; an album is the other kind of name. */
+const ARTIST_PAGE_PREFIX = 'UC'
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -105,6 +110,7 @@ export const createBridgeServer = ({
   client,
   runner,
   collections,
+  artists,
   nowPlaying,
   panelsDir,
   allowedHosts,
@@ -157,6 +163,16 @@ export const createBridgeServer = ({
     const read = await collections.read(browseId as string)
     if (!read.ok) return json(response, 503, { error: read.detail, reason: read.reason })
     json(response, 200, read.value.contents)
+  }
+
+  /** An artist's page, read from YouTube Music's page; only the asking panel sees it. */
+  const handleArtist = async (url: URL, response: ServerResponse): Promise<void> => {
+    const browseId = url.searchParams.get('browseId')
+    if (!isNameBrowseId(browseId) || !browseId.startsWith(ARTIST_PAGE_PREFIX))
+      return json(response, 400, { error: 'browseId is not an artist’s page' })
+    const read = await artists.read(browseId)
+    if (!read.ok) return json(response, 503, { error: read.detail, reason: read.reason })
+    json(response, 200, read.value)
   }
 
   /** What YouTube Music tells about a song; only the asking panel sees it. */
@@ -216,6 +232,7 @@ export const createBridgeServer = ({
     }
     if (route === 'GET /api/search') return void handleSearch(url, response)
     if (route === 'GET /api/collection') return void handleCollection(url, response)
+    if (route === 'GET /api/artist') return void handleArtist(url, response)
     if (route === 'GET /api/now-playing') return void handleNowPlaying(url, response)
     if (route === 'GET /api/lyrics') return void handleLyrics(url, response)
     if (url.pathname.startsWith('/api/')) return json(response, 404, { error: 'no such route' })

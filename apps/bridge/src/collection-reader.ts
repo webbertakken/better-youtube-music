@@ -7,9 +7,11 @@ import {
   collectionContinuation,
   continuationScript,
   parseCollection,
+  playlistIdOf,
 } from '@better-youtube-music/pear'
 import type { Log } from '@better-youtube-music/log'
 import type { PageFailure, PearPage } from './pear-page.ts'
+import { cachedReads } from './read-cache.ts'
 
 /** A collection changes rarely while it is looked at: one read serves a minute of browsing and playing. */
 export const COLLECTION_CACHE_MS = 60_000
@@ -30,27 +32,24 @@ export type CollectionReaderOptions = {
   readonly log: Log
 }
 
+type FirstPage = { readonly ok: true; readonly value: Json } | PageFailure
+
 export const createCollectionReader = ({
   page,
   log,
 }: CollectionReaderOptions): CollectionReader => {
-  const cache = new Map<string, { readonly at: number; readonly read: Promise<CollectionRead> }>()
-
-  const readPages = async (browseId: string): Promise<CollectionRead> => {
+  const readFirst = async (browseId: string): Promise<FirstPage> => {
     const first = await page.evaluate(browseScript(browseId))
     if (!first.ok) return first
-    if (first.value === null)
-      return { ok: false, reason: 'unavailable', detail: 'YouTube Music’s page is not ready' }
-    // An artist's page shows five top songs; the playlist it links holds all of them.
-    const songs = browseId.startsWith(ARTIST_PAGE_PREFIX) ? artistSongsBrowseId(first.value) : null
-    if (songs !== null) {
-      const all = await readPages(songs)
-      return all.ok
-        ? { ok: true, value: { ...all.value, contents: { ...all.value.contents, browseId } } }
-        : all
-    }
-    const pages: Json[] = [first.value]
-    let token = collectionContinuation(first.value)
+    return first.value === null
+      ? { ok: false, reason: 'unavailable', detail: 'YouTube Music’s page is not ready' }
+      : first
+  }
+
+  /** The first page and its track shelf's continuations, up to the cap; a failing page ends the reading. */
+  const readRest = async (browseId: string, first: Json): Promise<Json[]> => {
+    const pages: Json[] = [first]
+    let token = collectionContinuation(first)
     while (token !== null && pages.length < MAX_COLLECTION_PAGES) {
       const next = await page.evaluate(continuationScript(token))
       if (!next.ok) {
@@ -66,31 +65,35 @@ export const createCollectionReader = ({
       token = collectionContinuation(next.value)
     }
     if (token !== null) log('collection.capped', { browseId, pages: pages.length })
+    return pages
+  }
+
+  const readCollection = async (browseId: string): Promise<CollectionRead> => {
+    const first = await readFirst(browseId)
+    if (!first.ok) return first
+    // An artist's page shows five top songs; the playlist it links holds all of them, read as the artist's.
+    const songs = browseId.startsWith(ARTIST_PAGE_PREFIX) ? artistSongsBrowseId(first.value) : null
+    const source = songs === null ? first : await readFirst(songs)
+    if (!source.ok) return source
+    const pages = await readRest(songs ?? browseId, source.value)
     const parsed = parseCollection(browseId, pages)
     log('collection.read', {
       browseId,
       tracks: parsed.contents.tracks.length,
       pages: pages.length,
     })
-    return { ok: true, value: parsed }
+    return {
+      ok: true,
+      value: songs === null ? parsed : { ...parsed, playlistId: playlistIdOf(songs) },
+    }
   }
 
-  const read = (browseId: string): Promise<CollectionRead> => {
-    const cached = cache.get(browseId)
-    if (cached !== undefined && Date.now() - cached.at < COLLECTION_CACHE_MS) return cached.read
-    cache.delete(browseId)
-    const reading = readPages(browseId).then((result) => {
-      if (!result.ok) {
-        log('collection.read.failed', { reason: result.reason, detail: result.detail })
-        // A slow failure must not forget a newer read of the same collection.
-        if (cache.get(browseId)?.read === reading) cache.delete(browseId)
-      }
-      return result
-    })
-    cache.set(browseId, { at: Date.now(), read: reading })
-    if (cache.size > MAX_CACHED_COLLECTIONS) cache.delete(cache.keys().next().value as string)
-    return reading
-  }
+  const read = cachedReads(
+    readCollection,
+    { ttlMs: COLLECTION_CACHE_MS, max: MAX_CACHED_COLLECTIONS },
+    (_, failure) =>
+      log('collection.read.failed', { reason: failure.reason, detail: failure.detail }),
+  )
 
   return { read }
 }

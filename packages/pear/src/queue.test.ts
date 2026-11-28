@@ -12,6 +12,16 @@ const renderer = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
+const artistRun = (text: string, browseId: string, pageType: string) => ({
+  text,
+  navigationEndpoint: {
+    browseEndpoint: {
+      browseId,
+      browseEndpointContextSupportedConfigs: { browseEndpointContextMusicConfig: { pageType } },
+    },
+  },
+})
+
 describe('parseQueue', () => {
   it('reads a real queue from Pear', () => {
     const queue = parseQueue(queueOneSong)
@@ -21,6 +31,7 @@ describe('parseQueue', () => {
       videoId: 'h5nDeMvPJZE',
       title: 'The Watcher',
       artist: 'ARCH ENEMY',
+      links: [{ text: 'ARCH ENEMY', browseId: 'UCrflfrfvAw_s8fGcVXUtnPA' }],
       durationText: '4:59',
     })
     expect(queue.items[0]?.thumbnailUrl).toMatch(/^https:\/\/i\.ytimg\.com\//)
@@ -70,6 +81,31 @@ describe('parseQueue', () => {
     expect(single.items[0]?.artist).toBe('Solo')
   })
 
+  it('links the artists named before the byline’s first separator, never its album (panels.md: Names)', () => {
+    const queue = parseQueue({
+      items: [
+        {
+          playlistPanelVideoRenderer: renderer({
+            shortBylineText: { runs: [{ text: 'Nightwish & Floor' }] },
+            longBylineText: {
+              runs: [
+                artistRun('Nightwish', 'UCX0001', 'MUSIC_PAGE_TYPE_ARTIST'),
+                { text: ' & ' },
+                artistRun('Floor', 'UCX0002', 'MUSIC_PAGE_TYPE_ARTIST'),
+                { text: ' • ' },
+                artistRun('Nightwish', 'MPREb_X0003', 'MUSIC_PAGE_TYPE_ALBUM'),
+              ],
+            },
+          }),
+        },
+      ],
+    })
+    expect(queue.items[0]?.links).toEqual([
+      { text: 'Nightwish', browseId: 'UCX0001' },
+      { text: 'Floor', browseId: 'UCX0002' },
+    ])
+  })
+
   it('skips items that are not songs, and items without a video id', () => {
     const queue = parseQueue({
       items: [
@@ -87,6 +123,7 @@ describe('parseQueue', () => {
       videoId: 'x',
       title: '',
       artist: '',
+      links: [],
       durationText: '',
       thumbnailUrl: null,
       isCurrent: false,
@@ -114,6 +151,7 @@ describe('parseAutoplay', () => {
         videoId: 'a',
         title: 'Title',
         artist: 'Artist',
+        links: [],
         durationText: '3:21',
         thumbnailUrl: 'large',
       },
@@ -121,6 +159,7 @@ describe('parseAutoplay', () => {
         videoId: 'b',
         title: 'Title',
         artist: 'Artist',
+        links: [],
         durationText: '3:21',
         thumbnailUrl: 'large',
       },

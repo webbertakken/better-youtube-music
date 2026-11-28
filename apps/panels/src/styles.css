@@ -90,6 +90,29 @@ button:disabled {
   white-space: nowrap;
 }
 
+/*
+ * A row pressed as a whole: its `.press` button covers it, its words let the pointer through, and the names
+ * in them stand over it (panels.md: Names).
+ */
+.press-row {
+  position: relative;
+}
+
+.press-row > .press {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.press-row > .press:focus-visible {
+  outline-offset: -2px;
+}
+
+.press-row > :not(button) {
+  position: relative;
+  pointer-events: none;
+}
+
 .numeric {
   font-variant-numeric: tabular-nums;
 }

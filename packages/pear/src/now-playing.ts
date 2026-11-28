@@ -1,5 +1,6 @@
-import type { AlbumAbout, ArtistAbout, Lyrics } from '@better-youtube-music/contracts'
+import type { AlbumAbout, ArtistAbout, Lyrics, NameLink } from '@better-youtube-music/contracts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+import { nameLinks } from './name-links.ts'
 
 /** A song as YouTube Music's watch page (`/next`) names it: what the bridge reads its album and artist by. */
 export type WatchItem = {
@@ -7,6 +8,8 @@ export type WatchItem = {
   readonly kind: 'song' | 'video'
   readonly title: string
   readonly artists: string
+  /** The artists named in `artists`. */
+  readonly artistLinks: readonly NameLink[]
   readonly artistBrowseId: string | null
   readonly albumBrowseId: string | null
   readonly year: string | null
@@ -36,10 +39,11 @@ const lyricsTab = (page: Json): string | null =>
     .map((tab) => asString(at(tab, 'endpoint', 'browseEndpoint', 'browseId')))
     .find((id): id is string => id?.startsWith(LYRICS_PREFIX) === true) ?? null
 
-type Segment = { text: string; browseIds: string[] }
+type Segment = { text: string; browseIds: string[]; runs: Json[] }
 
 type Byline = {
   artists: string
+  artistLinks: NameLink[]
   artistBrowseId: string | null
   albumBrowseId: string | null
   year: string | null
@@ -48,15 +52,16 @@ type Byline = {
 
 /** "Nightwish • Oceanborn • 1998", or "Unleashed • 153k views • 1.3k likes", split into what each part is. */
 const readByline = (renderer: Json): Byline => {
-  const segments: Segment[] = [{ text: '', browseIds: [] }]
+  const segments: Segment[] = [{ text: '', browseIds: [], runs: [] }]
   for (const run of asArray(at(renderer, 'longBylineText', 'runs'))) {
     const text = asString(at(run, 'text')) ?? ''
     if (text === SEPARATOR) {
-      segments.push({ text: '', browseIds: [] })
+      segments.push({ text: '', browseIds: [], runs: [] })
       continue
     }
     const segment = segments.at(-1) as Segment
     segment.text += text
+    segment.runs.push(run)
     const browseId = asString(at(run, 'navigationEndpoint', 'browseEndpoint', 'browseId'))
     if (browseId !== null) segment.browseIds.push(browseId)
   }
@@ -71,6 +76,7 @@ const readByline = (renderer: Json): Byline => {
   const year = others.find((each) => YEAR.test(each.text))
   return {
     artists: first.text,
+    artistLinks: nameLinks({ runs: first.runs }),
     artistBrowseId: first.browseIds.find((id) => id.startsWith(ARTIST_PREFIX)) ?? null,
     albumBrowseId,
     year: year?.text ?? null,
@@ -94,6 +100,7 @@ export const parseWatchItem = (page: Json, videoId: string): WatchItem | null =>
     kind: own.albumBrowseId === null ? 'video' : 'song',
     title: runsText(at(asked, 'title')),
     artists: own.artists,
+    artistLinks: own.artistLinks,
     artistBrowseId: own.artistBrowseId ?? counterpart?.artistBrowseId ?? null,
     albumBrowseId: own.albumBrowseId ?? counterpart?.albumBrowseId ?? null,
     year: own.year ?? counterpart?.year ?? null,

@@ -1,5 +1,6 @@
 import type { Collection } from '@better-youtube-music/contracts'
-import { collectionKindOf, isPlaylistId } from '@better-youtube-music/pear'
+import type { NameLink } from '@better-youtube-music/contracts'
+import { collectionKindOf, isNameBrowseId, isPlaylistId } from '@better-youtube-music/pear'
 
 /** At most this many pins: the Pinned column shows them as tiles, not a scroll. */
 export const MAX_PINS = 24
@@ -12,19 +13,32 @@ const hasText = (value: Record<string, unknown>): boolean =>
   typeof value['subtitle'] === 'string' &&
   (value['thumbnailUrl'] === null || typeof value['thumbnailUrl'] === 'string')
 
+const isNameLink = (value: unknown): value is NameLink =>
+  isRecord(value) &&
+  typeof value['text'] === 'string' &&
+  value['text'] !== '' &&
+  isNameBrowseId(value['browseId'])
+
+/** A stored pin's names; a pin stored before names were kept has none, and a malformed name is dropped. */
+const linksOf = (value: Record<string, unknown>): NameLink[] =>
+  Array.isArray(value['links'])
+    ? value['links'].filter(isNameLink).map(({ text, browseId }) => ({ text, browseId }))
+    : []
+
 /** A pin as stored, or as the playlist-only format stored it (`playlistId`); anything else is null. */
 const toPin = (value: unknown): Collection | null => {
   if (!isRecord(value) || !hasText(value)) return null
   const { title, subtitle, thumbnailUrl } = value as Omit<Collection, 'kind' | 'browseId'>
+  const links = linksOf(value)
   if ('playlistId' in value) {
     const { playlistId } = value
     return isPlaylistId(playlistId)
-      ? { kind: 'playlist', browseId: `VL${playlistId}`, title, subtitle, thumbnailUrl }
+      ? { kind: 'playlist', browseId: `VL${playlistId}`, title, subtitle, links, thumbnailUrl }
       : null
   }
   const kind = collectionKindOf(value['browseId'])
   return kind !== null && kind === value['kind']
-    ? { kind, browseId: value['browseId'] as string, title, subtitle, thumbnailUrl }
+    ? { kind, browseId: value['browseId'] as string, title, subtitle, links, thumbnailUrl }
     : null
 }
 

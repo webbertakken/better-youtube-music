@@ -57,7 +57,7 @@ describe('createCollectionReader', () => {
 
   it('opens an artist’s page as the playlist of all their songs, or as their page without one', async () => {
     const [artist] = await fixture('artist-page')
-    const [playlist] = await fixture('playlist-pages')
+    const [playlist] = await fixture('artist-songs')
     const { reader, scripts } = setup((script) =>
       script.includes('VLP0004') ? { ok: true, value: playlist } : { ok: true, value: artist },
     )
@@ -67,7 +67,15 @@ describe('createCollectionReader', () => {
       '"VLP0004"',
     ])
     expect(read.ok && read.value.contents.browseId).toBe('UCX0001')
-    expect(read.ok && read.value.contents.tracks).toHaveLength(93)
+    expect(read.ok && read.value.contents.tracks).toHaveLength(9)
+    // The artist's songs name their album, linked; they play within the playlist of all their songs.
+    expect(read.ok && read.value.contents.tracks[0]?.links).toEqual([
+      {
+        text: read.ok && read.value.contents.tracks[0]?.subtitle,
+        browseId: expect.stringMatching(/^MPREb_/u),
+      },
+    ])
+    expect(read.ok && read.value.playlistId).toBe('P0004')
     const failing = setup((script) =>
       script.includes('VLP0004')
         ? { ok: false, reason: 'timeout', detail: 'slow' }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Command, Lyrics, Song, SongAbout } from '@better-youtube-music/contracts'
+  import Byline from './Byline.svelte'
   import LyricsView from './LyricsView.svelte'
   import Story from './Story.svelte'
   import { type ApiResult, fetchLyrics, fetchNowPlaying } from './lib/bridge-api.ts'
@@ -56,6 +57,10 @@
         ? about.year
         : [about.album.kind, about.album.title, about.year].filter((part) => part !== null && part !== '').join(' · '),
   )
+  /** The album's title in its line opens the album (panels.md: Names). */
+  const albumLinks = $derived(
+    about?.album == null ? [] : [{ text: about.album.title, browseId: about.album.browseId }],
+  )
   const videoLine = $derived(
     about?.kind === 'video' ? ['Video', about.stats].filter((part) => part !== null).join(' · ') : null,
   )
@@ -78,9 +83,11 @@
       </span>
       <div class="about">
         <h3 class="title">{`${about?.title ?? song.title}`}</h3>
-        <p class="artists">{`${about?.artists ?? song.artist}`}</p>
+        <p class="artists">
+          <Byline text={about?.artists ?? song.artist} links={about?.artistLinks ?? []} />
+        </p>
         {#if albumLine !== null && albumLine !== ''}
-          <p class="meta numeric">{albumLine}</p>
+          <p class="meta numeric"><Byline text={albumLine} links={albumLinks} /></p>
         {/if}
         {#if videoLine !== null}
           <p class="meta numeric">{videoLine}</p>

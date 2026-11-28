@@ -7,6 +7,7 @@ const pinned = (browseId: string, title = browseId): Collection => ({
   browseId,
   title,
   subtitle: 'Playlist',
+  links: [],
   thumbnailUrl: null,
 })
 
@@ -32,8 +33,25 @@ describe('parsePins', () => {
         browseId: 'VLPL1',
         title: 'Metal',
         subtitle: 'Playlist',
+        links: [],
         thumbnailUrl: 'u',
       },
+    ])
+  })
+
+  it('keeps a pin’s names, dropping malformed ones (panels.md: Names)', () => {
+    const album = {
+      ...pinned('MPREb_X1'),
+      subtitle: 'Album • Band • 2008',
+      links: [
+        { text: 'Band', browseId: 'UCX2', extra: true },
+        { text: '', browseId: 'UCX3' },
+        { text: 'Mix', browseId: 'VLPL4' },
+        'Band',
+      ],
+    }
+    expect(parsePins(JSON.stringify([album]))[0]?.links).toEqual([
+      { text: 'Band', browseId: 'UCX2' },
     ])
   })
 

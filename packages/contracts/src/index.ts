@@ -38,12 +38,20 @@ export const IDLE_PLAYER: Player = {
   likeState: 'INDIFFERENT',
 }
 
+/**
+ * An artist or album named within a line of text: the words it shows and the page it opens,
+ * an artist's page (`UC…`) or an album (`MPREb_…`). A line's links come in the order its words do.
+ */
+export type NameLink = { readonly text: string; readonly browseId: string }
+
 export type QueueItem = {
   /** Position in Pear's queue: the index its queue commands take. */
   readonly index: number
   readonly videoId: string
   readonly title: string
   readonly artist: string
+  /** The artists and albums named in `artist`. */
+  readonly links: readonly NameLink[]
   readonly durationText: string
   readonly thumbnailUrl: string | null
   readonly isCurrent: boolean
@@ -69,6 +77,8 @@ export type Collection = {
   readonly browseId: string
   readonly title: string
   readonly subtitle: string
+  /** The artists and albums named in `subtitle`. */
+  readonly links: readonly NameLink[]
   readonly thumbnailUrl: string | null
 }
 
@@ -77,6 +87,8 @@ export type Track = {
   readonly videoId: string
   readonly title: string
   readonly subtitle: string
+  /** The artists and albums named in `subtitle`. */
+  readonly links: readonly NameLink[]
   readonly durationText: string
   readonly thumbnailUrl: string | null
 }
@@ -84,6 +96,11 @@ export type Track = {
 /** What a collection holds, as `GET /api/collection?browseId=` answers it. */
 export type CollectionContents = {
   readonly browseId: string
+  /** Its page's header: a pick opened by name shows these once read. */
+  readonly title: string
+  readonly subtitle: string
+  readonly links: readonly NameLink[]
+  readonly thumbnailUrl: string | null
   /** Its size as YouTube Music words it: "93 tracks • 6 hours", "9 songs • 52 minutes", "5 songs". */
   readonly summary: string
   readonly tracks: readonly Track[]
@@ -117,6 +134,8 @@ export type SearchResult = {
   readonly kind: SearchResultKind
   readonly title: string
   readonly artist: string
+  /** The artists and albums named in `artist`. */
+  readonly links: readonly NameLink[]
   readonly durationText: string | null
   readonly thumbnailUrl: string | null
 }
@@ -270,6 +289,8 @@ export type SongAbout = {
   readonly title: string
   /** The artists as YouTube Music writes them: "Daron Malakian and Scars On Broadway". */
   readonly artists: string
+  /** The artists named in `artists`. */
+  readonly artistLinks: readonly NameLink[]
   readonly year: string | null
   /** A video's counts: "153k views • 1.3k likes". */
   readonly stats: string | null
@@ -282,7 +303,6 @@ export type SongAbout = {
   readonly story: string | null
 }
 
-/** A song's words, as `GET /api/lyrics?videoId=` answers them; `source` names who provides them. */
 /** A sung word, from `startMs` until the next word starts (the last: until its line ends). */
 export type LyricWord = { readonly text: string; readonly startMs: number }
 
@@ -299,4 +319,16 @@ export type Lyrics = {
   readonly text: string
   readonly source: string
   readonly lines: readonly LyricLine[] | null
+}
+
+/**
+ * An artist's YouTube Music page, as `GET /api/artist?browseId=` answers it.
+ * `albums`: newest first, each subtitled with its year; `related`: subtitled with their audience.
+ */
+export type ArtistPage = {
+  readonly about: ArtistAbout
+  /** All their songs, most played first, as the collection read of the artist answers them. */
+  readonly songs: readonly Track[]
+  readonly albums: readonly Collection[]
+  readonly related: readonly Collection[]
 }

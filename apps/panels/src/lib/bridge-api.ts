@@ -1,4 +1,5 @@
 import type {
+  ArtistPage,
   Command,
   CollectionContents,
   Lyrics,
@@ -54,6 +55,13 @@ export const fetchCollection = (
   fetchImpl: typeof fetch = fetch,
 ): Promise<ApiResult<CollectionContents>> =>
   getJson(`/api/collection?browseId=${encodeURIComponent(browseId)}`, fetchImpl)
+
+/** An artist's YouTube Music page, read through the bridge. */
+export const fetchArtist = (
+  browseId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<ArtistPage>> =>
+  getJson(`/api/artist?browseId=${encodeURIComponent(browseId)}`, fetchImpl)
 
 /** All of YouTube Music, searched through Pear. */
 export const searchYouTubeMusic = (

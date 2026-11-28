@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {
+    ArtistPage,
     Collection,
     CollectionContents,
     Command,
@@ -22,7 +23,14 @@
   import CollectionColumn from './CollectionColumn.svelte'
   import SettingsColumn from './SettingsColumn.svelte'
   import SignInPanel from './SignInPanel.svelte'
-  import { type ApiResult, fetchCollection, searchYouTubeMusic } from './lib/bridge-api.ts'
+  import {
+    type ApiResult,
+    fetchArtist,
+    fetchCollection,
+    searchYouTubeMusic,
+  } from './lib/bridge-api.ts'
+  import { toPick } from './lib/name-segments.ts'
+  import { provideOpenName } from './lib/open-name.ts'
 
   type Props = {
     player: Player
@@ -33,6 +41,7 @@
     screens: readonly Screen[]
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
+    loadArtist?: (browseId: string) => Promise<ApiResult<ArtistPage>>
     search?: (query: string) => Promise<ApiResult<SearchResults>>
     /** Whether the search results stand over the columns: the Cinema Panel never hides then. */
     searchShown?: boolean
@@ -47,6 +56,7 @@
     screens,
     onCommand,
     loadCollection = fetchCollection,
+    loadArtist = fetchArtist,
     search = searchYouTubeMusic,
     searchShown = $bindable(false),
   }: Props = $props()
@@ -77,6 +87,9 @@
     settingsOpen = false
     resultsOpen = false
   }
+  /** A name anywhere in the Panel opens its artist's page or album as the pick (panels.md: Names). */
+  provideOpenName((link) => pick(toPick(link)))
+
   /** "Play next" keeps the results open; playing a song is a pick. */
   const commandFromResults = (command: Command): void => {
     onCommand(command)
@@ -147,8 +160,10 @@
         positionSeconds={player.positionSeconds}
         isPlaying={player.isPlaying}
         {onCommand}
+        onSelect={pick}
         showLyrics={lyricsShown}
         load={loadCollection}
+        {loadArtist}
       />
     {/if}
       </div>

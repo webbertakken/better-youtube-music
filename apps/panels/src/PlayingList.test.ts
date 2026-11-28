@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import PlayingList from './PlayingList.svelte'
+import { OPEN_NAME } from './lib/open-name.ts'
 import { queueItem } from './test-data.ts'
 
 describe('PlayingList', () => {
@@ -81,7 +82,7 @@ describe('PlayingList', () => {
       queue: {
         items: [queueItem(0, { isCurrent: true })],
         autoplay: [
-          { videoId, title, artist, durationText, thumbnailUrl: null },
+          { videoId, title, artist, links: [], durationText, thumbnailUrl: null },
           { ...queueItem(8), thumbnailUrl: 'https://i.ytimg.com/a.jpg' },
         ],
       },
@@ -90,6 +91,27 @@ describe('PlayingList', () => {
     const autoplay = screen.getByRole('list', { name: 'Autoplay' })
     expect(autoplay).toHaveTextContent('Song 7')
     expect(autoplay.querySelectorAll('button')).toHaveLength(0)
+  })
+
+  it('opens the artists named in the queue and in autoplay (panels.md: Names)', async () => {
+    const open = vi.fn()
+    const nightwish = { text: 'Artist 1', browseId: 'UCX1' }
+    const onCommand = vi.fn()
+    render(PlayingList, {
+      props: {
+        queue: {
+          items: [queueItem(1, { isCurrent: true, links: [nightwish] })],
+          autoplay: [{ ...queueItem(2), links: [{ text: 'Artist 2', browseId: 'UCX2' }] }],
+        },
+        onCommand,
+      },
+      context: new Map([[OPEN_NAME, open]]),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Open Artist 1' }))
+    expect(open).toHaveBeenCalledWith(nightwish)
+    await userEvent.click(screen.getByRole('button', { name: 'Open Artist 2' }))
+    expect(open).toHaveBeenLastCalledWith({ text: 'Artist 2', browseId: 'UCX2' })
+    expect(onCommand).not.toHaveBeenCalled()
   })
 
   it('shows autoplay even when nothing is queued', () => {

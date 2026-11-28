@@ -51,6 +51,7 @@ describe('parseLibrary', () => {
         browseId: 'VLLM',
         title: 'Liked music',
         subtitle: 'Playlist • Webber',
+        links: [],
         thumbnailUrl: 'art-Liked music',
       },
       {
@@ -58,6 +59,7 @@ describe('parseLibrary', () => {
         browseId: 'VLPL1',
         title: 'Metal',
         subtitle: 'Playlist • Webber',
+        links: [],
         thumbnailUrl: 'art-Metal',
       },
       {
@@ -65,6 +67,7 @@ describe('parseLibrary', () => {
         browseId: 'VLPL2',
         title: 'Yoga',
         subtitle: 'Playlist • Webber',
+        links: [],
         thumbnailUrl: 'art-Yoga',
       },
     ])
@@ -130,6 +133,7 @@ describe('parseLibrary on a real library', () => {
       browseId: 'MPREb_X0003',
       title: 'Text T0002',
       subtitle: 'Album • Text T0002 • 2008',
+      links: [{ text: 'Text T0002', browseId: 'UCX0004' }],
       thumbnailUrl: 'https://example.invalid/art/A0001',
     })
     expect(libraryContinuation(pages[0])).not.toBeNull()
@@ -144,6 +148,7 @@ describe('parseLibrary on a real library', () => {
       browseId: 'MPLAUCX0137',
       title: 'Text T0136',
       subtitle: '1 song',
+      links: [],
     })
     expect(artists.every((artist) => artist.thumbnailUrl !== null)).toBe(true)
     expect(libraryContinuation(pages[0])).not.toBeNull()

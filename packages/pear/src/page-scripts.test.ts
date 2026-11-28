@@ -7,6 +7,7 @@ import {
   SIGN_IN_SCRIPT,
   browseScript,
   continuationScript,
+  discographyScript,
   lyricsScript,
   nextScript,
   playScript,
@@ -111,6 +112,26 @@ describe('browseScript', () => {
   it('refuses any other id, so nothing else is ever spliced in', () => {
     expect(() => browseScript('VLx"); evil()')).toThrow('not a browse id')
     expect(() => browseScript('FEmusic_history')).toThrow('not a browse id')
+  })
+})
+
+describe('discographyScript', () => {
+  it('asks for an artist’s discography with its params (architecture.md: discography)', async () => {
+    const page = fakePage()
+    await page.run(discographyScript({ browseId: 'MPADUCX1', params: 'ggMIegYIARoCAQI%3D' }))
+    expect(page.fetches).toEqual([
+      { path: '/browse', body: { browseId: 'MPADUCX1', params: 'ggMIegYIARoCAQI%3D' } },
+    ])
+    expect(
+      await fakePage({ app: false }).run(discographyScript({ browseId: 'MPADUCX1', params: 'p' })),
+    ).toBeNull()
+  })
+
+  it('refuses anything else, so nothing else is ever spliced in', () => {
+    expect(() => discographyScript({ browseId: 'UCX1', params: 'p' })).toThrow('not a discography')
+    expect(() => discographyScript({ browseId: 'MPADUCX1', params: 'p"); evil()' })).toThrow(
+      'not a discography',
+    )
   })
 })
 

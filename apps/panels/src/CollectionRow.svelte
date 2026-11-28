@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Collection } from '@better-youtube-music/contracts'
+  import Byline from './Byline.svelte'
   import CollectionArt from './CollectionArt.svelte'
 
   type Props = { collection: Collection; selected: boolean; onSelect: (collection: Collection) => void }
@@ -7,33 +8,35 @@
   let { collection, selected, onSelect }: Props = $props()
 </script>
 
-<li>
-  <button class:selected aria-current={selected ? 'true' : undefined} onclick={() => onSelect(collection)}>
-    <span class="art"><CollectionArt {collection} /></span>
-    <span class="text">
-      <span class="title">{collection.title}</span>
-      <span class="subtitle">{collection.subtitle}</span>
-    </span>
-  </button>
+<li class="press-row" class:selected>
+  <button
+    class="press"
+    aria-label={`${collection.title}, ${collection.subtitle}`}
+    aria-current={selected ? 'true' : undefined}
+    onclick={() => onSelect(collection)}
+  ></button>
+  <span class="art"><CollectionArt {collection} /></span>
+  <span class="text">
+    <span class="title">{`${collection.title}`}</span>
+    <span class="subtitle"><Byline text={collection.subtitle} links={collection.links} /></span>
+  </span>
 </li>
 
 <style>
-  button {
+  li {
     display: flex;
     gap: var(--space-4);
     align-items: center;
-    width: 100%;
     padding: var(--space-2);
     border-radius: var(--radius);
-    text-align: left;
     transition: background-color 160ms var(--ease-out);
   }
 
-  button:hover {
+  li:hover {
     background: var(--surface);
   }
 
-  button.selected {
+  li.selected {
     background: var(--surface-raised);
   }
 

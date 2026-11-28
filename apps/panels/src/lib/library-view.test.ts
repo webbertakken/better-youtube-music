@@ -15,6 +15,7 @@ const list = (title: string): Collection => ({
   browseId: `VL${title.replaceAll(' ', '')}`,
   title,
   subtitle: '',
+  links: [],
   thumbnailUrl: null,
 })
 const LIBRARY = [

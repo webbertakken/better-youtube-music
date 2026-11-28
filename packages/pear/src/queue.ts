@@ -1,5 +1,6 @@
-import type { AutoplayItem, Queue, QueueItem } from '@better-youtube-music/contracts'
+import type { AutoplayItem, NameLink, Queue, QueueItem } from '@better-youtube-music/contracts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+import { nameLinks } from './name-links.ts'
 
 const BYLINE_SEPARATOR = ' • '
 
@@ -16,6 +17,13 @@ const artistOf = (renderer: Json): string => {
   return end === -1 ? byline : byline.slice(0, end)
 }
 
+/** The artists the long byline links before its first separator: the part the artist line shows. */
+const artistLinksOf = (renderer: Json): NameLink[] => {
+  const runs = asArray(at(renderer, 'longBylineText', 'runs'))
+  const end = runs.findIndex((run) => at(run, 'text') === BYLINE_SEPARATOR)
+  return nameLinks({ runs: end === -1 ? runs : runs.slice(0, end) })
+}
+
 const toSong = (renderer: Json): AutoplayItem | null => {
   const videoId = asString(at(renderer, 'videoId'))
   if (videoId === null) return null
@@ -23,6 +31,7 @@ const toSong = (renderer: Json): AutoplayItem | null => {
     videoId,
     title: runsText(at(renderer, 'title')),
     artist: artistOf(renderer),
+    links: artistLinksOf(renderer),
     durationText: runsText(at(renderer, 'lengthText')),
     thumbnailUrl: lastThumbnailUrl(at(renderer, 'thumbnail')),
   }

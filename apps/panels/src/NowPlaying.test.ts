@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Lyrics, SongAbout } from '@better-youtube-music/contracts'
 import NowPlaying from './NowPlaying.svelte'
+import { OPEN_NAME } from './lib/open-name.ts'
 import type { ApiResult } from './lib/bridge-api.ts'
 import { SONG } from './test-data.ts'
 
@@ -13,6 +14,7 @@ const ABOUT: SongAbout = {
   kind: 'song',
   title: 'The Watcher',
   artists: 'Arch Enemy',
+  artistLinks: [{ text: 'Arch Enemy', browseId: 'UCX1' }],
   year: '2022',
   stats: null,
   artworkUrl: 'https://yt3.googleusercontent.com/album=w544',
@@ -37,6 +39,31 @@ const ABOUT: SongAbout = {
 const answered = (result: ApiResult<SongAbout>) => vi.fn(async () => result)
 
 describe('NowPlaying', () => {
+  it('opens the artists and the album it names (panels.md: Names)', async () => {
+    const open = vi.fn()
+    render(NowPlaying, {
+      props: { onCommand: vi.fn(), song: SONG, load: answered({ ok: true, value: ABOUT }) },
+      context: new Map([[OPEN_NAME, open]]),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Open Deceivers' }))
+    expect(open).toHaveBeenCalledWith({ text: 'Deceivers', browseId: 'MPREb_X1' })
+    await userEvent.click(screen.getByRole('button', { name: 'Open Arch Enemy' }))
+    expect(open).toHaveBeenCalledWith({ text: 'Arch Enemy', browseId: 'UCX1' })
+  })
+
+  it('names no album for a song without one', async () => {
+    render(NowPlaying, {
+      props: {
+        onCommand: vi.fn(),
+        song: SONG,
+        load: answered({ ok: true, value: { ...ABOUT, album: null } }),
+      },
+      context: new Map([[OPEN_NAME, vi.fn()]]),
+    })
+    expect(await screen.findByText('2022')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Open 2022/u })).toBeNull()
+  })
+
   it('says nothing is playing, and reads nothing', () => {
     const load = answered({ ok: true, value: ABOUT })
     render(NowPlaying, { onCommand: vi.fn(), song: null, load })

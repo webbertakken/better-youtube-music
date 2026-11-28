@@ -1,6 +1,7 @@
 import type { Collection, CollectionKind } from '@better-youtube-music/contracts'
 import { collectionKindOf } from './collection-ids.ts'
 import { type Json, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+import { nameLinks } from './name-links.ts'
 
 /** Library pages read per kind and refresh: about 25 items a page, so 500 of each. */
 export const MAX_LIBRARY_PAGES = 20
@@ -17,13 +18,15 @@ const toCollection = (kind: CollectionKind, item: Json): Collection | null => {
   const browseId = asString(at(item, 'navigationEndpoint', 'browseEndpoint', 'browseId'))
   if (browseId === null || collectionKindOf(browseId) !== kind) return null
   const isRow = kind === 'artist'
-  const flexText = (column: number): string =>
-    runsText(at(item, 'flexColumns', column, 'musicResponsiveListItemFlexColumnRenderer', 'text'))
+  const flexLine = (column: number): Json =>
+    at(item, 'flexColumns', column, 'musicResponsiveListItemFlexColumnRenderer', 'text')
+  const subtitle = isRow ? flexLine(1) : at(item, 'subtitle')
   return {
     kind,
     browseId,
-    title: isRow ? flexText(0) : runsText(at(item, 'title')),
-    subtitle: isRow ? flexText(1) : runsText(at(item, 'subtitle')),
+    title: runsText(isRow ? flexLine(0) : at(item, 'title')),
+    subtitle: runsText(subtitle),
+    links: nameLinks(subtitle),
     thumbnailUrl: lastThumbnailUrl(
       at(item, isRow ? 'thumbnail' : 'thumbnailRenderer', 'musicThumbnailRenderer', 'thumbnail'),
     ),

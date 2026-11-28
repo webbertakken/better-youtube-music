@@ -13,6 +13,7 @@ import type { LyricsFinder } from './lrclib.ts'
 import type { SongStories } from './song-story.ts'
 import type { Log } from '@better-youtube-music/log'
 import type { PageFailure, PearPage } from './pear-page.ts'
+import { cachedReads } from './read-cache.ts'
 
 /** What YouTube Music tells about a song changes seldom: one read serves the song and a replay soon after. */
 export const NOW_PLAYING_CACHE_MS = 10 * 60_000
@@ -34,29 +35,6 @@ export type NowPlayingReader = {
 type SongRead =
   | { readonly ok: true; readonly value: { readonly about: SongAbout; readonly item: WatchItem } }
   | PageFailure
-
-/** Remembers each answer a while, reads it once however many ask, and forgets failures and the oldest. */
-const cached = <T extends { readonly ok: boolean }>(
-  read: (key: string) => Promise<T>,
-  onFailure: (key: string, failure: Extract<T, { readonly ok: false }>) => void,
-): ((key: string) => Promise<T>) => {
-  const cache = new Map<string, { readonly at: number; readonly read: Promise<T> }>()
-  return (key) => {
-    const hit = cache.get(key)
-    if (hit !== undefined && Date.now() - hit.at < NOW_PLAYING_CACHE_MS) return hit.read
-    cache.delete(key)
-    const reading = read(key).then((result) => {
-      if (!result.ok) {
-        onFailure(key, result as Extract<T, { readonly ok: false }>)
-        if (cache.get(key)?.read === reading) cache.delete(key)
-      }
-      return result
-    })
-    cache.set(key, { at: Date.now(), read: reading })
-    if (cache.size > MAX_CACHED_SONGS) cache.delete(cache.keys().next().value as string)
-    return reading
-  }
-}
 
 export const createNowPlayingReader = ({
   page,
@@ -110,6 +88,7 @@ export const createNowPlayingReader = ({
       kind: item.kind,
       title: item.title,
       artists: item.artists,
+      artistLinks: item.artistLinks,
       year: item.year ?? album?.year ?? null,
       stats: item.stats,
       artworkUrl: album?.artworkUrl ?? item.artworkUrl,
@@ -120,7 +99,8 @@ export const createNowPlayingReader = ({
     return { ok: true, value: { about, item } }
   }
 
-  const song = cached(readSong, (videoId, failure) =>
+  const limits = { ttlMs: NOW_PLAYING_CACHE_MS, max: MAX_CACHED_SONGS }
+  const song = cachedReads(readSong, limits, (videoId, failure) =>
     log('now-playing.read.failed', { videoId, reason: failure.reason, detail: failure.detail }),
   )
 
@@ -161,7 +141,7 @@ export const createNowPlayingReader = ({
     return { ok: true, value: lyrics }
   }
 
-  const lyrics = cached(readLyrics, () => undefined)
+  const lyrics = cachedReads(readLyrics, limits, () => undefined)
 
   return { read, lyrics }
 }

@@ -36,6 +36,16 @@ describe('parseSearch', () => {
     expect(new Set(results.map((result) => result.videoId)).size).toBe(results.length)
   })
 
+  it('links the artist a result shows, never the album beside it (panels.md: Names)', () => {
+    const results = parseSearch(searchArchEnemy)
+    expect(results[0]?.links).toEqual([
+      { text: 'ARCH ENEMY', browseId: 'UCrflfrfvAw_s8fGcVXUtnPA' },
+    ])
+    const song = results.find((result) => result.videoId === 'ypg24U5I3-s')
+    expect(song?.links.map((link) => link.text)).toEqual(['Arch Enemy'])
+    expect(song?.links[0]?.browseId).toMatch(/^UC/u)
+  })
+
   it('leaves the artist empty for songs listed under an artist card, which name none', () => {
     const everDream = parseSearch(searchNightwish).find((result) => result.title === 'Ever Dream')
     expect(everDream).toMatchObject({ kind: 'song', artist: '', durationText: '4:43' })
@@ -72,6 +82,7 @@ describe('parseSearch', () => {
         kind: 'video',
         title: 'T',
         artist: 'A',
+        links: [],
         durationText: null,
         thumbnailUrl: null,
       },
@@ -111,6 +122,7 @@ describe('parseSearch', () => {
         kind: 'video',
         title: 'Card',
         artist: '',
+        links: [],
         durationText: null,
         thumbnailUrl: null,
       },
@@ -158,6 +170,8 @@ describe('parseSearchCollections', () => {
       'artist:Floor Jansen',
     ])
     expect(collections.every((each) => each.thumbnailUrl !== null)).toBe(true)
+    const album = collections.find((each) => each.title === 'Wishmaster')
+    expect(album?.links).toEqual([{ text: 'Nightwish', browseId: 'UCnDibivBAgWYKWi9qOiCNnA' }])
   })
 
   it('leaves out profiles and podcasts, and lists each collection once', () => {

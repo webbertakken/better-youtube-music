@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import WallPanel from './WallPanel.svelte'
 import { IDLE_PLAYER } from '@better-youtube-music/contracts'
-import { PLAYING, SCREENS, SETTINGS, collection, queueItem, track } from './test-data.ts'
+import { PLAYING, SCREENS, SETTINGS, collection, contents, queueItem, track } from './test-data.ts'
 
 const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
 const LIBRARY = {
@@ -56,7 +56,7 @@ describe('WallPanel', () => {
   it('opens a picked collection in the second column, with its pin state', async () => {
     const loadCollection = vi.fn(async (browseId: string) => ({
       ok: true as const,
-      value: { browseId, summary: '1 song', tracks: [track('v1')] },
+      value: contents(browseId, [track('v1')], { summary: '1 song' }),
     }))
     render(WallPanel, {
       player: IDLE_PLAYER,
@@ -150,7 +150,7 @@ const panel = (overrides: Partial<{ settings: typeof SETTINGS | null }> = {}) =>
     onCommand: vi.fn(),
     loadCollection: async (browseId: string) => ({
       ok: true as const,
-      value: { browseId, summary: '', tracks: [] },
+      value: contents(browseId, []),
     }),
     ...overrides,
   })
@@ -236,6 +236,7 @@ const FOUND = {
       videoId: 'h5nDeMvPJZE',
       title: 'Nemo',
       artist: 'Nightwish',
+      links: [],
       durationText: '4:36',
       thumbnailUrl: null,
     },
@@ -255,7 +256,7 @@ const searchable = () => {
     onCommand,
     loadCollection: async (browseId: string) => ({
       ok: true as const,
-      value: { browseId, summary: '', tracks: [] },
+      value: contents(browseId, []),
     }),
     search: async () => ({ ok: true as const, value: FOUND }),
   })
@@ -273,10 +274,10 @@ describe('WallPanel, search', () => {
     await userEvent.type(box, 'pl')
     expect(layer()).not.toBeNull()
     const playlists = within(screen.getByRole('region', { name: 'Playlists' }))
-    expect(playlists.getAllByRole('button').map((row) => row.textContent?.trim())).toHaveLength(2)
+    expect(playlists.getAllByRole('listitem')).toHaveLength(2)
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Z to A')
     expect(
-      within(screen.getByRole('region', { name: 'Playlists' })).getAllByRole('button')[0],
+      within(screen.getByRole('region', { name: 'Playlists' })).getAllByRole('listitem')[0],
     ).toHaveTextContent('playlist PL1')
   })
 
@@ -324,7 +325,7 @@ describe('WallPanel, search', () => {
   })
 })
 
-const contents = (player = PLAYING) =>
+const renderContents = (player = PLAYING) =>
   render(WallPanel, {
     player,
     queue: QUEUE,
@@ -335,14 +336,14 @@ const contents = (player = PLAYING) =>
     onCommand: vi.fn(),
     loadCollection: async (browseId: string) => ({
       ok: true as const,
-      value: { browseId, summary: '', tracks: [] },
+      value: contents(browseId, []),
     }),
   })
 const button = (name: string) => screen.getByRole('button', { name })
 
 describe('WallPanel, the Contents header line', () => {
   it('toggles the lyrics, with a close button while they show', async () => {
-    contents()
+    renderContents()
     expect(button('Lyrics')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('button', { name: /^Close/u })).toBeNull()
     await userEvent.click(button('Lyrics'))
@@ -356,7 +357,7 @@ describe('WallPanel, the Contents header line', () => {
   })
 
   it('closes a pick from the header line, and shows the lyrics over a pick or Settings', async () => {
-    contents()
+    renderContents()
     await userEvent.click(
       within(screen.getByRole('list', { name: 'Playlists' })).getAllByRole(
         'button',
@@ -379,7 +380,109 @@ describe('WallPanel, the Contents header line', () => {
   })
 
   it('disables the lyrics while nothing plays', () => {
-    contents(IDLE_PLAYER)
+    renderContents(IDLE_PLAYER)
     expect(button('Lyrics')).toBeDisabled()
+  })
+})
+
+describe('WallPanel, names (panels.md: Names)', () => {
+  const ALBUM_ROW = collection('album', 'X1', {
+    title: 'Oceanborn',
+    subtitle: 'Album • Nightwish • 1998',
+    links: [{ text: 'Nightwish', browseId: 'UCX9' }],
+  })
+  const ARTIST_PAGE = {
+    about: {
+      browseId: 'UCX9',
+      name: 'Nightwish',
+      description: null,
+      audience: '5.54m monthly audience',
+      thumbnailUrl: null,
+    },
+    songs: [],
+    albums: [],
+    related: [],
+  }
+
+  const named = (overrides: Record<string, unknown> = {}) => {
+    const loadArtist = vi.fn(async () => ({ ok: true as const, value: ARTIST_PAGE }))
+    const loadCollection = vi.fn(async (browseId: string) => ({
+      ok: true as const,
+      value: contents(
+        browseId,
+        [
+          track('v1', {
+            title: 'Stargazers',
+            subtitle: 'Nightwish',
+            links: [{ text: 'Nightwish', browseId: 'UCX9' }],
+          }),
+        ],
+        {
+          subtitle: 'Album • Nightwish • 1998',
+          links: [{ text: 'Nightwish', browseId: 'UCX9' }],
+          thumbnailUrl: 'https://lh3.googleusercontent.com/cover',
+        },
+      ),
+    }))
+    render(WallPanel, {
+      player: IDLE_PLAYER,
+      queue: {
+        items: [
+          queueItem(0, {
+            isCurrent: true,
+            artist: 'Nightwish',
+            links: [{ text: 'Nightwish', browseId: 'UCX9' }],
+          }),
+        ],
+        autoplay: [],
+      },
+      library: { ...LIBRARY, albums: [ALBUM_ROW] },
+      pins: [],
+      settings: SETTINGS,
+      screens: SCREENS,
+      onCommand: vi.fn(),
+      loadCollection,
+      loadArtist,
+      search: async () => ({ ok: true as const, value: FOUND }),
+      ...overrides,
+    })
+    return { loadArtist, loadCollection }
+  }
+
+  it('opens an artist named in a Browse row as their page, the row’s press untouched', async () => {
+    const { loadArtist, loadCollection } = named()
+    await userEvent.click(screen.getByRole('button', { name: 'Albums' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open Nightwish' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Nightwish' })).toBeInTheDocument()
+    expect(await screen.findByText('5.54m monthly audience')).toBeInTheDocument()
+    expect(loadArtist).toHaveBeenCalledWith('UCX9')
+    expect(loadCollection).not.toHaveBeenCalled()
+  })
+
+  it('opens an album named in a track row, its header filled from its page', async () => {
+    named()
+    await userEvent.click(screen.getByRole('button', { name: 'Albums' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Oceanborn, Album • Nightwish • 1998' }),
+    )
+    await screen.findByRole('list', { name: 'Songs in Oceanborn' })
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Open Nightwish' })[1] as HTMLElement,
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Nightwish' })).toBeInTheDocument()
+  })
+
+  it('opens a name from the Playing view, and closes the search results for it', async () => {
+    named()
+    await userEvent.click(screen.getByRole('button', { name: 'Playing' }))
+    const box = screen.getByRole('searchbox', {
+      name: 'Search your library, pins, the queue and YouTube Music',
+    })
+    await userEvent.type(box, 'Song')
+    const playing = within(screen.getByRole('region', { name: 'Playing' }))
+    await userEvent.click(playing.getByRole('button', { name: 'Open Nightwish' }))
+    expect(screen.queryByRole('region', { name: 'YouTube Music' })).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Nightwish' })).toBeInTheDocument()
+    expect(box).toHaveValue('Song')
   })
 })

@@ -1,6 +1,7 @@
 <script lang="ts">
   import ListEnd from '@lucide/svelte/icons/list-end'
   import type { Collection, Command, Library, Queue, SearchResults } from '@better-youtube-music/contracts'
+  import Byline from './Byline.svelte'
   import CollectionRow from './CollectionRow.svelte'
   import type { ApiResult } from './lib/bridge-api.ts'
   import { type SortOrder, filterCollections, matchesQuery, sortCollections } from './lib/library-view.ts'
@@ -81,23 +82,22 @@
       <h3><span>Playing</span><span class="numeric">{queued.length}</span></h3>
       <ul>
         {#each queued as item (`${item.index}:${item.videoId}`)}
-          <li>
+          <li class="press-row song">
             <button
-              class="song"
+              class="press"
               aria-label={`Play ${item.title} by ${item.artist}`}
               onclick={() => onCommand({ type: 'play-queue-item', index: item.index })}
-            >
-              <span class="thumb">
-                {#if item.thumbnailUrl !== null}
-                  <img src={item.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
-                {/if}
-              </span>
-              <span class="text">
-                <span class="title">{item.title}</span>
-                <span class="subtitle">{item.artist}</span>
-              </span>
-              <span class="duration numeric">{item.durationText}</span>
-            </button>
+            ></button>
+            <span class="thumb">
+              {#if item.thumbnailUrl !== null}
+                <img src={item.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
+              {/if}
+            </span>
+            <span class="text">
+              <span class="title">{`${item.title}`}</span>
+              <span class="subtitle"><Byline text={item.artist} links={item.links} /></span>
+            </span>
+            <span class="duration numeric">{`${item.durationText}`}</span>
           </li>
         {/each}
       </ul>
@@ -120,23 +120,27 @@
           <CollectionRow {collection} selected={collection.browseId === selected} {onSelect} />
         {/each}
         {#each answer.value.tracks as track (track.videoId)}
-          <li class="with-action">
+          <li class="press-row song with-action">
             <button
-              class="song"
+              class="press"
               aria-label={`Play ${track.title} by ${track.artist}`}
               onclick={() => onCommand({ type: 'play-song', videoId: track.videoId })}
-            >
-              <span class="thumb">
-                {#if track.thumbnailUrl !== null}
-                  <img src={track.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
-                {/if}
-              </span>
-              <span class="text">
-                <span class="title">{track.title}</span>
-                <span class="subtitle">{track.kind === 'video' ? `Video • ${track.artist}` : track.artist}</span>
-              </span>
-              <span class="duration numeric">{track.durationText ?? ''}</span>
-            </button>
+            ></button>
+            <span class="thumb">
+              {#if track.thumbnailUrl !== null}
+                <img src={track.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
+              {/if}
+            </span>
+            <span class="text">
+              <span class="title">{`${track.title}`}</span>
+              <span class="subtitle"
+                ><Byline
+                  text={track.kind === 'video' ? `Video • ${track.artist}` : track.artist}
+                  links={track.links}
+                /></span
+              >
+            </span>
+            <span class="duration numeric">{track.durationText ?? ''}</span>
             <button
               class="next"
               aria-label={`Play ${track.title} next`}
@@ -205,14 +209,12 @@
     display: flex;
     gap: var(--space-4);
     align-items: center;
-    width: 100%;
     padding: var(--space-2);
     border-radius: var(--radius);
-    text-align: left;
     transition: background-color 160ms var(--ease-out);
   }
 
-  .with-action .song {
+  .with-action {
     padding-right: 48px;
   }
 

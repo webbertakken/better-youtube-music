@@ -7,6 +7,7 @@ import { createPearClient } from '@better-youtube-music/pear'
 import { execFile, spawn } from 'node:child_process'
 import { hostname } from 'node:os'
 import type { Run } from '@better-youtube-music/desktop'
+import { createArtistReader } from './artist-reader.ts'
 import { createCollectionReader } from './collection-reader.ts'
 import { createLrclib } from './lrclib.ts'
 import { createNowPlayingReader } from './now-playing-reader.ts'
@@ -82,6 +83,7 @@ const link = createPearLink({
   log,
 })
 const collections = createCollectionReader({ page, log })
+const artists = createArtistReader({ page, collections, log })
 /** Public web APIs (Wikidata, Wikipedia, LRCLIB): named, bounded in time, any failure explained. */
 const getJson: GetJson = async (url) => {
   try {
@@ -140,6 +142,7 @@ const { server, close } = createBridgeServer({
   client,
   runner,
   collections,
+  artists,
   nowPlaying,
   panelsDir: PANELS_DIR,
   allowedHosts: new Set([`${HOST}:${BRIDGE_PORT}`, `localhost:${BRIDGE_PORT}`]),

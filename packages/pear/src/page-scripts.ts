@@ -3,6 +3,7 @@
  * Each is a fixed text; the only value ever spliced in is JSON-encoded after validation.
  */
 
+import { type DiscographyBrowse, isDiscographyBrowse } from './artist.ts'
 import { collectionKindOf, isPlaylistId, isVideoId } from './collection-ids.ts'
 import { LIBRARY_BROWSE_IDS } from './library.ts'
 
@@ -25,6 +26,16 @@ export const browseScript = (browseId: string): string => {
   return `(() => {
   const app = document.querySelector('ytmusic-app')
   return app ? app.networkManager.fetch('/browse', { browseId: ${JSON.stringify(browseId)} }) : null
+})()`
+}
+
+/** An artist's discography: their Albums shelf's "More". Only a validated id and params are spliced in. */
+export const discographyScript = ({ browseId, params }: DiscographyBrowse): string => {
+  if (!isDiscographyBrowse(browseId, params))
+    throw new Error(`not a discography: ${browseId} ${params}`)
+  return `(() => {
+  const app = document.querySelector('ytmusic-app')
+  return app ? app.networkManager.fetch('/browse', ${JSON.stringify({ browseId, params })}) : null
 })()`
 }
 

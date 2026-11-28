@@ -1,5 +1,6 @@
 import {
   type Collection,
+  type CollectionContents,
   type CollectionKind,
   IDLE_PLAYER,
   type Player,
@@ -31,6 +32,7 @@ export const queueItem = (index: number, overrides: Partial<QueueItem> = {}): Qu
   videoId: `v${index}`,
   title: `Song ${index}`,
   artist: `Artist ${index}`,
+  links: [],
   durationText: '3:0' + index,
   thumbnailUrl: `https://i.ytimg.com/vi/v${index}/hq.jpg`,
   isCurrent: false,
@@ -53,6 +55,7 @@ export const collection = (
   browseId: `${PREFIX[kind]}${id}`,
   title: `${kind} ${id}`,
   subtitle: kind === 'artist' ? '3 songs' : 'Playlist • Webber',
+  links: [],
   thumbnailUrl: `https://lh3.googleusercontent.com/${id}`,
   ...overrides,
 })
@@ -61,8 +64,25 @@ export const track = (videoId: string, overrides: Partial<Track> = {}): Track =>
   videoId,
   title: `Song ${videoId}`,
   subtitle: `Band ${videoId}`,
+  links: [],
   durationText: '4:01',
   thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hq.jpg`,
+  ...overrides,
+})
+
+/** A collection's contents as the bridge answers them; its page's header is empty unless given. */
+export const contents = (
+  browseId: string,
+  tracks: readonly Track[],
+  overrides: Partial<CollectionContents> = {},
+): CollectionContents => ({
+  browseId,
+  title: '',
+  subtitle: '',
+  links: [],
+  thumbnailUrl: null,
+  summary: `${tracks.length} songs`,
+  tracks,
   ...overrides,
 })
 

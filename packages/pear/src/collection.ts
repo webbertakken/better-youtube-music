@@ -1,6 +1,7 @@
 import type { CollectionContents, Track } from '@better-youtube-music/contracts'
 import { collectionKindOf, isPlaylistId, playlistIdOf } from './collection-ids.ts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
+import { nameLinks } from './name-links.ts'
 
 /** A playlist answers about 100 tracks a page: at most 2,000 tracks are read. */
 export const MAX_COLLECTION_PAGES = 20
@@ -11,8 +12,10 @@ export type ParsedCollection = {
   readonly playlistId: string | null
 }
 
-const flexText = (row: Json, column: number): string =>
-  runsText(at(row, 'flexColumns', column, 'musicResponsiveListItemFlexColumnRenderer', 'text'))
+const flexLine = (row: Json, column: number): Json =>
+  at(row, 'flexColumns', column, 'musicResponsiveListItemFlexColumnRenderer', 'text')
+
+const flexText = (row: Json, column: number): string => runsText(flexLine(row, column))
 
 const rowPlaylistId = (row: Json): string | null =>
   asString(
@@ -36,18 +39,21 @@ const songRows = (pages: readonly Json[]): Json[] =>
     .flatMap((page) => findAll(page, 'musicResponsiveListItemRenderer'))
     .filter((row) => asString(at(row, 'playlistItemData', 'videoId')) !== null)
 
+/** The album's artist, as its header's strapline names them: its rows leave the artist out. */
+type AlbumArtist = { readonly text: string; readonly line: Json }
+
 /** Per row: the artist, but an artist's songs name their album (the last column), and an album's rows leave it to the header. */
-const subtitleOf = (browseId: string, row: Json, albumArtist: string): string => {
+const subtitleLineOf = (browseId: string, row: Json, albumArtist: AlbumArtist): Json => {
   const kind = collectionKindOf(browseId)
-  if (kind === 'artist') return flexText(row, asArray(at(row, 'flexColumns')).length - 1)
-  const artist = flexText(row, 1)
-  return kind === 'album' && artist === '' ? albumArtist : artist
+  if (kind === 'artist') return flexLine(row, asArray(at(row, 'flexColumns')).length - 1)
+  return kind === 'album' && flexText(row, 1) === '' ? albumArtist.line : flexLine(row, 1)
 }
 
-const toTrack = (browseId: string, row: Json, albumArtist: string): Track => ({
+const toTrack = (browseId: string, row: Json, albumArtist: AlbumArtist): Track => ({
   videoId: asString(at(row, 'playlistItemData', 'videoId')) as string,
   title: flexText(row, 0),
-  subtitle: subtitleOf(browseId, row, albumArtist),
+  subtitle: runsText(subtitleLineOf(browseId, row, albumArtist)),
+  links: nameLinks(subtitleLineOf(browseId, row, albumArtist)),
   durationText: runsText(
     at(row, 'fixedColumns', 0, 'musicResponsiveListItemFixedColumnRenderer', 'text'),
   ),
@@ -82,19 +88,35 @@ const summaryOf = (header: Json): string | null => {
   return start === -1 ? null : parts.slice(start).join(SEPARATOR)
 }
 
+/** The header's subtitle as a library row words it: "Album • {artist} • 2008"; the artist is the strapline's. */
+const headerSubtitle = (header: Json, albumArtist: AlbumArtist): string => {
+  const parts = runsText(at(header, 'subtitle'))
+    .split(SEPARATOR)
+    .filter((part) => part !== '')
+  if (albumArtist.text !== '') parts.splice(1, 0, albumArtist.text)
+  return parts.join(SEPARATOR)
+}
+
 /**
  * A collection's pages (its browse page and the continuations of its track shelf) as its contents.
  * The summary is YouTube Music's own ("93 tracks • 6 hours"); an artist's library page has none, so its songs are counted.
  */
 export const parseCollection = (browseId: string, pages: readonly Json[]): ParsedCollection => {
   const header = findAll(pages[0], 'musicResponsiveHeaderRenderer')[0]
-  const albumArtist = runsText(at(header, 'straplineTextOne'))
+  const strapline = at(header, 'straplineTextOne')
+  const albumArtist = { text: runsText(strapline), line: strapline }
   const rows = songRows(pages)
   const tracks = rows.map((row) => toTrack(browseId, row, albumArtist))
   const listed = rows.map(rowPlaylistId).find(isPlaylistId) ?? null
   return {
     contents: {
       browseId,
+      title: runsText(at(header, 'title')),
+      subtitle: headerSubtitle(header, albumArtist),
+      links: [...nameLinks(strapline), ...nameLinks(at(header, 'subtitle'))],
+      thumbnailUrl: lastThumbnailUrl(
+        at(header, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail'),
+      ),
       summary: summaryOf(header) ?? songCount(tracks.length),
       tracks,
     },

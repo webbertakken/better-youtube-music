@@ -38,8 +38,8 @@ const setup = (overrides: Record<string, unknown> = {}) => {
 
 const titles = (): string[] =>
   within(screen.getByRole('list'))
-    .getAllByRole('button')
-    .map((button) => button.querySelector('.title')?.textContent ?? '')
+    .getAllByRole('listitem')
+    .map((row) => row.querySelector('.title')?.textContent ?? '')
 
 describe('BrowseColumn', () => {
   it('shows the playlists first, A to Z, with their count', () => {

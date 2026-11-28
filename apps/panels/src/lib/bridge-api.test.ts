@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  fetchArtist,
   fetchCollection,
   fetchLyrics,
   fetchNowPlaying,
@@ -52,6 +53,14 @@ describe('sendCommand', () => {
       ok: false,
       error: 'Better YouTube Music is not running.',
     })
+  })
+})
+
+describe('fetchArtist', () => {
+  it('asks the bridge for an artist’s page by their browse id (architecture.md: GET /api/artist)', async () => {
+    const fetchImpl = answer(200, { songs: [] })
+    expect(await fetchArtist('UCX-1_y', fetchImpl)).toEqual({ ok: true, value: { songs: [] } })
+    expect(fetchImpl).toHaveBeenCalledWith('/api/artist?browseId=UCX-1_y')
   })
 })
 

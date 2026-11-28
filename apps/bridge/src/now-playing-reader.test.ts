@@ -87,6 +87,7 @@ describe('createNowPlayingReader', () => {
       kind: 'song',
       title: 'Stargazers',
       artists: 'Nightwish',
+      artistLinks: [{ text: 'Nightwish', browseId: 'UCnDibivBAgWYKWi9qOiCNnA' }],
       year: '1998',
       stats: null,
       album: { title: 'Oceanborn', kind: 'Album' },

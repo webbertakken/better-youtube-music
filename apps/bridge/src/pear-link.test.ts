@@ -79,6 +79,7 @@ const collection = (kind: 'playlist' | 'artist' | 'album', browseId: string) => 
   browseId,
   title: browseId,
   subtitle: '',
+  links: [],
   thumbnailUrl: null,
 })
 

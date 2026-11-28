@@ -9,6 +9,7 @@ import type { BridgeMessage, SearchResults } from '@better-youtube-music/contrac
 import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
 import type { CollectionRead } from './collection-reader.ts'
+import type { ArtistRead } from './artist-reader.ts'
 import type { LyricsRead, NowPlayingRead } from './now-playing-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { MAX_BODY_BYTES, createBridgeServer } from './server.ts'
@@ -42,6 +43,7 @@ const start = async (options: { panels?: boolean } = {}) => {
   const collectionReads = new Map<string, CollectionRead>()
   const songReads = new Map<string, NowPlayingRead>()
   const lyricsReads = new Map<string, LyricsRead>()
+  const artistReads = new Map<string, ArtistRead>()
   const collections = {
     read: async (browseId: string): Promise<CollectionRead> =>
       collectionReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
@@ -66,6 +68,10 @@ const start = async (options: { panels?: boolean } = {}) => {
       log: (event) => logs.push(event),
     }),
     collections,
+    artists: {
+      read: async (browseId: string): Promise<ArtistRead> =>
+        artistReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
+    },
     nowPlaying: {
       read: async (videoId: string): Promise<NowPlayingRead> =>
         songReads.get(videoId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
@@ -95,6 +101,7 @@ const start = async (options: { panels?: boolean } = {}) => {
     collectionReads,
     songReads,
     lyricsReads,
+    artistReads,
   }
 }
 
@@ -182,9 +189,20 @@ describe('bridge commands', () => {
 describe('bridge collection', () => {
   const CONTENTS = {
     browseId: 'MPREb_X1',
+    title: 'Record',
+    subtitle: 'Album • Band • 2008',
+    links: [{ text: 'Band', browseId: 'UCX1' }],
+    thumbnailUrl: null,
     summary: '1 song',
     tracks: [
-      { videoId: 'v1', title: 'One', subtitle: 'Band', durationText: '1:00', thumbnailUrl: null },
+      {
+        videoId: 'v1',
+        title: 'One',
+        subtitle: 'Band',
+        links: [{ text: 'Band', browseId: 'UCX1' }],
+        durationText: '1:00',
+        thumbnailUrl: null,
+      },
     ],
   }
 
@@ -210,12 +228,45 @@ describe('bridge collection', () => {
   })
 })
 
+describe('bridge artist', () => {
+  const ARTIST = {
+    about: {
+      browseId: 'UCX1',
+      name: 'Nightwish',
+      description: null,
+      audience: '5.54m monthly audience',
+      thumbnailUrl: null,
+    },
+    songs: [],
+    albums: [],
+    related: [],
+  }
+
+  it('answers an artist’s page (architecture.md: GET /api/artist)', async () => {
+    harness.artistReads.set('UCX1', { ok: true, value: ARTIST })
+    const response = await fetch(`${harness.base}/api/artist?browseId=UCX1`)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(ARTIST)
+  })
+
+  it('refuses what is no artist’s page with 400, and explains an unread one with 503', async () => {
+    for (const query of ['', '?browseId=MPLAUCX1', '?browseId=MPREb_X1', '?browseId=UC%22x']) {
+      const response = await fetch(`${harness.base}/api/artist${query}`)
+      expect(response.status).toBe(400)
+    }
+    const down = await fetch(`${harness.base}/api/artist?browseId=UCX2`)
+    expect(down.status).toBe(503)
+    expect(await down.json()).toEqual({ error: 'no port', reason: 'unavailable' })
+  })
+})
+
 describe('bridge now playing', () => {
   const ABOUT = {
     videoId: 'LYFdsz622wA',
     kind: 'song' as const,
     title: 'Stargazers',
     artists: 'Nightwish',
+    artistLinks: [],
     year: '1998',
     stats: null,
     artworkUrl: null,

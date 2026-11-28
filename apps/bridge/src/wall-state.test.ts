@@ -10,6 +10,7 @@ const ITEM = {
   videoId: 'v',
   title: 't',
   artist: 'a',
+  links: [],
   durationText: '1:00',
   thumbnailUrl: null,
   isCurrent: true,
@@ -19,6 +20,7 @@ const LIST = {
   browseId: 'VLLM',
   title: 'Liked music',
   subtitle: '',
+  links: [],
   thumbnailUrl: null,
 }
 

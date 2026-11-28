@@ -4,20 +4,17 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import CollectionColumn from './CollectionColumn.svelte'
 import type { ApiResult } from './lib/bridge-api.ts'
-import { SONG, collection, track } from './test-data.ts'
+import { SONG, collection, contents, track } from './test-data.ts'
 
 const ALBUM = collection('album', 'X1', {
   title: 'Oceanborn',
   subtitle: 'Album • Nightwish • 1998',
 })
-const CONTENTS: CollectionContents = {
-  browseId: ALBUM.browseId,
-  summary: '2 songs',
-  tracks: [
-    track('v1', { title: 'Stargazers' }),
-    track('v2', { title: 'Gethsemane', thumbnailUrl: null }),
-  ],
-}
+const CONTENTS: CollectionContents = contents(
+  ALBUM.browseId,
+  [track('v1', { title: 'Stargazers' }), track('v2', { title: 'Gethsemane', thumbnailUrl: null })],
+  { summary: '2 songs' },
+)
 
 /** A load the test answers by hand, per browse id. */
 const deferredLoad = () => {
@@ -41,6 +38,7 @@ describe('CollectionColumn', () => {
       selected: null,
       pinned: false,
       onCommand: vi.fn(),
+      onSelect: vi.fn(),
       load: vi.fn(),
       loadNowPlaying,
     })
@@ -56,6 +54,7 @@ describe('CollectionColumn', () => {
       selected: ALBUM,
       pinned: false,
       onCommand: vi.fn(),
+      onSelect: vi.fn(),
       load,
     })
     expect(load).toHaveBeenCalledWith('MPREb_X1')
@@ -75,6 +74,7 @@ describe('CollectionColumn', () => {
       selected: ALBUM,
       pinned: false,
       onCommand,
+      onSelect: vi.fn(),
       load: async () => ({ ok: true, value: CONTENTS }),
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Play Gethsemane by Band v2' }))
@@ -101,9 +101,10 @@ describe('CollectionColumn', () => {
       selected: collection('artist', 'X7', { title: 'ABDCTN', subtitle: '2 songs' }),
       pinned: false,
       onCommand: vi.fn(),
+      onSelect: vi.fn(),
       load: async () => ({
         ok: true,
-        value: { browseId: 'MPLAUCX7', summary: '2 songs', tracks: [track('a1'), track('a2')] },
+        value: contents('MPLAUCX7', [track('a1'), track('a2')]),
       }),
     })
     await screen.findByRole('list', { name: 'Songs in ABDCTN' })
@@ -118,12 +119,13 @@ describe('CollectionColumn', () => {
       selected: ALBUM,
       pinned: false,
       onCommand: vi.fn(),
+      onSelect: vi.fn(),
       load,
     })
     await rerender({ selected: other, pinned: false, onCommand: vi.fn(), load })
     answer('VLPL9', {
       ok: true,
-      value: { browseId: 'VLPL9', summary: '1 song', tracks: [track('y1')] },
+      value: contents('VLPL9', [track('y1')], { summary: '1 song' }),
     })
     answer('MPREb_X1', { ok: true, value: CONTENTS })
     expect(await screen.findByRole('list', { name: 'Songs in Yoga' })).toBeInTheDocument()
@@ -136,6 +138,7 @@ describe('CollectionColumn', () => {
       selected: ALBUM,
       pinned: false,
       onCommand: vi.fn(),
+      onSelect: vi.fn(),
       load: async () => ({ ok: false, error: 'the page did not answer within 15 s' }),
     })
     expect(await screen.findByText('the page did not answer within 15 s')).toBeInTheDocument()
@@ -143,9 +146,10 @@ describe('CollectionColumn', () => {
       selected: collection('artist', 'X5', { title: 'Nobody' }),
       pinned: false,
       onCommand: vi.fn(),
+      onSelect: vi.fn(),
       load: async () => ({
         ok: true,
-        value: { browseId: 'MPLAUCX5', summary: '0 songs', tracks: [] },
+        value: contents('MPLAUCX5', []),
       }),
     })
     expect(await screen.findByText('Nothing in Nobody can be played.')).toBeInTheDocument()

@@ -38,10 +38,17 @@ describe('parseCollection on real pages', () => {
       videoId: 'vV0241',
       title: 'Text T0240',
       subtitle: 'Text T0242',
+      links: [{ text: 'Text T0242', browseId: 'UCX0243' }],
       durationText: '4:22',
       thumbnailUrl: expect.stringMatching(/^https:\/\/example\.invalid\/art\//u),
     })
     expect(playlistId).toBe('PLP0237')
+    expect(contents).toMatchObject({
+      title: 'Text T0706',
+      subtitle: 'Playlist • Text T0707 • 2024',
+      links: [],
+      thumbnailUrl: expect.stringMatching(/^https:\/\/example\.invalid\/art\//u),
+    })
   })
 
   it('follows a long playlist’s own shelf, never the suggestions after it', async () => {
@@ -70,10 +77,21 @@ describe('parseCollection on real pages', () => {
       videoId: 'vV0766',
       title: 'Text T0765',
       subtitle: 'Text T0002',
+      links: [{ text: 'Text T0002', browseId: 'UCX0004' }],
       durationText: '10:04',
       thumbnailUrl: null,
     })
     expect(playlistId).toBe('OLAK5uy_P0767')
+  })
+
+  it('reads an album’s header as a library row words it, its artist linked (panels.md: Names)', async () => {
+    const { contents } = parseCollection('MPREb_X0003', await fixture('album'))
+    expect(contents).toMatchObject({
+      title: 'Text T0002',
+      subtitle: 'Album • Text T0002 • 2008',
+      links: [{ text: 'Text T0002', browseId: 'UCX0004' }],
+      thumbnailUrl: 'https://example.invalid/art/A0001',
+    })
   })
 
   it('reads an artist’s library songs with their album, past the shuffle row', async () => {
@@ -100,6 +118,7 @@ describe('parseCollection on real pages', () => {
       videoId: 'vV0008',
       title: 'Text T0007',
       subtitle: 'Text T0012',
+      links: [{ text: 'Text T0012', browseId: 'MPREb_X0013' }],
     })
     expect(playlistId).toBe('RDAOP0057')
   })
@@ -129,9 +148,20 @@ describe('parseCollection', () => {
     const { contents, playlistId } = parseCollection('VLPL1', [page])
     expect(contents).toEqual({
       browseId: 'VLPL1',
+      title: '',
+      subtitle: '',
+      links: [],
+      thumbnailUrl: null,
       summary: '1 song',
       tracks: [
-        { videoId: 'v1', title: 'One', subtitle: 'Artist', durationText: '', thumbnailUrl: null },
+        {
+          videoId: 'v1',
+          title: 'One',
+          subtitle: 'Artist',
+          links: [],
+          durationText: '',
+          thumbnailUrl: null,
+        },
       ],
     })
     expect(playlistId).toBe('PL1')
