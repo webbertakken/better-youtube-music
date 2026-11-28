@@ -32,10 +32,10 @@
   "lint-staged": {
     "*.{ts,svelte,js,mjs}": [
       "oxlint --deny-warnings",
-      "oxfmt"
+      "oxfmt --no-error-on-unmatched-pattern"
     ],
     "*.{json,md,css,yml,yaml,html}": [
-      "oxfmt"
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   }
 }

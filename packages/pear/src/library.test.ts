@@ -70,3 +70,24 @@ describe('libraryContinuation', () => {
     expect(libraryContinuation({ nextContinuationData: { continuation: 5 } })).toBeNull()
   })
 })
+
+describe('parseLibrary on a real library', () => {
+  it('reads all three pages of a real library: Liked music first, every playlist titled, none twice', async () => {
+    const { default: pages } = await import('./fixtures/library-pages.json', {
+      with: { type: 'json' },
+    })
+    const playlists = parseLibrary(pages)
+    expect(playlists).toHaveLength(122)
+    expect(playlists[0]).toMatchObject({
+      playlistId: 'LM',
+      title: 'Liked music',
+      subtitle: 'Auto playlist',
+    })
+    expect(
+      playlists.every((playlist) => playlist.title !== '' && playlist.thumbnailUrl !== null),
+    ).toBe(true)
+    expect(new Set(playlists.map((playlist) => playlist.playlistId)).size).toBe(122)
+    expect(pages.slice(0, -1).every((page) => libraryContinuation(page) !== null)).toBe(true)
+    expect(libraryContinuation(pages.at(-1))).toBeNull()
+  })
+})
