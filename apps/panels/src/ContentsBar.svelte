@@ -1,0 +1,124 @@
+<script lang="ts">
+  import Cog from '@lucide/svelte/icons/cog'
+  import Search from '@lucide/svelte/icons/search'
+
+  type Props = {
+    /** What the search field holds. */
+    query: string
+    /** Typing or focusing asks for the results; Escape closes them, keeping the query. */
+    onOpenResults: () => void
+    onCloseResults: () => void
+    /** Whether Settings stands in the Contents column. */
+    settingsOpen: boolean
+    onSettings: () => void
+  }
+
+  let {
+    query = $bindable(),
+    onOpenResults,
+    onCloseResults,
+    settingsOpen,
+    onSettings,
+  }: Props = $props()
+
+  let cog = $state<HTMLButtonElement>()
+  let wasOpen = false
+  /** Closing Settings hands focus back to the cog that opened it. */
+  $effect(() => {
+    if (wasOpen && !settingsOpen) cog?.focus()
+    wasOpen = settingsOpen
+  })
+</script>
+
+<!-- The Contents column's header line: search everything, and Settings. -->
+<header class="bar">
+  <label class="search">
+    <Search size={18} aria-hidden="true" />
+    <span class="visually-hidden">Search your library, pins, the queue and YouTube Music</span>
+    <input
+      type="search"
+      bind:value={query}
+      placeholder="Search everything"
+      autocomplete="off"
+      onfocus={onOpenResults}
+      oninput={onOpenResults}
+      onkeydown={(event) => event.key === 'Escape' && onCloseResults()}
+    />
+  </label>
+  <button class="cog" aria-label="Settings" aria-expanded={settingsOpen} bind:this={cog} onclick={onSettings}>
+    <Cog size={20} aria-hidden="true" />
+  </button>
+</header>
+
+<style>
+  /* As tall as Browse's header line, so every column's header ends on one line. */
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--header-row);
+    padding: var(--space-5) var(--space-5) var(--space-3);
+    box-sizing: content-box;
+  }
+
+  .search {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 44px;
+    padding: 0 var(--space-4);
+    border-radius: 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+  }
+
+  .search:focus-within {
+    border-color: var(--accent);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    outline: none;
+  }
+
+  input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .cog {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
+  }
+
+  .cog:hover,
+  .cog[aria-expanded='true'] {
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cog {
+      transition: none;
+    }
+  }
+</style>

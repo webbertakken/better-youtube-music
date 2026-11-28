@@ -152,15 +152,20 @@
 </div>
 
 <style>
+  /* The groups flow across the layer, a column every 20 rem; a heading stays with its first rows. */
   .results {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0 var(--space-3) var(--space-5);
+    columns: 20rem;
+    column-gap: var(--space-5);
+    padding: var(--space-2) var(--space-5) var(--space-5);
   }
 
-  section + section {
-    margin-top: var(--space-4);
+  section {
+    break-inside: avoid-column;
+    margin-bottom: var(--space-4);
+  }
+
+  h3 {
+    break-after: avoid;
   }
 
   h3 {

@@ -11,6 +11,9 @@
     Settings,
   } from '@better-youtube-music/contracts'
   import BrowseColumn from './BrowseColumn.svelte'
+  import ContentsBar from './ContentsBar.svelte'
+  import SearchResultsList from './SearchResults.svelte'
+  import type { SortOrder } from './lib/library-view.ts'
   import PinnedList from './PinnedList.svelte'
   import PlayingList from './PlayingList.svelte'
   import SideColumn from './SideColumn.svelte'
@@ -31,8 +34,8 @@
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     search?: (query: string) => Promise<ApiResult<SearchResults>>
-    /** What Browse's search field holds. */
-    searchText?: string
+    /** Whether the search results stand over the columns: the Cinema Panel never hides then. */
+    searchShown?: boolean
   }
 
   let {
@@ -45,7 +48,7 @@
     onCommand,
     loadCollection = fetchCollection,
     search = searchYouTubeMusic,
-    searchText = $bindable(''),
+    searchShown = $bindable(false),
   }: Props = $props()
 
   let selected = $state<Collection | null>(null)
@@ -57,6 +60,33 @@
   let width = $state(window.innerWidth)
   const separate = $derived(separatesColumns(settings, width))
   const upcoming = $derived(upcomingItems(queue).length)
+
+  /** The search: its text, whether its results are open, and the order Browse sorts by. */
+  let query = $state('')
+  let resultsOpen = $state(false)
+  let order = $state<SortOrder>('a-z')
+  const searching = $derived(query.trim() !== '')
+  const showingResults = $derived(searching && resultsOpen)
+  $effect(() => {
+    searchShown = showingResults
+  })
+
+  /** Picking from the results closes them; the query stays, and the field opens them again. */
+  const pick = (collection: Collection): void => {
+    selected = collection
+    settingsOpen = false
+    resultsOpen = false
+  }
+  /** "Play next" keeps the results open; playing a song is a pick. */
+  const commandFromResults = (command: Command): void => {
+    onCommand(command)
+    if (command.type !== 'enqueue') resultsOpen = false
+  }
+  /** Picking a view in Browse leaves the search. */
+  const leaveSearch = (): void => {
+    query = ''
+    resultsOpen = false
+  }
 </script>
 
 <svelte:window bind:innerWidth={width} />
@@ -72,12 +102,20 @@
       selected={selectedId}
       onSelect={(collection) => (selected = collection)}
       {onCommand}
-      {search}
-      {settingsOpen}
-      onSettings={() => (settingsOpen = !settingsOpen)}
-      bind:query={searchText}
+      {searching}
+      onView={leaveSearch}
+      bind:order
       {separate}
     />
+    <div class="contents">
+      <ContentsBar
+        bind:query
+        onOpenResults={() => (resultsOpen = true)}
+        onCloseResults={() => (resultsOpen = false)}
+        {settingsOpen}
+        onSettings={() => (settingsOpen = !settingsOpen)}
+      />
+      <div class="body">
     {#if settingsOpen}
       <SettingsColumn {settings} {screens} {onCommand} onDone={() => (settingsOpen = false)} />
     {:else}
@@ -92,6 +130,8 @@
         load={loadCollection}
       />
     {/if}
+      </div>
+    </div>
     {#if separate}
       <SideColumn title="Pinned" count={pins.length} countLabel={`${pins.length} pinned`}>
         <PinnedList {pins} selected={selectedId} onSelect={(collection) => (selected = collection)} />
@@ -100,17 +140,34 @@
         <PlayingList {queue} {onCommand} />
       </SideColumn>
     {/if}
+    {#if showingResults}
+      <div class="layer">
+        <SearchResultsList
+          {query}
+          {order}
+          {library}
+          {pins}
+          {queue}
+          selected={selectedId}
+          onSelect={pick}
+          onCommand={commandFromResults}
+          {search}
+        />
+      </div>
+    {/if}
   {/if}
 </div>
 
 <style>
   /* Browse on the left, what is picked beside it; Pinned and Playing join them on a wide Panel. */
   .columns {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     /* One row, exactly the panel high: each column scrolls inside it. */
     grid-template-rows: minmax(0, 1fr);
     height: 100%;
+    --header-line: calc(var(--space-5) + var(--header-row) + var(--space-3));
   }
 
   /* Wide (2200 px and more): Browse, Contents, then Pinned and Playing, four equal columns. */
@@ -131,22 +188,57 @@
     border-left: 0;
   }
 
+  /* The Contents column: its header line (search, cog), then what it shows. */
+  .contents {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  /* The search results stand over every column, below the header lines. */
+  .columns > .layer {
+    position: absolute;
+    inset: var(--header-line) 0 0;
+    z-index: 5;
+    overflow-y: auto;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    background: var(--ground);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.35);
+  }
+
   @media (max-width: 900px) {
+    /* One column: the Contents header line stands above Browse; Settings stands in place of Browse. */
     .columns {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
     }
 
-    .columns > :global(.collection) {
+    .contents {
+      order: -1;
+      border-left: 0;
+    }
+
+    .contents > .body {
       display: none;
     }
 
-    /* One column: Settings stands in place of Browse. */
+    .settings-open {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
     .settings-open > :global(.browse) {
       display: none;
     }
 
-    .settings-open > :global(.settings) {
-      border-left: 0;
+    .settings-open .contents > .body {
+      display: grid;
     }
   }
 </style>

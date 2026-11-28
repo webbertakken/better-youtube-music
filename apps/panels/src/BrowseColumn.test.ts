@@ -31,9 +31,6 @@ const setup = (overrides: Record<string, unknown> = {}) => {
     selected: null,
     onSelect: vi.fn(),
     onCommand: vi.fn(),
-    settingsOpen: false,
-    onSettings: vi.fn(),
-    search: vi.fn(async () => ({ ok: true as const, value: { tracks: [], collections: [] } })),
     ...overrides,
   }
   return { ...render(BrowseColumn, props), props }
@@ -131,25 +128,18 @@ describe('BrowseColumn', () => {
     )
   })
 
-  it('searches everything while there is a query, and leaves the search for a picked view', async () => {
-    const { props } = setup()
-    const box = screen.getByRole('searchbox', {
-      name: 'Search your library, pins, the queue and YouTube Music',
-    })
-    await userEvent.type(box, 'ocean')
-    expect(screen.getByRole('region', { name: 'Albums' })).toHaveTextContent('Oceanborn')
+  it('marks no view and hides the count while searching, and leaves the search for a picked view', async () => {
+    const onView = vi.fn()
+    setup({ searching: true, onView })
     expect(screen.getByRole('button', { name: 'Playlists' })).toHaveAttribute(
       'aria-pressed',
       'false',
     )
+    expect(screen.queryByLabelText('3 playlists')).toBeNull()
     expect(screen.getByRole('combobox', { name: 'Sort' })).toBeInTheDocument()
-    await vi.waitFor(() => expect(props.search).toHaveBeenCalledWith('ocean'))
-    await userEvent.type(box, '{Escape}')
-    expect(box).toHaveValue('')
-    await userEvent.type(box, 'x{Enter}')
-    await userEvent.click(screen.getByRole('button', { name: 'Playing' }))
-    expect(box).toHaveValue('')
-    expect(screen.queryByRole('region', { name: 'YouTube Music' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Artists' }))
+    expect(onView).toHaveBeenCalled()
+    expect(screen.queryByRole('spinbutton')).toBeNull()
   })
 
   it.each([

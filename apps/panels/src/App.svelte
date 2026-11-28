@@ -30,7 +30,7 @@
   }
 
   /** Cinema: the shown Panel hides after a spell without use; the bridge refuses while the pointer rests on it. */
-  let searchText = $state('')
+  let searchShown = $state(false)
   let pointerInside = $state(false)
   const idle = createCinemaIdle(async () => {
     const result = await send({ type: 'hide-panel' })
@@ -39,7 +39,7 @@
   $effect(() => {
     idle.update({
       shown: panel === 'queue' && connection.panelVisibility === 'shown',
-      held: pointerInside || searchText.trim() !== '',
+      held: pointerInside || searchShown,
     })
   })
   const use = (): void => idle.use()
@@ -100,7 +100,7 @@
         settings={connection.settings}
         screens={connection.screens}
         onCommand={run}
-        bind:searchText
+        bind:searchShown
       />
     {:else}
       <Home />

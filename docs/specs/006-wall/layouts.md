@@ -36,7 +36,7 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 ## Whole screen
 
 - Cinema (default): the Player fills the screen.
-  The Panel shows over the bottom half on demand: Super+M, or the pointer resting at the bottom edge (default); it hides after 8 s without use (default), never while its search holds text.
+  The Panel shows over the bottom half on demand: Super+M, or the pointer resting at the bottom edge (default); it hides after 8 s without use (default), never while its search results are open (default).
   Hidden, the Panel is stacked below the Player; shown, above it: no window is minimised, and showing by the
   pointer gives it no focus, while Super+M does (default).
   The pointer resting over the Panel counts as use (default).

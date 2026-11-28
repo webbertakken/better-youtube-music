@@ -228,3 +228,98 @@ describe('WallPanel, wide', () => {
     expect(show.getByRole('button', { name: 'Playlists' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+const FOUND = {
+  tracks: [
+    {
+      kind: 'song' as const,
+      videoId: 'h5nDeMvPJZE',
+      title: 'Nemo',
+      artist: 'Nightwish',
+      durationText: '4:36',
+      thumbnailUrl: null,
+    },
+  ],
+  collections: [],
+}
+
+const searchable = () => {
+  const onCommand = vi.fn()
+  const view = render(WallPanel, {
+    player: IDLE_PLAYER,
+    queue: QUEUE,
+    library: LIBRARY,
+    pins: [],
+    settings: SETTINGS,
+    screens: SCREENS,
+    onCommand,
+    loadCollection: async (browseId: string) => ({
+      ok: true as const,
+      value: { browseId, summary: '', tracks: [] },
+    }),
+    search: async () => ({ ok: true as const, value: FOUND }),
+  })
+  const box = screen.getByRole('searchbox', {
+    name: 'Search your library, pins, the queue and YouTube Music',
+  })
+  const layer = () => view.container.querySelector('.layer')
+  return { ...view, onCommand, box, layer }
+}
+
+describe('WallPanel, search', () => {
+  it('stands the results over every column while typing, sorted as Browse sorts', async () => {
+    const { box, layer } = searchable()
+    expect(layer()).toBeNull()
+    await userEvent.type(box, 'pl')
+    expect(layer()).not.toBeNull()
+    const playlists = within(screen.getByRole('region', { name: 'Playlists' }))
+    expect(playlists.getAllByRole('button').map((row) => row.textContent?.trim())).toHaveLength(2)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Z to A')
+    expect(
+      within(screen.getByRole('region', { name: 'Playlists' })).getAllByRole('button')[0],
+    ).toHaveTextContent('playlist PL1')
+  })
+
+  it('closes on a pick and keeps the query; the field opens them again', async () => {
+    const { box, layer } = searchable()
+    await userEvent.type(box, 'PL1')
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Playlists' })).getByRole('button'),
+    )
+    expect(layer()).toBeNull()
+    expect(box).toHaveValue('PL1')
+    expect(screen.getByRole('heading', { level: 2, name: 'playlist PL1' })).toBeInTheDocument()
+    await userEvent.click(box)
+    expect(layer()).not.toBeNull()
+  })
+
+  it('closes on playing a song, but not on queueing one', async () => {
+    const { box, layer, onCommand } = searchable()
+    await userEvent.type(box, 'nemo')
+    await userEvent.click(await screen.findByRole('button', { name: 'Play Nemo next' }))
+    expect(onCommand).toHaveBeenLastCalledWith({
+      type: 'enqueue',
+      videoId: 'h5nDeMvPJZE',
+      position: 'next',
+    })
+    expect(layer()).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Play Nemo by Nightwish' }))
+    expect(onCommand).toHaveBeenLastCalledWith({ type: 'play-song', videoId: 'h5nDeMvPJZE' })
+    expect(layer()).toBeNull()
+  })
+
+  it('closes on Escape keeping the query, closes when emptied, and clears for a picked view', async () => {
+    const { box, layer } = searchable()
+    await userEvent.type(box, 'pl{Escape}')
+    expect(layer()).toBeNull()
+    expect(box).toHaveValue('pl')
+    await userEvent.type(box, 'a')
+    expect(layer()).not.toBeNull()
+    await userEvent.clear(box)
+    expect(layer()).toBeNull()
+    await userEvent.type(box, 'pl')
+    await userEvent.click(screen.getByRole('button', { name: 'Artists' }))
+    expect(box).toHaveValue('')
+    expect(layer()).toBeNull()
+  })
+})

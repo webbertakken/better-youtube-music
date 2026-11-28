@@ -2,14 +2,11 @@
   import ArrowDownAZ from '@lucide/svelte/icons/arrow-down-a-z'
   import ArrowDownZA from '@lucide/svelte/icons/arrow-down-z-a'
   import Clock from '@lucide/svelte/icons/clock'
-  import Search from '@lucide/svelte/icons/search'
-  import Cog from '@lucide/svelte/icons/settings'
-  import type { Collection, Command, Library, Queue, SearchResults as Found } from '@better-youtube-music/contracts'
+  import ListFilter from '@lucide/svelte/icons/list-filter'
+  import type { Collection, Command, Library, Queue } from '@better-youtube-music/contracts'
   import CollectionRow from './CollectionRow.svelte'
   import Segmented from './Segmented.svelte'
-  import SearchResults from './SearchResults.svelte'
   import PlayingList from './PlayingList.svelte'
-  import { type ApiResult, searchYouTubeMusic } from './lib/bridge-api.ts'
   import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow'
   import {
     MAX_SONG_MINIMUM,
@@ -29,12 +26,12 @@
     selected: string | null
     onSelect: (collection: Collection) => void
     onCommand: (command: Command) => void
-    search?: (query: string) => Promise<ApiResult<Found>>
-    /** Whether Settings stands in the next column. */
-    settingsOpen: boolean
-    onSettings: () => void
-    /** What the search field holds; bound, so the Cinema Panel never hides while it holds text. */
-    query?: string
+    /** The search holds text: no view is marked as chosen, and the count steps aside. */
+    searching?: boolean
+    /** A view was picked: the search is left. */
+    onView?: () => void
+    /** The order of the library views and of the search results. */
+    order?: SortOrder
     /** Pinned and Playing stand as their own columns: the switch holds the library alone. */
     separate?: boolean
   }
@@ -46,20 +43,11 @@
     selected,
     onSelect,
     onCommand,
-    search = searchYouTubeMusic,
-    settingsOpen,
-    onSettings,
-    query = $bindable(''),
+    searching = false,
+    onView = () => undefined,
+    order = $bindable('a-z'),
     separate = false,
   }: Props = $props()
-
-  let cog = $state<HTMLButtonElement>()
-  let wasOpen = false
-  /** Closing Settings hands focus back to the cog that opened it. */
-  $effect(() => {
-    if (wasOpen && !settingsOpen) cog?.focus()
-    wasOpen = settingsOpen
-  })
 
   type View = 'playlist' | 'artist' | 'album' | 'pinned' | 'playing'
 
@@ -71,6 +59,13 @@
     album: 'Albums',
     pinned: 'Pinned',
     'playing': 'Playing',
+  }
+
+  const SORT_LABELS: Readonly<Record<SortOrder, string>> = {
+    'a-z': 'A to Z',
+    'z-a': 'Z to A',
+    recent: 'Recently saved',
+    songs: 'Most songs',
   }
 
   const SHELVES = {
@@ -89,11 +84,9 @@
   const views = $derived(separate ? LIBRARY_VIEWS : ALL_VIEWS)
   /** A view that moved into its own column leaves Browse on Playlists. */
   const view = $derived(views.includes(picked) ? picked : 'playlist')
-  let order = $state<SortOrder>('a-z')
   /** Artists: hide those with fewer songs than this. */
   let minimum = $state<number | null>(1)
 
-  const searching = $derived(query.trim() !== '')
   const shelf = $derived(view === 'pinned' || view === 'playing' ? null : SHELVES[view])
   const items = $derived(shelf === null ? pins : library[shelf.list])
   /** Albums carry no count: their view offers no Most songs, and sorts A to Z while it is chosen. */
@@ -126,7 +119,7 @@
   /** Picking a view leaves a search: the view is what the operator asked to see. */
   const show = (next: View): void => {
     picked = next
-    query = ''
+    onView()
   }
 </script>
 
@@ -139,71 +132,44 @@
       {#if !searching && count > 0}
         <span class="count numeric" aria-label={countLabel}>{countText}</span>
       {/if}
-      <button
-        class="cog"
-        aria-label="Settings"
-        aria-expanded={settingsOpen}
-        bind:this={cog}
-        onclick={onSettings}
-      >
-        <Cog size={20} aria-hidden="true" />
-      </button>
+      {#if view === 'artist' && !searching}
+        <label class="least" title="At least this many songs">
+          <ListFilter size={16} aria-hidden="true" />
+          <input
+            type="number"
+            min="1"
+            max={MAX_SONG_MINIMUM}
+            inputmode="numeric"
+            aria-label="At least this many songs"
+            bind:value={minimum}
+          />
+        </label>
+      {/if}
+      {#if searching || shelf !== null}
+        <label class="sort" title={`Sort: ${SORT_LABELS[sorted]}`}>
+          {#if sorted === 'a-z'}
+            <ArrowDownAZ size={18} aria-hidden="true" />
+          {:else if sorted === 'z-a'}
+            <ArrowDownZA size={18} aria-hidden="true" />
+          {:else if sorted === 'songs'}
+            <ArrowDownWideNarrow size={18} aria-hidden="true" />
+          {:else}
+            <Clock size={18} aria-hidden="true" />
+          {/if}
+          <select aria-label="Sort" bind:value={() => sorted, (next: SortOrder) => (order = next)}>
+            <option value="a-z">A to Z</option>
+            <option value="z-a">Z to A</option>
+            <option value="recent">Recently saved</option>
+            {#if countsSongs}
+              <option value="songs">Most songs</option>
+            {/if}
+          </select>
+        </label>
+      {/if}
     </div>
   </header>
 
-  <div class="tools">
-    <label class="search">
-      <Search size={18} aria-hidden="true" />
-      <span class="visually-hidden">Search your library, pins, the queue and YouTube Music</span>
-      <input
-        type="search"
-        bind:value={query}
-        placeholder="Search everything"
-        autocomplete="off"
-        onkeydown={(event) => event.key === 'Escape' && (query = '')}
-      />
-    </label>
-    {#if searching || shelf !== null}
-      <label class="sort">
-        {#if sorted === 'a-z'}
-          <ArrowDownAZ size={18} aria-hidden="true" />
-        {:else if sorted === 'z-a'}
-          <ArrowDownZA size={18} aria-hidden="true" />
-        {:else if sorted === 'songs'}
-          <ArrowDownWideNarrow size={18} aria-hidden="true" />
-        {:else}
-          <Clock size={18} aria-hidden="true" />
-        {/if}
-        <span class="visually-hidden">Sort</span>
-        <select bind:value={() => sorted, (next: SortOrder) => (order = next)}>
-          <option value="a-z">A to Z</option>
-          <option value="z-a">Z to A</option>
-          <option value="recent">Recently saved</option>
-          {#if countsSongs}
-            <option value="songs">Most songs</option>
-          {/if}
-        </select>
-      </label>
-    {/if}
-    {#if view === 'artist' && !searching}
-      <label class="least">
-        <span>At least</span>
-        <input
-          type="number"
-          min="1"
-          max={MAX_SONG_MINIMUM}
-          inputmode="numeric"
-          aria-label="At least this many songs"
-          bind:value={minimum}
-        />
-        <span>songs</span>
-      </label>
-    {/if}
-  </div>
-
-  {#if searching}
-    <SearchResults {query} order={sorted} {library} {pins} {queue} {selected} {onSelect} {onCommand} {search} />
-  {:else if view === 'playing'}
+  {#if view === 'playing'}
     <PlayingList {queue} {onCommand} />
   {:else if note !== null}
     <p class="note" role="status">{note}</p>
@@ -234,29 +200,67 @@
     box-sizing: content-box;
   }
 
+  /* Count, filter and sort: compact, so the header stays one line. */
+  .sort,
+  .least {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 40px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+  }
+
+  .sort {
+    justify-content: center;
+    width: 40px;
+  }
+
+  /* The native select lies over the icon: the icon shows, the select answers the pointer and keyboard. */
+  .sort select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .least {
+    padding: 0 var(--space-2) 0 var(--space-3);
+  }
+
+  .least input {
+    width: 3.5ch;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    outline: none;
+  }
+
+  .sort:hover,
+  .least:hover {
+    color: var(--ink);
+  }
+
+  .sort:focus-within,
+  .least:focus-within {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
   .aside {
     display: flex;
     align-items: center;
     gap: var(--space-3);
   }
 
-  .cog {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    color: var(--ink-muted);
-    transition:
-      background-color 160ms var(--ease-out),
-      color 160ms var(--ease-out);
-  }
 
-  .cog:hover,
-  .cog[aria-expanded='true'] {
-    color: var(--ink);
-    background: var(--surface-raised);
-  }
 
   .count,
   .note {
@@ -268,82 +272,17 @@
     padding: var(--space-3) var(--space-5);
   }
 
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0 var(--space-3) var(--space-3);
-  }
 
-  .search,
-  .sort,
-  .least {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: 44px;
-    border-radius: 22px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--ink-muted);
-  }
 
-  .search {
-    flex: 1 1 12rem;
-    min-width: 0;
-    gap: var(--space-3);
-    padding: 0 var(--space-4);
-  }
 
-  .sort {
-    padding-left: var(--space-4);
-  }
 
-  .least {
-    padding: 0 var(--space-4);
-    white-space: nowrap;
-  }
 
-  .least input {
-    flex: none;
-    width: 4ch;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
 
-  .search:focus-within,
-  .sort:focus-within,
-  .least:focus-within {
-    border-color: var(--accent);
-  }
 
-  input,
-  select {
-    font: inherit;
-    color: var(--ink);
-    background: none;
-    border: 0;
-    outline: none;
-  }
 
-  input {
-    flex: 1;
-    min-width: 0;
-  }
 
-  input::placeholder {
-    color: var(--ink-muted);
-  }
 
-  input::-webkit-search-cancel-button {
-    appearance: none;
-  }
 
-  select {
-    height: 100%;
-    padding: 0 var(--space-4) 0 0;
-    cursor: pointer;
-  }
 
   option {
     background: var(--surface-raised);

@@ -123,7 +123,7 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 A Svelte SPA; `#/queue` is the queue panel, in a Chrome app window from a dedicated profile
 (`~/.config/better-youtube-music/chrome`).
 In Cinema the page counts its own idle time (8 s without a pointer move, press, key or wheel, never while the
-pointer is inside it or the search holds text) and then sends `hide-panel`.
+pointer is inside it or the search results are open) and then sends `hide-panel`.
 
 ## Wall
 

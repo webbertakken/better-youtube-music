@@ -26,7 +26,7 @@ The current queue row is marked by a raised ground, an accent title and a playin
 
 Two equal columns, split by a hairline: Browse, and the contents of what is picked there.
 One row, exactly the panel high; each column scrolls inside it.
-Below 900 px wide, only Browse remains.
+Below 900 px wide, only Browse remains, under the Contents header line (search, cog).
 
 From 2200 px wide, with "Separate columns" on (see [layouts.md](../006-wall/layouts.md#columns)), four equal columns:
 Browse, Contents, Pinned, Playing; every header ends on one line.
@@ -51,8 +51,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Browse (first column)
 
-- A switch of five: Playlists (default), Artists, Albums, Pinned, Playing; beside it, how many the view holds.
-- One search field, "Search everything", and a sort control (see Search and Sort).
+- One header line: a switch of five, Playlists (default), Artists, Albums, Pinned, Playing; how many the view holds;
+  the sort; and for Artists the songs filter (see Sort). Every column's header line ends on the same line.
 - Playlists, Artists and Albums: the library's rows: artwork (round for an artist), title, subtitle.
   Pressing a row selects it (raised ground, accent title, `aria-current`) and opens its contents in the second column;
   the selection is marked in whichever view or search group holds it.
@@ -68,8 +68,13 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Search
 
-- While the field holds text, Browse shows grouped results in place of the view; no view is marked as chosen.
-  Picking a view clears the search; so does Escape.
+- The Contents column's header line holds the search field, "Search everything", and the cog (see Settings);
+  it stays whatever Contents shows. With four columns it is still the Contents column's (default).
+- While the field holds text and the results are open, they stand in a layer over every column, below the header
+  lines, the groups flowing across its width; no view is marked as chosen.
+- Picking from them (opening a collection, playing a song) closes the layer and keeps the query; focusing the field
+  or typing opens it again. "Play next" keeps it open. Escape closes it and keeps the query; an emptied field
+  closes it. Picking a view in Browse clears the search.
 - At once, from what is saved: Playlists, Artists, Albums (in the sort order), Pinned, and Playing
   (title or artist), each a group with its count, empty groups left out. Every word must appear, case and accents
   ignored. When none matches: "Nothing saved matches “query”."
@@ -135,7 +140,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ## Settings
 
-- A cog button ("Settings") at the right of the Browse header opens Settings in place of the Contents column;
+- A cog button ("Settings") at the right of the Contents header line opens Settings in the Contents column;
   "Done" closes it. Every change applies at once (see [layouts.md](../006-wall/layouts.md#applying)).
 - First a switch of three: Half screen (default), Whole screen, Multi-screen.
   Under it, only the chosen mode's controls:
