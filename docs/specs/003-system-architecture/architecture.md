@@ -21,7 +21,8 @@ Pear rewrites that file on exit, so an edit made while it runs is lost.
 ### Client id
 
 Pear issues a token to any caller that names an authorised client id, and its CORS allows every origin.
-The client id is therefore a secret: 48 random hex characters in `~/.config/better-youtube-music/pear-client-id`, mode 600.
+The client id is therefore a secret: 48 random hex characters in `~/.config/better-youtube-music/pear-client-id`,
+mode 600.
 
 ### Cinema
 
