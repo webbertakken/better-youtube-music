@@ -1,6 +1,6 @@
 # Vision
 
-Music wall turns one screen into a calm, glanceable wall: the music video, the camera, the queue and the controls.
+Music wall turns one screen into a calm, glanceable wall: the music video, the camera and the queue.
 Each fills a quarter of the screen; nothing else takes up room.
 
 YouTube Music's own page spends most of a screen on navigation, a sidebar and empty margins.

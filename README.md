@@ -1,6 +1,6 @@
 # Music wall
 
-One screen, four quarters: the music video, the camera, the queue and the controls.
+One screen: the music video and the camera on top, the queue across the bottom.
 
 [Pear Desktop](https://github.com/pear-devs/pear-desktop) plays YouTube Music (Premium, mixes, the library).
 Music wall shows its video edge to edge (its hover bar is the controls), puts the camera beside it, adds a queue panel,
