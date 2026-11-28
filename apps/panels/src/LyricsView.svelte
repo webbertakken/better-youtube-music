@@ -182,7 +182,7 @@
     color: var(--accent);
   }
 
-  /* The sung part of each word in ember, the rest in ink, with a soft leading edge. */
+  /* The sung part of each word in magenta, the rest in ink, with a soft leading edge. */
   .word {
     background: linear-gradient(
       90deg,

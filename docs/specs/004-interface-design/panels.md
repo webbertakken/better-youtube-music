@@ -6,7 +6,8 @@ The video's own hover bar (Pear's player bar) is the controls; there is no contr
 
 ## Visual language
 
-Night console: warm graphite grounds, one ember accent, Inter for every word, tabular numerals for times.
+Night console: warm graphite grounds, one magenta accent (takken.io's dark-theme pink, `#ff3882`), Inter for every
+word, tabular numerals for times.
 Dark because the wall sits beside the main screens in a dim room, framing a video and, when on, a night camera.
 Tokens live in `apps/panels/src/styles.css`; contrast on the ground (`#0e0d0c`) and the raised ground (`#24211e`):
 
@@ -14,8 +15,10 @@ Tokens live in `apps/panels/src/styles.css`; contrast on the ground (`#0e0d0c`) 
 | ------------- | --------- | --------- | --------- |
 | `--ink`       | `#f3efe9` | 17.0:1    | 14.0:1    |
 | `--ink-muted` | `#b3aca3` | 8.6:1     | 7.1:1     |
-| `--accent`    | `#ff6b4a` | 6.9:1     | 5.7:1     |
+| `--accent`    | `#ff3882` | 5.7:1     | 4.7:1     |
 | `--danger`    | `#ff8a7a` | 8.5:1     | 7.0:1     |
+
+Text on the accent (buttons, the switch's knob) is `--accent-ink` (`#1a0810`), 5.7:1.
 
 The current queue row is marked by a raised ground, an accent title and a playing glyph over its thumbnail.
 
@@ -101,14 +104,14 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   - A "Lyrics" button at the top right shows the song's words in place of the info, with their source;
     a close button there ("Close lyrics") returns to the info. Lyrics stay shown as songs change (default).
     States: "Finding the lyrics…", "No lyrics found for this song.", a failure in the danger ink.
-  - Timed lyrics sing along, karaoke-like, every line large (24 px, bold): within the current line an ember sweep
+  - Timed lyrics sing along, karaoke-like, every line large (24 px, bold): within the current line a magenta sweep
     runs word by word over full ink, with a soft leading edge; the lines sung are dimmed, those to come muted.
     Words keep their source's own times (LRCLIB's word-synced files); else they are paced over the line's time by
     their length, an estimate (default). Lines keep one size, so nothing shifts as the song moves on.
     The current line (else the next to come) is kept centred, scrolling smoothly; scrolling by hand stops the
     following for 5 s (default). Pressing a line seeks the song to it ("Play from “…”").
     The panel runs its own clock from the bridge's reads of the position (each second), frame by frame.
-    Reduced motion: no sweep (the current line is lit whole in ember) and the following jumps.
+    Reduced motion: no sweep (the current line is lit whole in magenta) and the following jumps.
   - Untimed lyrics show as text, as before.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");

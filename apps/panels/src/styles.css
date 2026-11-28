@@ -1,15 +1,15 @@
 @import '@fontsource-variable/inter';
 
 :root {
-  /* Night console: warm graphite, one ember accent. Contrast pairs: docs/specs/004-interface-design/panels.md. */
+  /* Night console: warm graphite, one magenta accent (takken.io's). Contrast pairs: docs/specs/004-interface-design/panels.md. */
   --ink: #f3efe9;
   --ink-muted: #b3aca3;
   --ground: #0e0d0c;
   --surface: #191715;
   --surface-raised: #24211e;
   --line: #34302b;
-  --accent: #ff6b4a;
-  --accent-ink: #1a0d08;
+  --accent: #ff3882;
+  --accent-ink: #1a0810;
   --danger: #ff8a7a;
 
   --radius: 10px;

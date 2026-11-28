@@ -43,6 +43,10 @@ screen, a whole screen with the panel on demand, or several screens), restored w
 - Open decision: open-sourcing once polished, so other operators and machines become an audience later; until then
   it runs on this desktop only, and the licence (now proprietary) is undecided.
 
+## Brand Commitments
+
+- The accent is Webber's magenta from takken.io: `#ff3882` (its dark theme), the one accent of the panels.
+
 ## Evidence on Hand
 
 - Real, anonymised YouTube Music and LRCLIB answers in `packages/pear/src/fixtures`.
