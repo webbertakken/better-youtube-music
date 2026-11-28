@@ -29,6 +29,8 @@ mode 600.
 `assets/cinema.css` makes Pear's window the video while the player page is open.
 The player covers the window, letterboxed; navigation, sidebar and queue step aside.
 The player bar appears on hover or focus, so browsing (the chevron) and Pear's own controls stay one gesture away.
+YouTube Music serves either page: its bar is `ytmusic-player-bar`, or `ytmusic-miniplayer` over
+`#player-bar-background`; the theme lifts and reveals both, or the video would cover the newer one.
 When the player page is closed, YouTube Music looks as it always does, for browsing the library.
 
 ### DevTools port
