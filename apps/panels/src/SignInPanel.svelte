@@ -20,7 +20,7 @@
 <section class="sign-in" aria-labelledby="sign-in-heading" bind:this={panel}>
   <div class="body">
     <h2 id="sign-in-heading">Sign in to YouTube Music</h2>
-    <p>Your pinned lists and playlists appear here once Pear is signed in to your Google account.</p>
+    <p>Your library and pins appear here once Pear is signed in to your Google account.</p>
     <button class="primary" onclick={signIn}>
       <LogIn size={20} aria-hidden="true" />
       Sign in

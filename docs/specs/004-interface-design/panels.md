@@ -38,26 +38,34 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ### Library list (first column)
 
-- A switch of three: Playlists (default), Artists, Albums; a count beside it.
-- A sort control: Alphabetical (default), and the orders the library offers (see the open question in AMBIGUITIES.md).
+- A switch of three: Playlists (default), Artists, Albums; beside it, how many of the shown kind are saved.
+- A sort control: A to Z (default) or Z to A, by title, accents and case ignored, numbers by value.
+  The panel sorts; YouTube Music's own orders are never asked for, since asking saves them as the operator's preference.
+  Orders by date are an open question (AMBIGUITIES.md).
 - A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
-- Rows: artwork, title, subtitle. Pressing a row selects it (raised ground, accent title, `aria-selected`)
-  and opens its contents in the second column; the selection survives switching kinds and back.
+- Rows: artwork (round for an artist), title, subtitle. Pressing a row selects it (raised ground, accent title,
+  `aria-current`) and opens its contents in the second column; the selection survives switching kinds and back.
 - States: "Loading your library…", "Your library is out of reach. Quit Pear, then press the Wall key.",
   "You have no {kind} saved yet.", "No {kind} match “query”." While out of reach, the last lists stay listed.
 
 ### Library contents (second column)
 
 - Empty until a row is selected: "Pick a playlist, artist or album to see what is in it."
-- A header: artwork, title, subtitle, a track count; Play (the whole collection) and a pin toggle.
-- The tracks as rows: title, artist (or album for an artist's songs), duration. Pressing a row plays that track
-  within the collection, so what follows is the rest of it.
-- Loading: "Opening {title}…"; failure: the reason, and the list stays usable.
+- A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
+  left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned").
+- The tracks as rows: artwork, or the track's position when it has none (an album); title,
+  artist (or album for an artist's songs), duration. Pressing a row plays that track within the collection,
+  so what follows is the rest of it.
+- Play starts a playlist from its start, an album as its own list, and an artist as the list of their songs
+  in the library (or their first song when YouTube Music names no list).
+- Loading: "Opening {title}…"; failure: the reason, in the danger ink, and the list stays usable;
+  nothing playable: "Nothing in {title} can be played." Only the latest pick is shown, whatever answers first.
 - A playlist's tracks are read page by page (at most 20 pages); an artist shows the songs of theirs in the library.
 
 ### Pinned (third column)
 
-- Pinned playlists, artists and albums as square artwork tiles with their title, in the order they were pinned.
+- Pinned playlists, artists and albums as artwork tiles with their title, in the order they were pinned;
+  a tile without artwork shows its kind's icon.
 - Pressing a tile plays it; an unpin button appears on the tile on hover or focus.
 - Empty: "Pin a playlist, artist or album to keep it here."
 

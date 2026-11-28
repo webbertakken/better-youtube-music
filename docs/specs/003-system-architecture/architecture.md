@@ -35,15 +35,21 @@ Pear's API has no library, no way to start a playlist and no autoplay list; YouT
 Pear is started with Chromium's DevTools on `127.0.0.1:26541` (`--remote-debugging-port`), and the bridge
 evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
 
-- the library: `FEmusic_liked_playlists` through the page's network manager, which carries the account's credentials,
-  then its continuation pages (at most 20), paged by the bridge;
+- the library, through the page's network manager, which carries the account's credentials: three shelves,
+  `FEmusic_liked_playlists`, `FEmusic_library_corpus_track_artists` and `FEmusic_liked_albums`,
+  each with its continuation pages (at most 20), paged by the bridge, in the order YouTube Music answers;
+- a collection's contents: its browse page (`VL…` a playlist, `MPLAUC…` an artist's songs in the library,
+  `MPREb_…` an album), then only its track shelf's continuations (at most 20 pages), never the suggestions after it;
 - the autoplay items: the page's queue state, `automixItems`;
-- starting a playlist: a `yt-navigate` to its watch endpoint, as a click does;
+- playing: a `yt-navigate` to a watch endpoint, as a click does: a list, a song within a list, or a song;
 - signing in: following YouTube Music's own `ServiceLogin` link.
 
 The page may also be on `accounts.google.com` or `www.youtube.com` while the operator signs in.
 
-The only value ever spliced into a script is a validated playlist id or a continuation token, JSON-encoded.
+The only values ever spliced into a script are validated browse, playlist and video ids and continuation tokens,
+JSON-encoded.
+The library's sort menu is never used: its reload continuation saves the order as the operator's YouTube Music
+preference (seen live: the playlists shelf answered "Recently saved" seconds after one such read).
 The bridge opens only a socket on Pear's own loopback port, whatever the target list says.
 Trust: any program the operator runs can drive the signed-in Pear through that port; nothing off this machine can.
 
@@ -54,11 +60,20 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 - Holds the Pear token; the browser never sees the client id or the token.
 - Keeps one WebSocket to Pear and fans the player state out to every panel over `/ws`.
 - Reads the queue on every song change and every 5 s, and pushes it only when it changed.
-- Turns Pear's raw YouTube Music shapes (queue, search) into lean domain shapes (`@music-wall/contracts`).
+- Turns Pear's raw YouTube Music shapes (queue, library, collections, search) into lean domain shapes
+  (`@music-wall/contracts`).
 - Serves the built panels (`apps/panels/dist`) on the same origin.
 - Moves Pear's window for a sign-in (`@music-wall/desktop`: `wmctrl`, `xprop`), and runs `music-wall restore` after it.
-- Reads the library when Pear comes online and every 10 min; `signed-out` and `unavailable` are states, not errors.
-- Keeps the pins in `~/.config/music-wall/pins.json` (mode 600, at most 24), refreshed from the library's titles.
+- Reads the library when Pear comes online and every 10 min, one read at a time (a refresh meanwhile joins it);
+  `signed-out` and `unavailable` are states, not errors; a failing artists or albums shelf keeps its last list.
+- Answers `GET /api/collection?browseId=` with a collection's contents (`@music-wall/contracts` `CollectionContents`);
+  the id is validated (400), a failed read is a 503 with its reason. Reads are cached 60 s (at most 32 collections),
+  and overlapping reads of one collection are one read. Contents are not shared state: only the asking panel sees them.
+- Carries `play-collection` and `play-track` through the page: a playlist plays by its own id, an album or an artist
+  by the list its page names; a track plays within that list, and only a track the collection holds.
+- Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
+- Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/music-wall/pins.json` (mode 600,
+  at most 24), refreshed from the library's titles; a pin in the playlist-only format (`playlistId`) loads as one.
 - When Pear is down it says so (`pear: offline`) and retries every 2 s; it never exits for it.
 - On a 401 it fetches a new token once, then retries the call.
 
