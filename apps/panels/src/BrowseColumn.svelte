@@ -25,6 +25,8 @@
     /** Whether Settings stands in the next column. */
     settingsOpen: boolean
     onSettings: () => void
+    /** What the search field holds; bound, so the Cinema Panel never hides while it holds text. */
+    query?: string
   }
 
   let {
@@ -37,6 +39,7 @@
     search = searchYouTubeMusic,
     settingsOpen,
     onSettings,
+    query = $bindable(''),
   }: Props = $props()
 
   let cog = $state<HTMLButtonElement>()
@@ -72,7 +75,6 @@
 
   let view = $state<View>('playlist')
   let order = $state<SortOrder>('a-z')
-  let query = $state('')
 
   const searching = $derived(query.trim() !== '')
   const shelf = $derived(view === 'pinned' || view === 'playing' ? null : SHELVES[view])

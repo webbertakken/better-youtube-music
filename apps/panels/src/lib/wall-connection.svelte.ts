@@ -4,6 +4,7 @@ import {
   type Collection,
   type Library,
   LOADING_LIBRARY,
+  type PanelVisibility,
   type PearStatus,
   type Player,
   type Queue,
@@ -44,6 +45,7 @@ export class WallConnection {
   /** Null until the bridge has said. */
   settings = $state<Settings | null>(null)
   screens = $state<readonly Screen[]>([])
+  panelVisibility = $state<PanelVisibility>('always')
 
   readonly #url: string
   readonly #open: (url: string) => PanelSocket
@@ -95,6 +97,7 @@ export class WallConnection {
     else if (message?.type === 'pins') this.pins = message.pins
     else if (message?.type === 'settings') this.settings = message.settings
     else if (message?.type === 'screens') this.screens = message.screens
+    else if (message?.type === 'panel-visibility') this.panelVisibility = message.visibility
   }
 }
 

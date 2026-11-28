@@ -26,6 +26,8 @@
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     search?: (query: string) => Promise<ApiResult<SearchResults>>
+    /** What Browse's search field holds. */
+    searchText?: string
   }
 
   let {
@@ -38,6 +40,7 @@
     onCommand,
     loadCollection = fetchCollection,
     search = searchYouTubeMusic,
+    searchText = $bindable(''),
   }: Props = $props()
 
   let selected = $state<Collection | null>(null)
@@ -60,6 +63,7 @@
       {search}
       {settingsOpen}
       onSettings={() => (settingsOpen = !settingsOpen)}
+      bind:query={searchText}
     />
     {#if settingsOpen}
       <SettingsColumn {settings} {screens} {onCommand} onDone={() => (settingsOpen = false)} />

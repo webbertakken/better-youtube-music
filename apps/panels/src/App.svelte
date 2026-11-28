@@ -5,6 +5,7 @@
   import WallPanel from './WallPanel.svelte'
   import { type ApiResult, sendCommand } from './lib/bridge-api.ts'
   import { panelOf, titleOf } from './lib/routes.ts'
+  import { createCinemaIdle } from './lib/cinema-idle.ts'
   import { commandForKey, isTextField } from './lib/shortcuts.ts'
   import type { WallConnection } from './lib/wall-connection.svelte.ts'
 
@@ -28,7 +29,46 @@
     failure = result.ok ? null : result.error
   }
 
+  /** Cinema: the shown Panel hides after a spell without use; the bridge refuses while the pointer rests on it. */
+  let searchText = $state('')
+  let pointerInside = $state(false)
+  const idle = createCinemaIdle(async () => {
+    const result = await send({ type: 'hide-panel' })
+    if (!result.ok) idle.use()
+  })
+  $effect(() => {
+    idle.update({
+      shown: panel === 'queue' && connection.panelVisibility === 'shown',
+      held: pointerInside || searchText.trim() !== '',
+    })
+  })
+  const use = (): void => idle.use()
+  const enter = (): void => {
+    pointerInside = true
+    idle.use()
+  }
+  const leave = (): void => {
+    pointerInside = false
+  }
+  $effect(() => {
+    const html = document.documentElement
+    html.addEventListener('pointerenter', enter)
+    html.addEventListener('pointermove', enter)
+    html.addEventListener('pointerleave', leave)
+    html.addEventListener('pointerdown', use)
+    html.addEventListener('wheel', use, { passive: true })
+    return () => {
+      html.removeEventListener('pointerenter', enter)
+      html.removeEventListener('pointermove', enter)
+      html.removeEventListener('pointerleave', leave)
+      html.removeEventListener('pointerdown', use)
+      html.removeEventListener('wheel', use)
+      idle.dispose()
+    }
+  })
+
   const onKeydown = (event: KeyboardEvent): void => {
+    idle.use()
     if (event.repeat || panel === 'home') return
     const command = commandForKey(
       {
@@ -60,6 +100,7 @@
         settings={connection.settings}
         screens={connection.screens}
         onCommand={run}
+        bind:searchText
       />
     {:else}
       <Home />
