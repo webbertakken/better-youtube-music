@@ -84,8 +84,13 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   The song's own story is Wikipedia's: Wikidata's search for the title, an item that is a song, single or musical
   work, performed by the artist, with an English article; then that article's introduction, ending with its source
   and licence (CC BY-SA 4.0).
-- Answers `GET /api/lyrics?videoId=` (`Lyrics`): the watch page's Lyrics tab (`MPLYt_…`), else LRCLIB
-  (`lrclib.net`), the recording of the same album and within 3 s of the length; 404 when neither has them.
+- Answers `GET /api/lyrics?videoId=` (`Lyrics`), timed lines first: LRCLIB's synced lyrics (`lrclib.net`, LRC);
+  then untimed: the watch page's Lyrics tab (`MPLYt_…`), else LRCLIB's plain lyrics; 404 when nothing has them.
+  LRCLIB's recording is the one of the same album and within 3 s of the length, a synced one first.
+  YouTube Music's web client answers its Lyrics tab untimed; its Android client answers each line's `cueRange`
+  only now and then (an experiment), so it is no source.
+- Reads the play position from YouTube Music's page every second (`video.currentTime`, to the millisecond):
+  Pear's own position is whole seconds, and its socket sends none while its song info stalls.
 - Calls Wikidata, Wikipedia and LRCLIB with a named User-Agent, 6 s at most each. What leaves the machine: the title
   and artists of the song playing (and its album and length, to LRCLIB). Nothing about the account.
 - Answers `GET /api/search?q=` with YouTube Music's songs and videos and its artists, albums and playlists

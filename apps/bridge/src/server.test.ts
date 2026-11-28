@@ -58,6 +58,7 @@ const start = async (options: { panels?: boolean } = {}) => {
       link: {
         refreshQueue: async () => void refreshed.push('queue'),
         refreshLikeState: async () => void refreshed.push('like'),
+        refreshPosition: async () => void refreshed.push('position'),
       },
       settings: { save: async () => ({ ok: true }) },
       restorer: { request: async () => undefined },

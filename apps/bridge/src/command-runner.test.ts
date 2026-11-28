@@ -92,6 +92,7 @@ const setup = (
     link: {
       refreshQueue: async () => void refreshed.push('queue'),
       refreshLikeState: async () => void refreshed.push('like'),
+      refreshPosition: async () => void refreshed.push('position'),
     },
     settings: {
       save: async (value) => {
@@ -163,7 +164,7 @@ describe('createCommandRunner', () => {
       'POST /like null',
       'POST /toggle-play null',
     ])
-    expect(refreshed).toEqual(['queue', 'like'])
+    expect(refreshed).toEqual(['queue', 'like', 'position'])
     expect(logs).toEqual(['command.done', 'command.done', 'command.done'])
   })
 

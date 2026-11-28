@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/pear'
 import {
   LIBRARY_REFRESH_MS,
+  POSITION_POLL_MS,
   QUEUE_POLL_MS,
   RECONNECT_MS,
   type PearSocket,
@@ -89,6 +90,8 @@ const fakePage = () => {
     artists: PageResult
     albums: PageResult
     autoplay: PageResult
+    /** The page's video: where it is and whether it plays. */
+    playback: PageResult
     /** Answers for a continuation token, before the generic `next` ones. */
     tokens: Map<string, PageResult>
   } = {
@@ -106,6 +109,7 @@ const fakePage = () => {
     artists: { ok: true, value: { items: [artistRow('MPLAUCX1')] } },
     albums: { ok: true, value: { items: [tile('MPREb_X2')] } },
     autoplay: { ok: true, value: AUTOMIX },
+    playback: { ok: true, value: null },
     tokens: new Map(),
   }
   const scripts: string[] = []
@@ -117,6 +121,7 @@ const fakePage = () => {
     page: {
       evaluate: async (expression: string): Promise<PageResult> => {
         scripts.push(expression)
+        if (expression.includes("querySelector('video')")) return answers.playback
         if (expression.includes('FEmusic_liked_playlists')) return answers.library
         if (expression.includes('FEmusic_library_corpus_track_artists')) return answers.artists
         if (expression.includes('FEmusic_liked_albums')) return answers.albums
@@ -402,6 +407,48 @@ describe('createPearLink', () => {
     sockets[0]?.onmessage?.({ data: '{"type":"NEW"}' })
     expect(state.player()).toBe(before)
     link.stop()
+  })
+
+  it('reads the video’s position and play state every second while online, until Pear goes away', async () => {
+    const { link, sockets, state, pageFake } = setup()
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    await flush()
+    pageFake.answers.playback = { ok: true, value: { currentTime: 83.4567, paused: false } }
+    await vi.advanceTimersByTimeAsync(POSITION_POLL_MS)
+    expect(state.player()).toMatchObject({ positionSeconds: 83.457, isPlaying: true })
+    pageFake.answers.playback = { ok: true, value: { currentTime: 84.5, paused: true } }
+    await link.refreshPosition()
+    expect(state.player()).toMatchObject({ positionSeconds: 84.5, isPlaying: false })
+    sockets[0]?.onclose?.({ code: 1006, reason: '' })
+    pageFake.answers.playback = { ok: true, value: { currentTime: 99, paused: false } }
+    await vi.advanceTimersByTimeAsync(POSITION_POLL_MS)
+    expect(state.player().positionSeconds).toBe(84.5)
+    link.stop()
+  })
+
+  it('keeps the position when the page has no video or fails, logging only when failing starts', async () => {
+    const { link, state, pageFake, logs } = setup()
+    await link.refreshPosition()
+    expect(state.player().positionSeconds).toBe(0)
+    pageFake.answers.playback = { ok: false, reason: 'unavailable', detail: 'no port' }
+    await link.refreshPosition()
+    await link.refreshPosition()
+    expect(logs.filter((each) => each === 'position.read.failed')).toHaveLength(1)
+    pageFake.answers.playback = { ok: true, value: { currentTime: 5, paused: false } }
+    await link.refreshPosition()
+    pageFake.answers.playback = { ok: false, reason: 'unavailable', detail: 'no port' }
+    await link.refreshPosition()
+    expect(logs.filter((each) => each === 'position.read.failed')).toHaveLength(2)
+  })
+
+  it('reads the position once at a time', async () => {
+    const { link, pageFake } = setup()
+    await Promise.all([link.refreshPosition(), link.refreshPosition()])
+    expect(pageFake.scripts.filter((each) => each.includes("querySelector('video')"))).toHaveLength(
+      1,
+    )
   })
 
   it('polls the queue while online, and stops polling when Pear goes away', async () => {

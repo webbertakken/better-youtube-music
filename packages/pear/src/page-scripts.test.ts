@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AUTOPLAY_SCRIPT,
   LIBRARY_SCRIPT,
+  PLAYBACK_SCRIPT,
   SIGN_IN_SCRIPT,
   browseScript,
   continuationScript,
@@ -19,6 +20,7 @@ const fakePage = (
     automix?: unknown
     links?: string[]
     hostname?: string
+    video?: { currentTime: number; paused: boolean }
   } = {},
 ) => {
   const assigned: string[] = []
@@ -58,7 +60,9 @@ const fakePage = (
             : app
           : selector === '#queue'
             ? queue
-            : null,
+            : selector === 'video'
+              ? (options.video ?? null)
+              : null,
       querySelectorAll: (selector: string) =>
         selector === 'a' ? (options.links ?? []).map((href) => ({ href })) : [],
     },
@@ -137,6 +141,18 @@ describe('continuationScript', () => {
     await page.run(continuationScript(token))
     expect(page.fetches).toEqual([{ path: '/browse', body: { continuation: token } }])
     expect(await fakePage({ app: false }).run(continuationScript('x'))).toBeNull()
+  })
+})
+
+describe('PLAYBACK_SCRIPT', () => {
+  it('reads where the video is and whether it plays, or null without one', () => {
+    expect(fakePage({ video: { currentTime: 61.25, paused: false } }).run(PLAYBACK_SCRIPT)).toEqual(
+      {
+        currentTime: 61.25,
+        paused: false,
+      },
+    )
+    expect(fakePage().run(PLAYBACK_SCRIPT)).toBeNull()
   })
 })
 

@@ -204,3 +204,7 @@ export const changesQueue = (command: Command): boolean =>
 
 export const changesLikeState = (command: Command): boolean =>
   command.type === 'like' || command.type === 'dislike'
+
+/** Commands after which the video stands elsewhere or plays otherwise, so the bridge reads it at once. */
+export const changesPosition = (command: Command): boolean =>
+  ['seek', 'toggle-play', 'next', 'previous', 'play-queue-item'].includes(command.type)

@@ -3,6 +3,7 @@ import {
   AUTOPLAY_SCRIPT,
   LIBRARY_BROWSE_IDS,
   LIBRARY_SCRIPT,
+  PLAYBACK_SCRIPT,
   RECENTLY_SAVED_OPTION,
   MAX_LIBRARY_PAGES,
   PEAR_SOCKET_URL,
@@ -18,6 +19,7 @@ import {
   parseAutoplay,
   parseLibrary,
   parsePearEvent,
+  parsePlayback,
   parseQueue,
 } from '@better-youtube-music/pear'
 import type { PearPage } from './pear-page.ts'
@@ -46,6 +48,8 @@ export type PearLinkOptions = {
 export const RECONNECT_MS = 2_000
 /** Pear has no queue event: read the queue this often to catch edits made in Pear itself. */
 export const QUEUE_POLL_MS = 5_000
+/** The page's video is read this often: the panels run their own clock in between (karaoke lyrics). */
+export const POSITION_POLL_MS = 1_000
 /** Playlists change rarely: read the library this often, and whenever Pear comes back. */
 export const LIBRARY_REFRESH_MS = 10 * 60_000
 
@@ -55,6 +59,8 @@ export type PearLink = {
   readonly refreshQueue: () => Promise<void>
   readonly refreshLikeState: () => Promise<void>
   readonly refreshLibrary: () => Promise<void>
+  /** Reads where the video is and whether it plays, from the page: Pear's own position stalls. */
+  readonly refreshPosition: () => Promise<void>
 }
 
 /** Keeps the wall state in step with Pear: one socket, reconnecting, plus a queue poll. */
@@ -68,6 +74,25 @@ export const createPearLink = ({
   let socket: PearSocket | null = null
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   let pollTimer: ReturnType<typeof setInterval> | null = null
+  let positionTimer: ReturnType<typeof setInterval> | null = null
+  let readingPosition = false
+  let positionFailing = false
+
+  const refreshPosition = async (): Promise<void> => {
+    if (readingPosition) return
+    readingPosition = true
+    const result = await page.evaluate(PLAYBACK_SCRIPT)
+    readingPosition = false
+    if (!result.ok) {
+      if (!positionFailing)
+        log('position.read.failed', { reason: result.reason, detail: result.detail })
+      positionFailing = true
+      return
+    }
+    positionFailing = false
+    const playback = parsePlayback(result.value as Json)
+    if (playback !== null) state.setPlayer({ ...state.player(), ...playback })
+  }
   let libraryTimer: ReturnType<typeof setInterval> | null = null
   let autoplayFailing = false
   let stopped = false
@@ -210,8 +235,10 @@ export const createPearLink = ({
   const goOffline = (): void => {
     socket = null
     if (pollTimer !== null) clearInterval(pollTimer)
+    if (positionTimer !== null) clearInterval(positionTimer)
     if (libraryTimer !== null) clearInterval(libraryTimer)
     pollTimer = null
+    positionTimer = null
     libraryTimer = null
     state.setPear('offline')
     scheduleReconnect()
@@ -239,6 +266,7 @@ export const createPearLink = ({
         if (state.library().status !== 'ready') void refreshLibrary()
       }, QUEUE_POLL_MS)
       libraryTimer = setInterval(() => void refreshLibrary(), LIBRARY_REFRESH_MS)
+      positionTimer = setInterval(() => void refreshPosition(), POSITION_POLL_MS)
     }
     opened.onmessage = ({ data }) => {
       const event = typeof data === 'string' ? parsePearEvent(data) : null
@@ -269,9 +297,11 @@ export const createPearLink = ({
       stopped = true
       if (reconnectTimer !== null) clearTimeout(reconnectTimer)
       if (pollTimer !== null) clearInterval(pollTimer)
+      if (positionTimer !== null) clearInterval(positionTimer)
       if (libraryTimer !== null) clearInterval(libraryTimer)
       reconnectTimer = null
       pollTimer = null
+      positionTimer = null
       libraryTimer = null
       socket?.close()
       page.close()
@@ -279,5 +309,6 @@ export const createPearLink = ({
     refreshQueue,
     refreshLikeState,
     refreshLibrary,
+    refreshPosition,
   }
 }

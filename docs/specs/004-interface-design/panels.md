@@ -101,6 +101,12 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   - A "Lyrics" button at the top right shows the song's words in place of the info, with their source;
     a close button there ("Close lyrics") returns to the info. Lyrics stay shown as songs change (default).
     States: "Finding the lyrics…", "No lyrics found for this song.", a failure in the danger ink.
+  - Timed lyrics sing along, karaoke-like: the current line in full ink and larger, the lines sung dimmed, those
+    to come muted; within the current line an ember sweep runs word by word, paced over the line's time by the
+    words' lengths (an estimate: no source times words) (default). The current line is kept centred, scrolling
+    smoothly; scrolling by hand stops the following for 5 s (default). Pressing a line seeks the song to it.
+    Reduced motion: no sweep (the current line is lit whole) and the following jumps.
+  - Untimed lyrics show as text, as before.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
   a close button at its top right ("Close {title}") clears the pick, so "Playing now" shows again.

@@ -34,6 +34,12 @@ export const continuationScript = (token: string): string => `(() => {
   return app ? app.networkManager.fetch('/browse', { continuation: ${JSON.stringify(token)} }) : null
 })()`
 
+/** Where the video is, to the millisecond, and whether it plays: Pear's own position is whole seconds, or none. */
+export const PLAYBACK_SCRIPT = `(() => {
+  const video = document.querySelector('video')
+  return video ? { currentTime: video.currentTime, paused: video.paused } : null
+})()`
+
 /** The autoplay items YouTube Music has lined up after the queue. */
 export const AUTOPLAY_SCRIPT = `(() => {
   const queue = document.querySelector('#queue')

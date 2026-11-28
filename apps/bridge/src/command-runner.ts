@@ -10,6 +10,7 @@ import type { Log } from '@better-youtube-music/log'
 import {
   type WallCommand,
   changesLikeState,
+  changesPosition,
   changesQueue,
   isWallCommand,
   toPearCall,
@@ -42,7 +43,7 @@ export type CommandRunnerOptions = {
   readonly page: PearPage
   readonly collections: CollectionReader
   readonly state: WallState
-  readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState'>
+  readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState' | 'refreshPosition'>
   readonly settings: Pick<SettingsStore, 'save'>
   readonly restorer: RestoreRunner
   readonly cinema: Pick<CinemaPanel, 'toggle' | 'hide'>
@@ -188,6 +189,7 @@ export const createCommandRunner = ({
       log('command.done', { type: command.type })
       if (changesQueue(command)) void link.refreshQueue()
       if (changesLikeState(command)) void link.refreshLikeState()
+      if (changesPosition(command)) void link.refreshPosition()
     } else {
       log('command.failed', { type: command.type, status: outcome.status, detail: outcome.error })
     }

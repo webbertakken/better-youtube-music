@@ -2,6 +2,7 @@ import { defaultSettings } from '@better-youtube-music/layout'
 import { describe, expect, it } from 'vitest'
 import {
   changesLikeState,
+  changesPosition,
   changesQueue,
   isWallCommand,
   parseCommand,
@@ -185,6 +186,12 @@ describe('what a command changes', () => {
     expect(changesQueue({ type: 'enqueue', videoId: 'v', position: 'end' })).toBe(true)
     expect(changesQueue({ type: 'next' })).toBe(true)
     expect(changesQueue({ type: 'toggle-play' })).toBe(false)
+  })
+
+  it('names the commands that move the play head', () => {
+    expect(changesPosition({ type: 'seek', seconds: 3 })).toBe(true)
+    expect(changesPosition({ type: 'toggle-play' })).toBe(true)
+    expect(changesPosition({ type: 'like' })).toBe(false)
   })
 
   it('names the commands that change the like state', () => {

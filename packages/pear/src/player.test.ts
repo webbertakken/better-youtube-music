@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_PLAYER } from '@better-youtube-music/contracts'
-import { applyPearEvent, asLikeState, parsePearEvent, toSong } from './player.ts'
+import { applyPearEvent, asLikeState, parsePearEvent, parsePlayback, toSong } from './player.ts'
 
 const SONG_INFO = {
   title: 'The Watcher',
@@ -129,5 +129,24 @@ describe('asLikeState', () => {
     expect(asLikeState('LIKE')).toBe('LIKE')
     expect(asLikeState('LOVE')).toBeNull()
     expect(asLikeState(null)).toBeNull()
+  })
+})
+
+describe('parsePlayback', () => {
+  it('reads the position to the millisecond and whether it plays', () => {
+    expect(parsePlayback({ currentTime: 61.2504, paused: false })).toEqual({
+      positionSeconds: 61.25,
+      isPlaying: true,
+    })
+    expect(parsePlayback({ currentTime: 0, paused: true })).toEqual({
+      positionSeconds: 0,
+      isPlaying: false,
+    })
+  })
+
+  it('is null without a video or for anything malformed', () => {
+    expect(parsePlayback(null)).toBeNull()
+    expect(parsePlayback({ currentTime: Number.NaN, paused: false })).toBeNull()
+    expect(parsePlayback({ currentTime: 3, paused: 'no' })).toBeNull()
   })
 })
