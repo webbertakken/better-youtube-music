@@ -88,6 +88,18 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   nothing playable: "Nothing in {title} can be played." Only the latest pick is shown, whatever answers first.
 - A playlist's tracks are read page by page (at most 20 pages).
 
+## Settings
+
+- A cog button ("Settings") at the right of the Browse header opens Settings in place of the Contents column;
+  "Done" closes it. Every change applies at once (see [layouts.md](../006-wall/layouts.md#applying)).
+- First a switch of three: Half screen (default), Whole screen, Multi-screen.
+  Under it, only the chosen mode's controls:
+  - Half screen: the screen, and the side (Left, Right, Top, Bottom).
+  - Whole screen: the screen, and Cinema (Studio later).
+  - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
+- Then Stream: on or off; its source is a secret file, named but never shown.
+- Then Columns: "Separate columns" for Pinned and Up next when the Panel is wide.
+
 ## Shared states
 
 - Connecting: "Connecting to Better YouTube Music…" until the first state arrives.
