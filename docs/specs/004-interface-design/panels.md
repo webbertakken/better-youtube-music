@@ -1,12 +1,13 @@
 # Panels
 
-One panel, the queue, dark, sized for the quarter of a 2560×1440 screen under the video (1280×720), and fluid.
+One panel, the queue, dark and fluid: a 1280×720 quarter under the video by default, the bottom half of the screen
+in Cinema, a whole screen in Multi-screen (see [layouts.md](../006-wall/layouts.md)).
 The video's own hover bar (Pear's player bar) is the controls; there is no controls panel.
 
 ## Visual language
 
 Night console: warm graphite grounds, one ember accent, Inter for every word, tabular numerals for times.
-Dark because the wall sits beside the main screens in a dim room, framing a video and a night camera.
+Dark because the wall sits beside the main screens in a dim room, framing a video and, when on, a night camera.
 Tokens live in `apps/panels/src/styles.css`; contrast on the ground (`#0e0d0c`) and the raised ground (`#24211e`):
 
 | Token         | Value     | On ground | On raised |
@@ -21,7 +22,6 @@ The current queue row is marked by a raised ground, an accent title and a playin
 ## Columns
 
 Two equal columns, split by a hairline: Browse, and the contents of what is picked there.
-The panel stands under the video, in the left half of the wall; the right half is free for another window (Discord).
 One row, exactly the panel high; each column scrolls inside it.
 Below 900 px wide, only Browse remains.
 
@@ -42,7 +42,7 @@ While Pear is signed out, one panel takes the place of both columns:
 The button sends Pear to Google's sign-in (YouTube Music's own link) with the panel's area on screen;
 the bridge moves Pear's window onto that area and raises it, so the sign-in stands in its own panel, not over the video.
 The panel then says "Finish signing in in the window that opened here. It returns to the video once you are in."
-Once the library is read, the bridge runs `better-youtube-music restore`, which puts Pear back in its quarter.
+Once the library is read, the bridge runs `better-youtube-music restore`, which puts Pear back in its place.
 Pressing Sign in while Pear is already on Google's pages only moves the window.
 The bridge looks at the library every poll (5 s) until it is read, so the columns appear within seconds.
 
@@ -137,4 +137,5 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 - WCAG 2.2 AA contrast; visible focus rings; every control is a button or input with a label.
 - Keyboard: Space plays or pauses, ← and → seek 10 s, N next, P previous (outside text fields).
+- In Cinema, Super+M shows the Panel with focus and hides it again (see layouts.md).
 - Reduced motion: no transitions.

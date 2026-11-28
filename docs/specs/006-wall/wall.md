@@ -1,13 +1,15 @@
 # Wall
 
-The wall is the left screen (`DP-2`, 2560×1440), cut in 16:9 quarters (1280×720): video and camera share the top half,
-the queue panel stands under the video, and the bottom-right quarter is left free (another window, such as Discord).
+The wall is the screen space Better YouTube Music takes, by the layout in Settings
+(see [layouts.md](layouts.md)): the Player, the Panel and, when turned on, the Stream.
+By default it is half of the left screen (`DP-2`, 2560×1440): the Player above the Panel, each a 16:9 quarter
+(1280×720), and the other half free for other windows (Discord).
 
-| Quarter     | Window                           | Found by                                  |
-| ----------- | -------------------------------- | ----------------------------------------- |
-| Top left    | Pear, in cinema                  | WM class `com.github.th-ch.youtube-music` |
-| Top right   | Camera (mpv, RTSPS, low latency) | title `Better YouTube Music · Camera`     |
-| Bottom left | Queue panel                      | title `Better YouTube Music · Queue`      |
+| Role   | Window                              | Found by                                  |
+| ------ | ----------------------------------- | ----------------------------------------- |
+| Player | Pear, in cinema                     | WM class `com.github.th-ch.youtube-music` |
+| Panel  | Chrome app window on `#/queue`      | title `Better YouTube Music · Queue`      |
+| Stream | mpv, RTSP over the LAN, low latency | title `Better YouTube Music · Stream`     |
 
 ## Restore
 
@@ -18,16 +20,26 @@ the queue panel stands under the video, and the bottom-right quarter is left fre
 2. Start Pear with its DevTools port when it is not running, and wait (up to 30 s) for its API.
    When Pear runs without that port, fail and say to quit Pear and restore again.
 3. Start `better-youtube-music-bridge` in PM2 when it is not online.
-4. Open each missing panel window and the camera window; wait up to 15 s for each, Pear's included.
-   The camera opens only after one frame decodes (8 s at most): mpv would otherwise show a window and quit.
-5. Place every window in its quarter: unmaximised, undecorated, exact geometry.
+4. Read the settings and the connected screens, and arrange the roles (`layout`, with the mode).
+   A setting part that does not hold falls back alone and is logged (`settings.invalid`).
+5. Open each missing window; wait up to 15 s for each, Pear's included.
+   The Stream opens only after one frame decodes (8 s at most): mpv would otherwise show a window and quit.
+   A Stream that is off has its window closed.
+6. Place every window: unmaximised, undecorated, exact geometry; then stack it.
+   In Cinema the Panel is stacked below the Player and a corner Stream above it; otherwise every window is normal.
 
 Each step logs `[wall] <step> <outcome>`; a failed step is logged and the others still run.
 The command exits non-zero when any step failed.
 
-The camera URL is a secret in `~/.secrets/unifi-protect-g4-pro-rtsps-url`.
-Without it the camera step fails with a message naming that file; the rest of the wall still restores.
+The Stream's source is a secret in `~/.secrets/unifi-protect-g4-pro-rtsps-url`.
+Without it the Stream step fails with a message naming that file; the rest of the wall still restores.
 When Protect refuses the stream, the step says to enable RTSP (High) for the camera in Protect and save.
+
+## Panel
+
+`better-youtube-music panel` asks the bridge to show or hide the Cinema Panel (`toggle-panel`; see layouts.md).
+It logs `[wall] panel ok` or `[wall] panel failed` with the bridge's reason, and exits non-zero on a failure.
+Super+M runs it: a Cinnamon custom shortcut (see [setup.md](../../instructions/setup.md)).
 
 ## Stream Deck
 

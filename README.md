@@ -1,15 +1,19 @@
 # Better YouTube Music
 
 [Pear Desktop](https://github.com/pear-devs/pear-desktop) plays YouTube Music (Premium, mixes, the library).
-Better YouTube Music shows its video edge to edge (its hover bar is the controls) and puts a panel under it to browse
+Better YouTube Music shows its video edge to edge (its hover bar is the controls) and puts a panel beside it to browse
 the library, the pins, the queue and all of YouTube Music, placed on screen with one command or one Stream Deck key.
+Settings (the cog in the panel) picks the layout: half a screen (default), a whole screen (Cinema), or several
+screens; an optional Stream (a camera) joins it.
 
 ```text
-┌──────────────┬──────────────┐
-│ video (Pear) │ camera (mpv) │
-├──────────────┼──────────────┤
-│ panel        │ (free)       │
-└──────────────┴──────────────┘
+Half screen (left)                Whole screen (Cinema)
+┌──────────────┬──────────────┐   ┌─────────────────────────────┐
+│ video (Pear) │ Stream / free│   │ video (Pear)       [Stream] │
+├──────────────┼──────────────┤   │╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌│
+│ panel        │ (free)       │   │ panel, on Super+M or the    │
+└──────────────┴──────────────┘   │ pointer at the bottom edge  │
+                                  └─────────────────────────────┘
 ```
 
 ## Use
@@ -20,6 +24,12 @@ better-youtube-music restore
 
 Safe to run any time: it starts what is missing and puts every window back in its place.
 The Stream Deck's `Wall` key runs the same.
+
+```sh
+better-youtube-music panel
+```
+
+In Cinema, shows the panel over the video or hides it again; Super+M runs it.
 
 ## Develop
 

@@ -102,7 +102,7 @@
 </div>
 
 <style>
-  /* The panel stands under the video, in the wall's bottom-left quarter: browse on the left, what is picked beside it. */
+  /* Browse on the left, what is picked beside it; Pinned and Playing join them on a wide Panel. */
   .columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

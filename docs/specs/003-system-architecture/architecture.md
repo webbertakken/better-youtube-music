@@ -1,6 +1,6 @@
 # Architecture
 
-Four parts, each with one job.
+Five parts, each with one job: Pear, the bridge, the panels, the wall command and the Stream.
 
 ## Pear
 
@@ -96,6 +96,18 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 - Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
 - Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/better-youtube-music/pins.json` (mode 600,
   at most 24), refreshed from the library's titles; a pin in the playlist-only format (`playlistId`) loads as one.
+- Keeps the operator's layout (`Settings`) in `~/.config/better-youtube-music/settings.json` (mode 600, written
+  atomically), resolved against the connected screens (`xrandr --listmonitors`, read at start, every 30 s and before
+  a change); both are on `/ws`. `set-settings` refuses a change that breaks a rule (400, with the reason), saves it
+  and asks for a restore.
+- Runs `better-youtube-music restore` one at a time: requests made while one runs are served by one more run after
+  it (`restore.started`, `restore.done`, `restore.failed`).
+- In Cinema, holds the Panel's place over the Player (`apps/bridge/src/cinema-panel.ts`): it reads the pointer every
+  150 ms (`xdotool getmouselocation`, never moving it) and shows the Panel without focus once the pointer rests on
+  the Player's bottom edge; `toggle-panel` shows it with focus or hides it, giving the focus back; `hide-panel`
+  (the page's idle count) hides it unless the pointer is over it (409). Every 2 s it reads the Panel's stacking,
+  X11 being the truth, into `panel-visibility` on `/ws` (`always` outside Cinema). Logs `panel.shown`,
+  `panel.hidden`, `panel.refused`.
 - When Pear is down it says so (`pear: offline`) and retries every 2 s; it never exits for it.
 - On a 401 it fetches a new token once, then retries the call.
 
@@ -103,15 +115,19 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 
 A Svelte SPA; `#/queue` is the queue panel, in a Chrome app window from a dedicated profile
 (`~/.config/better-youtube-music/chrome`).
+In Cinema the page counts its own idle time (8 s without a pointer move, press, key or wheel, never while the
+pointer is inside it or the search holds text) and then sends `hide-panel`.
 
 ## Wall
 
-The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin`): see
+The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin`): `restore` and `panel`; see
 [wall.md](../006-wall/wall.md).
+Windows are found, placed, stacked and focused through `@better-youtube-music/desktop` (`wmctrl`, `xprop`,
+`xdotool`); where each role goes is `@better-youtube-music/layout` (`arrange`).
 
-## Camera
+## Stream
 
-mpv plays the G4 Pro's stream from UniFi Protect.
+The optional Stream role (off by default): mpv plays the G4 Pro's stream from UniFi Protect.
 The secret is Protect's RTSPS url; the wall plays the same alias over plain RTSP on port 7447.
 Ubuntu's ffmpeg (gnutls) cannot finish Protect's RTSPS handshake, and the stream never leaves the LAN.
 The url goes to mpv through a mode-600 playlist file, so the alias never shows in the process list.

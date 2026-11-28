@@ -102,7 +102,7 @@ const nowPlaying = createNowPlayingReader({
   lrclib: createLrclib({ getJson, log }),
   log,
 })
-/** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
+/** After a sign-in or a change of Settings, the wall command puts every window back in its place. */
 const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'better-youtube-music')
 const restorer = createRestoreRunner(
   () =>

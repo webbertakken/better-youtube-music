@@ -27,7 +27,7 @@ describe('parseWindows', () => {
     const listing = [
       '0x09800003  0 com.github.th-ch.youtube-music.com.github.th-ch.youtube-music  PCWebber The Watcher | YouTube Music',
       '0x0a000001 -1 better-youtube-music.Google-chrome  PCWebber Better YouTube Music · Queue',
-      '0x0b000001  0 mpv.mpv  N/A Better YouTube Music · Camera',
+      '0x0b000001  0 mpv.mpv  N/A Better YouTube Music · Stream',
       '0x0c000001  0 empty.Empty  PCWebber',
       'garbage',
     ].join('\n')
@@ -42,7 +42,7 @@ describe('parseWindows', () => {
         wmClass: 'better-youtube-music.Google-chrome',
         title: 'Better YouTube Music · Queue',
       },
-      { id: '0x0b000001', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Camera' },
+      { id: '0x0b000001', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Stream' },
       { id: '0x0c000001', wmClass: 'empty.Empty', title: '' },
     ])
   })
