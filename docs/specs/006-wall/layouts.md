@@ -24,7 +24,8 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 - Side: Left (default), Right, Top or Bottom of the chosen screen (default: `DP-2`).
 - A screen wider than 16:9 (an ultrawide, 5120×1440 or 3840×1080) is halved as its 16:9 area at full height,
   as if it were a 16:9 screen there: 5120×1440 is halved as 2560×1440, one 2K screen. That area stands at the left
-  edge, or at the right edge for Right; for Top and Bottom at the left edge (default). The rest stays free.
+  edge, or at the right edge for Right; for Top and Bottom where the place says: Left (default), Centre or Right.
+  The rest stays free. A stored half screen without a place takes Left (default).
 - Left or Right: the Player and the Panel one above the other, each a 16:9 quarter of the screen.
 - Top or Bottom: the Player and the Panel side by side.
 - Order: the Player first (above, or on the left) (default), or the Panel first.

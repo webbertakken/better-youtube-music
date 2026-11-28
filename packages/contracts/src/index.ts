@@ -194,6 +194,9 @@ export type LayoutMode = 'half-screen' | 'whole-screen' | 'multi-screen'
 
 export type HalfScreenSide = 'left' | 'right' | 'top' | 'bottom'
 
+/** Where a Top or Bottom half's 16:9 area stands on a screen wider than 16:9. */
+export type HalfScreenPlace = 'left' | 'centre' | 'right'
+
 /** Which of the two comes first in the half: above, or on the left. */
 export type HalfScreenOrder = 'player-first' | 'panel-first'
 
@@ -219,6 +222,7 @@ export type Settings = {
     readonly screen: string
     readonly side: HalfScreenSide
     readonly order: HalfScreenOrder
+    readonly place: HalfScreenPlace
   }
   readonly wholeScreen: { readonly screen: string; readonly style: WholeScreenStyle }
   /** Each screen's role, by screen name; a screen left out is Off. */

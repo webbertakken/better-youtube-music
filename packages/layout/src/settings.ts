@@ -1,5 +1,6 @@
 import {
   type HalfScreenOrder,
+  type HalfScreenPlace,
   type HalfScreenSide,
   type LayoutMode,
   type Screen,
@@ -24,6 +25,7 @@ export type ResolvedSettings = {
 const MODES: readonly LayoutMode[] = ['half-screen', 'whole-screen', 'multi-screen']
 const SIDES: readonly HalfScreenSide[] = ['left', 'right', 'top', 'bottom']
 const ORDERS: readonly HalfScreenOrder[] = ['player-first', 'panel-first']
+const PLACES: readonly HalfScreenPlace[] = ['left', 'centre', 'right']
 const STYLES: readonly WholeScreenStyle[] = ['cinema']
 const ROLES: readonly ScreenRole[] = ['player', 'panel', 'stream', 'off']
 const ROLE_NAMES: Readonly<Record<'player' | 'panel' | 'stream', string>> = {
@@ -52,7 +54,7 @@ const stage = (screens: readonly Screen[]): Record<string, ScreenRole> => {
 
 export const defaultSettings = (screens: readonly Screen[]): Settings => ({
   mode: 'half-screen',
-  halfScreen: { screen: homeScreen(screens), side: 'left', order: 'player-first' },
+  halfScreen: { screen: homeScreen(screens), side: 'left', order: 'player-first', place: 'left' },
   wholeScreen: { screen: homeScreen(screens), style: 'cinema' },
   multiScreen: { roles: stage(screens) },
   stream: false,
@@ -86,11 +88,17 @@ const readHalfScreen = (
   if (!screen.ok) return screen
   const side = value['side']
   if (!SIDES.includes(side as HalfScreenSide)) return refuse('unknown side')
-  // A half screen stored before the order existed takes the Player first.
+  // A half screen stored without an order or a place takes the Player first, at the left.
   const order = value['order'] ?? 'player-first'
-  return ORDERS.includes(order as HalfScreenOrder)
-    ? read({ screen: screen.value, side: side as HalfScreenSide, order: order as HalfScreenOrder })
-    : refuse('unknown order')
+  if (!ORDERS.includes(order as HalfScreenOrder)) return refuse('unknown order')
+  const place = value['place'] ?? 'left'
+  if (!PLACES.includes(place as HalfScreenPlace)) return refuse('unknown place')
+  return read({
+    screen: screen.value,
+    side: side as HalfScreenSide,
+    order: order as HalfScreenOrder,
+    place: place as HalfScreenPlace,
+  })
 }
 
 const readWholeScreen = (

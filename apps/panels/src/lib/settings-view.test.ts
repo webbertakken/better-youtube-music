@@ -4,7 +4,7 @@ import { canTurnOff, roleOf, screenLabel, withRole } from './settings-view.ts'
 
 const SETTINGS: Settings = {
   mode: 'multi-screen',
-  halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first' },
+  halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first', place: 'left' },
   wholeScreen: { screen: 'DP-2', style: 'cinema' },
   multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
   stream: false,

@@ -44,11 +44,16 @@ describe('SettingsColumn', () => {
       type: 'set-settings',
       settings: {
         ...SETTINGS,
-        halfScreen: { screen: 'DP-2', side: 'bottom', order: 'player-first' },
+        halfScreen: { screen: 'DP-2', side: 'bottom', order: 'player-first', place: 'left' },
       },
     })
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Screen' }), 'HDMI-1')
-    expect(sent().halfScreen).toEqual({ screen: 'HDMI-1', side: 'left', order: 'player-first' })
+    expect(sent().halfScreen).toEqual({
+      screen: 'HDMI-1',
+      side: 'left',
+      order: 'player-first',
+      place: 'left',
+    })
     await userEvent.click(within(layout).getByRole('button', { name: 'Whole screen' }))
     expect(sent().mode).toBe('whole-screen')
   })
@@ -61,11 +66,19 @@ describe('SettingsColumn', () => {
       'true',
     )
     await userEvent.click(order.getByRole('button', { name: 'Panel above' }))
-    expect(sent().halfScreen).toEqual({ screen: 'DP-2', side: 'left', order: 'panel-first' })
+    expect(sent().halfScreen).toEqual({
+      screen: 'DP-2',
+      side: 'left',
+      order: 'panel-first',
+      place: 'left',
+    })
   })
 
   it('names the order left and right for a top or bottom half', () => {
-    setup({ ...SETTINGS, halfScreen: { screen: 'DP-2', side: 'top', order: 'panel-first' } })
+    setup({
+      ...SETTINGS,
+      halfScreen: { screen: 'DP-2', side: 'top', order: 'panel-first', place: 'left' },
+    })
     const order = within(screen.getByRole('group', { name: 'Order' }))
     expect(order.getByRole('button', { name: 'Video left' })).toHaveAttribute(
       'aria-pressed',

@@ -135,6 +135,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   - Half screen: the screen (an ultrawide is halved as its 16:9 area, see layouts.md), the side (Left, Right, Top,
     Bottom), and the order: "Video above" or "Panel above"
     for Left and Right, "Video left" or "Panel left" for Top and Bottom.
+    For Top and Bottom on a screen wider than 16:9, the place of its 16:9 area: Left, Centre or Right.
   - Whole screen: the screen, and Cinema (Studio later).
   - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
 - Then Stream: on or off; its source is a secret file, named but never shown.

@@ -18,13 +18,18 @@ const half = (
   side: Settings['halfScreen']['side'],
   stream = false,
   order: Settings['halfScreen']['order'] = 'player-first',
-) => arrange(changed({ halfScreen: { screen: 'DP-2', side, order }, stream }), DESK)
+) => arrange(changed({ halfScreen: { screen: 'DP-2', side, order, place: 'left' }, stream }), DESK)
 
 const wide = (side: Settings['halfScreen']['side']) =>
   arrange(
-    changed({ halfScreen: { screen: 'DP-0', side, order: 'player-first' }, stream: true }),
+    changed({
+      halfScreen: { screen: 'DP-0', side, order: 'player-first', place: 'left' },
+      stream: true,
+    }),
     DESK,
   )
+const placed = (side: Settings['halfScreen']['side'], place: Settings['halfScreen']['place']) =>
+  arrange(changed({ halfScreen: { screen: 'DP-0', side, order: 'player-first', place } }), DESK)
 const sized = (width: number, height: number) =>
   arrange(DEFAULTS, [{ ...screen('DP-2', 0, width), height }])?.player
 
@@ -103,6 +108,19 @@ describe('arrange, half screen', () => {
       panel: { x: 3840, y: 0 },
       stream: { x: 2560, y: 720 },
     })
+  })
+
+  it('stands a Top or Bottom area where its place says; Left and Right keep their own edge', () => {
+    expect(placed('top', 'centre')).toMatchObject({
+      player: { x: 3840, y: 0, width: 1280 },
+      panel: { x: 5120, y: 0 },
+    })
+    expect(placed('bottom', 'right')).toMatchObject({
+      player: { x: 5120, y: 720 },
+      panel: { x: 6400, y: 720 },
+    })
+    expect(placed('left', 'right')?.player.x).toBe(2560)
+    expect(placed('right', 'left')?.player.x).toBe(6400)
   })
 
   it('sizes the quarters by the screen’s height: 3840×1080 as 1080p, 5120×2160 as 4K', () => {

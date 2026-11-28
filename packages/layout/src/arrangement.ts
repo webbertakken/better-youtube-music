@@ -57,14 +57,22 @@ export const quarter = (screen: Rect, { column, row }: Cell): Rect => {
   }
 }
 
+/** How far into the free width the area stands, per place. */
+const PLACE_SHARE: Readonly<Record<HalfScreen['place'], number>> = {
+  left: 0,
+  centre: 0.5,
+  right: 1,
+}
+
 /**
- * The part of a screen Half screen halves: a screen wider than 16:9 (an ultrawide) as its 16:9 area at full height,
- * at its right edge for Right, else at its left edge; 5120×1440 is halved as one 2560×1440 screen.
+ * The part of a screen Half screen halves: a screen wider than 16:9 (an ultrawide) as its 16:9 area at full height;
+ * 5120×1440 is halved as one 2560×1440 screen. Left and Right stand at their own edge; Top and Bottom at the place.
  */
-export const halfScreenArea = (screen: Rect, side: HalfScreen['side']): Rect => {
+export const halfScreenArea = (screen: Rect, { side, place }: HalfScreen): Rect => {
   const width = Math.round(screen.height / WIDESCREEN)
   if (screen.width <= width) return screen
-  return { ...screen, x: side === 'right' ? screen.x + screen.width - width : screen.x, width }
+  const at = side === 'left' ? 'left' : side === 'right' ? 'right' : place
+  return { ...screen, x: screen.x + Math.floor((screen.width - width) * PLACE_SHARE[at]), width }
 }
 
 /** The bottom half of a screen; the odd pixel goes to it. */
@@ -97,7 +105,7 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
     const screen = named(screens, settings.halfScreen.screen)
     if (screen === null) return null
     const cells = halfScreenCells(settings.halfScreen)
-    const halved = halfScreenArea(screen, settings.halfScreen.side)
+    const halved = halfScreenArea(screen, settings.halfScreen)
     return {
       mode,
       player: quarter(halved, cells.player),

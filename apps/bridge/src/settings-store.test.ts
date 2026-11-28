@@ -80,7 +80,12 @@ describe('createSettingsStore', () => {
     const half = {
       ...WHOLE,
       mode: 'half-screen' as const,
-      halfScreen: { screen: 'HDMI-1', side: 'top' as const, order: 'player-first' as const },
+      halfScreen: {
+        screen: 'HDMI-1',
+        side: 'top' as const,
+        order: 'player-first' as const,
+        place: 'left' as const,
+      },
     }
     const harness = setup(settingsText(half))
     await harness.store.load()
@@ -90,6 +95,7 @@ describe('createSettingsStore', () => {
       screen: 'DP-2',
       side: 'left',
       order: 'player-first',
+      place: 'left',
     })
     harness.screens = DESK
     await harness.store.refreshScreens()
@@ -97,6 +103,7 @@ describe('createSettingsStore', () => {
       screen: 'HDMI-1',
       side: 'top',
       order: 'player-first',
+      place: 'left',
     })
     harness.logs.length = 0
     await harness.store.refreshScreens()
