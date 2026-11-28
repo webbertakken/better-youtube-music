@@ -46,6 +46,8 @@ evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
 - a collection's contents: its browse page (`VL…` a playlist, `MPLAUC…` an artist's songs in the library,
   `UC…` an artist's page, `MPREb_…` an album), then only its track shelf's continuations (at most 20 pages), never
   the suggestions after it; an artist's page is read as the playlist of all their songs that its top songs link to;
+- an artist's discography: their Albums shelf's own browse (`MPADUC…` with its `params`), then its continuation
+  pages (at most 20, 100 albums a page);
 - the autoplay items: the page's queue state, `automixItems`;
 - a song's watch page (`/next`), read only: what it names as the song's artist, album and year;
 - playing: a `yt-navigate` to a watch endpoint, as a click does: a list, a song within a list, or a song;
@@ -53,8 +55,8 @@ evaluates fixed scripts in the page (`packages/pear/src/page-scripts.ts`):
 
 The page may also be on `accounts.google.com` or `www.youtube.com` while the operator signs in.
 
-The only values ever spliced into a script are validated browse, playlist and video ids and continuation tokens,
-JSON-encoded.
+The only values ever spliced into a script are validated browse, playlist and video ids, a discography's `params`
+and continuation tokens, JSON-encoded.
 Each shelf names its order and offers the others in a sort menu ("Recently saved" first); reading an order's reload
 continuation answers in that order and also saves it as the operator's YouTube Music preference, seconds later.
 So the bridge reads "Recently saved" (unless the shelf answers in it already), then reads the order the shelf
@@ -80,6 +82,15 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   `CollectionContents`);
   the id is validated (400), a failed read is a 503 with its reason. Reads are cached 60 s (at most 32 collections),
   and overlapping reads of one collection are one read. Contents are not shared state: only the asking panel sees them.
+- Answers `GET /api/artist?browseId=` with an artist's page (`ArtistPage`): the header (`ArtistAbout`), all their
+  songs (the collection read of the same id), their albums and the artists "Fans might also like".
+  The albums are the Albums shelf's discography when it has a "More", else the shelf; YouTube Music's order
+  sorted by year, newest first, stably. Shelves are told apart by their titles, as YouTube Music writes them in the
+  account's language (English). The id is validated (`UC…`, 400); a failed page is a 503 with its reason;
+  failed songs or discography pages only leave those out (`artist.songs.failed`, `artist.albums.failed`).
+  Cached 60 s (at most 32 artists); overlapping reads of one artist are one read.
+- Every row, track and queue item names the artists and albums YouTube Music links in its text (`NameLink`):
+  runs whose browse endpoint is an artist page (`UC…`) or an album (`MPREb_…`) of that page type.
 - Answers `GET /api/now-playing?videoId=` with what YouTube Music tells about a song (`SongAbout`): its watch page
   (`/next`) names the artist, the album (a video names it through its song counterpart), the year and a video's
   counts; the album's and the artist's pages add their descriptions, cover and audience. The id is validated (400);

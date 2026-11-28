@@ -38,6 +38,18 @@ Browse, Contents, Pinned, Playing; every header ends on one line.
 - Search still groups Pinned and Playing among its results (default).
 - Contents keeps "Playing now" while nothing is picked: the song's story, where the Playing column is the queue.
 
+### Names
+
+- Every artist and album name YouTube Music links is a link: in rows' subtitles (Browse, Pinned, Playing,
+  Autoplay, search results, a collection's tracks, an artist page's songs), in a collection's header, and in
+  Playing now's artists and album line.
+- Pressing an artist opens their artist page in Contents; pressing an album opens that album; either is then the
+  pick, as a row's press makes it, and the search results close.
+- Only YouTube Music's artist pages (`UC…`) and albums (`MPREb_…`) are names; a profile (a user's channel) is not.
+- A name is a button of its own, standing over its row: pressing elsewhere on the row still does the row's press.
+  It reads as the text around it, underlined on hover; focus shows the ring. Its label: "Open {name}".
+  Reduced motion: no transitions.
+
 ### Sign in
 
 While Pear is signed out, one panel takes the place of both columns:
@@ -128,6 +140,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
     The panel runs its own clock from the bridge's reads of the position (each second), frame by frame.
     Reduced motion: no sweep (the current line is lit whole in magenta) and the following jumps.
   - Untimed lyrics show as text, as before.
+- A pick opened by name knows only its name: once read, its header takes the subtitle, its artist's link and the
+  artwork from the collection's own page.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
   a close button in the Contents header line, before the cog ("Close {title}"), clears the pick, so "Playing now"
@@ -141,6 +155,23 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - Loading: "Opening {title}…"; failure: the reason, in the danger ink, and the list stays usable;
   nothing playable: "Nothing in {title} can be played." Only the latest pick is shown, whatever answers first.
 - A playlist's tracks are read page by page (at most 20 pages).
+
+### Artist page
+
+- An artist from YouTube Music (`UC…`: a name, a search result, a related artist) opens as their page.
+  An artist in the library (`MPLAUC…`) still opens the library's songs by them (default).
+- The header: their picture (round), their name, their monthly audience, and Play (all their songs, as above).
+  No pin toggle: pins hold the library's collections (default).
+- "Top songs": all their songs in YouTube Music's order (most played first), 7 shown; "Show more" shows the rest,
+  then "Show fewer" (default). Rows as a collection's tracks, the album as the subtitle; pressing one plays it within
+  all their songs.
+- "Albums": their albums, YouTube Music's own Albums (never its Singles and EPs), newest first by year; within a
+  year, YouTube Music's order. Rows as in Browse: cover, title, year; pressing one opens it.
+- "Fans might also like": the artists YouTube Music relates, as round rows with their audience; pressing one opens
+  their page.
+- A section with nothing in it is left out. States: "Opening {name}…"; a failure in the danger ink;
+  "YouTube Music tells nothing about {name}." when the page has no songs, albums or related artists.
+  Only the latest pick is shown, whatever answers first.
 
 ## Settings
 
