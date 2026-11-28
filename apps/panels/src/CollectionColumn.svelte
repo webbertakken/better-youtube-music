@@ -39,7 +39,7 @@
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
     <h2 id="collection-heading" class="visually-hidden">Contents</h2>
-    <p class="note">Pick a playlist, artist or album to see what is in it.</p>
+    <p class="note pick">Pick a playlist, artist or album to see what is in it.</p>
   {:else}
     <header>
       <span class="art"><CollectionArt collection={selected} size={40} /></span>
@@ -171,6 +171,11 @@
 
   .note {
     padding: var(--space-3) var(--space-5);
+  }
+
+  /* Level with the first line of the columns beside it. */
+  .pick {
+    padding-top: calc(var(--space-5) + 0.375rem);
   }
 
   .failure {
