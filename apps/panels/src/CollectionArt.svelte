@@ -2,7 +2,7 @@
   import Disc3 from '@lucide/svelte/icons/disc-3'
   import ListMusic from '@lucide/svelte/icons/list-music'
   import MicVocal from '@lucide/svelte/icons/mic-vocal'
-  import type { Collection } from '@music-wall/contracts'
+  import type { Collection } from '@better-youtube-music/contracts'
 
   /** `size`: the icon's size when there is no artwork; the box itself is sized by its container. */
   let { collection, size = 20 }: { collection: Pick<Collection, 'kind' | 'thumbnailUrl'>; size?: number } =

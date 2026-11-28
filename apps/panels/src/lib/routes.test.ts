@@ -14,7 +14,7 @@ describe('panelOf', () => {
 
 describe('titleOf', () => {
   it('names the panel’s window, which the wall finds it by', () => {
-    expect(titleOf('queue')).toBe('Music wall · Queue')
-    expect(titleOf('home')).toBe('Music wall')
+    expect(titleOf('queue')).toBe('Better YouTube Music · Queue')
+    expect(titleOf('home')).toBe('Better YouTube Music')
   })
 })

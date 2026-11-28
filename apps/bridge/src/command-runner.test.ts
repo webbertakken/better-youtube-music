@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PearClient, PearResult } from '@music-wall/pear'
-import type { Collection } from '@music-wall/contracts'
+import type { PearClient, PearResult } from '@better-youtube-music/pear'
+import type { Collection } from '@better-youtube-music/contracts'
 import type { CollectionRead } from './collection-reader.ts'
 import { QUEUE_SETTLE_MS, createCommandRunner } from './command-runner.ts'
 import type { PageResult, PearPage } from './pear-page.ts'

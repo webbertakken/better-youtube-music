@@ -5,15 +5,15 @@ import StatusBanner from './StatusBanner.svelte'
 describe('StatusBanner', () => {
   it('says it is connecting, without a fix yet', () => {
     render(StatusBanner, { link: 'connecting', pear: 'offline' })
-    expect(screen.getByRole('status')).toHaveTextContent('Connecting to Music wall…')
-    expect(screen.queryByText(/music-wall restore/u)).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Connecting to Better YouTube Music…')
+    expect(screen.queryByText(/better-youtube-music restore/u)).toBeNull()
   })
 
   it('names the bridge or Pear when either is down, with the fix', () => {
     const { unmount } = render(StatusBanner, { link: 'closed', pear: 'online' })
-    expect(screen.getByRole('status')).toHaveTextContent('Music wall is not running.')
+    expect(screen.getByRole('status')).toHaveTextContent('Better YouTube Music is not running.')
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Start it with music-wall restore or the Wall key.',
+      'Start it with better-youtube-music restore or the Wall key.',
     )
     unmount()
     render(StatusBanner, { link: 'open', pear: 'offline' })

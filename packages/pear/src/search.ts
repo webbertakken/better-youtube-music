@@ -3,7 +3,7 @@ import type {
   CollectionKind,
   SearchResult,
   SearchResultKind,
-} from '@music-wall/contracts'
+} from '@better-youtube-music/contracts'
 import { collectionKindOf } from './collection-ids.ts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 

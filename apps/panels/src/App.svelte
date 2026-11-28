@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Command } from '@music-wall/contracts'
+  import type { Command } from '@better-youtube-music/contracts'
   import Home from './Home.svelte'
   import StatusBanner from './StatusBanner.svelte'
   import WallPanel from './WallPanel.svelte'

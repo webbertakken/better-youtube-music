@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type BridgeMessage, IDLE_PLAYER, LOADING_LIBRARY } from '@music-wall/contracts'
+import { type BridgeMessage, IDLE_PLAYER, LOADING_LIBRARY } from '@better-youtube-music/contracts'
 import { createWallState } from './wall-state.ts'
 
 const ITEM = {

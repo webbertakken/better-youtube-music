@@ -1,5 +1,5 @@
 {
-  "name": "@music-wall/desktop",
+  "name": "@better-youtube-music/desktop",
   "private": true,
   "type": "module",
   "exports": {

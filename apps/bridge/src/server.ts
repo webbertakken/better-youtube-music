@@ -8,12 +8,12 @@ import {
   collectionKindOf,
   parseSearch,
   parseSearchCollections,
-} from '@music-wall/pear'
-import type { SearchResults } from '@music-wall/contracts'
+} from '@better-youtube-music/pear'
+import type { SearchResults } from '@better-youtube-music/contracts'
 import type { CollectionReader } from './collection-reader.ts'
 import type { CommandRunner } from './command-runner.ts'
 import { parseCommand } from './commands.ts'
-import type { Log } from '@music-wall/log'
+import type { Log } from '@better-youtube-music/log'
 import type { WallState } from './wall-state.ts'
 
 export type BridgeServerOptions = {

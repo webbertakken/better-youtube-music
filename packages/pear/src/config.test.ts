@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { configurePear } from './config.ts'
 
 const WISHES = {
-  clientId: 'music-wall-abc',
+  clientId: 'better-youtube-music-abc',
   themePath: '/repo/assets/cinema.css',
   freshSecret: 'fresh',
 }
@@ -30,7 +30,7 @@ describe('configurePear', () => {
           port: 26538,
           authStrategy: 'AUTH_AT_FIRST',
           secret: 'fresh',
-          authorizedClients: ['music-wall-abc'],
+          authorizedClients: ['better-youtube-music-abc'],
           useHttps: false,
         },
       },
@@ -53,7 +53,7 @@ describe('configurePear', () => {
       lyrics: { enabled: true },
       'api-server': {
         secret: 'kept',
-        authorizedClients: ['phone', 'music-wall-abc'],
+        authorizedClients: ['phone', 'better-youtube-music-abc'],
         certPath: '',
       },
     })

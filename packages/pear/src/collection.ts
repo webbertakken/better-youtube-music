@@ -1,4 +1,4 @@
-import type { CollectionContents, Track } from '@music-wall/contracts'
+import type { CollectionContents, Track } from '@better-youtube-music/contracts'
 import { collectionKindOf, isPlaylistId, playlistIdOf } from './collection-ids.ts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 

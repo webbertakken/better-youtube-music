@@ -4,7 +4,7 @@ import {
   type Player,
   type RepeatMode,
   type Song,
-} from '@music-wall/contracts'
+} from '@better-youtube-music/contracts'
 import { type Json, asString, at } from './json.ts'
 
 const REPEAT_MODES: ReadonlySet<string> = new Set<RepeatMode>(['NONE', 'ALL', 'ONE'])

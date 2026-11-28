@@ -3,7 +3,7 @@
 </script>
 
 <nav class="home" aria-label="Panels">
-  <h1>Music wall</h1>
+  <h1>Better YouTube Music</h1>
   <a href="#/queue">Queue</a>
 </nav>
 

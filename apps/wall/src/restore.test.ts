@@ -42,7 +42,7 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     nodePath: '/bin/node',
     repoRoot: '/repo',
     files: new Map([
-      ['/home/w/.config/music-wall/pear-client-id', 'music-wall-id\n'],
+      ['/home/w/.config/better-youtube-music/pear-client-id', 'better-youtube-music-id\n'],
       ['/home/w/.secrets/unifi-protect-g4-pro-rtsps-url', SECRET],
       ['/repo/apps/panels/dist/index.html', '<html>'],
       ['/home/w/.local/bin/pear-desktop', 'bin'],
@@ -59,11 +59,12 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     failCommand: new Map(),
     slept: 0,
     onSpawn: (command, args) => {
-      if (command === 'mpv') system.windows.push('0x0c  0 mpv.mpv  N/A Music wall · Camera')
+      if (command === 'mpv')
+        system.windows.push('0x0c  0 mpv.mpv  N/A Better YouTube Music · Camera')
       if (command === 'google-chrome') {
         const tile = String(args.at(-1)).split('#/')[1]
         system.windows.push(
-          `0x0${tile?.length}  0 music-wall.Google-chrome  host Music wall · Queue`,
+          `0x0${tile?.length}  0 better-youtube-music.Google-chrome  host Better YouTube Music · Queue`,
         )
       }
       if (command.endsWith('pear-desktop')) {
@@ -115,17 +116,17 @@ describe('ensureClientId', () => {
   it('keeps an existing id', async () => {
     expect(await ensureClientId(fake())).toEqual({
       outcome: { step: 'client-id', ok: true, detail: 'present' },
-      clientId: 'music-wall-id',
+      clientId: 'better-youtube-music-id',
     })
   })
 
   it('creates a private random id when there is none', async () => {
     const system = fake()
-    system.files.delete('/home/w/.config/music-wall/pear-client-id')
+    system.files.delete('/home/w/.config/better-youtube-music/pear-client-id')
     const { clientId, outcome } = await ensureClientId(system)
     expect(outcome.detail).toBe('created')
-    expect(clientId).toBe(`music-wall-${'f'.repeat(48)}`)
-    expect(system.modes.get('/home/w/.config/music-wall/pear-client-id')).toBe(0o600)
+    expect(clientId).toBe(`better-youtube-music-${'f'.repeat(48)}`)
+    expect(system.modes.get('/home/w/.config/better-youtube-music/pear-client-id')).toBe(0o600)
   })
 })
 
@@ -134,20 +135,20 @@ describe('configurePearStep', () => {
 
   it('writes the config while Pear is stopped, privately', async () => {
     const system = fake({ pearRunning: false })
-    expect(await configurePearStep(system, 'music-wall-id')).toMatchObject({
+    expect(await configurePearStep(system, 'better-youtube-music-id')).toMatchObject({
       ok: true,
       detail: 'written',
     })
     const written = JSON.parse(system.files.get(PEAR_CONFIG) ?? '')
-    expect(written.plugins['api-server'].authorizedClients).toEqual(['music-wall-id'])
+    expect(written.plugins['api-server'].authorizedClients).toEqual(['better-youtube-music-id'])
     expect(written.options.themes).toEqual(['/repo/assets/cinema.css'])
     expect(system.modes.get(PEAR_CONFIG)).toBe(0o600)
   })
 
   it('does nothing when the config already holds every wish', async () => {
     const system = fake({ pearRunning: false })
-    await configurePearStep(system, 'music-wall-id')
-    expect(await configurePearStep(system, 'music-wall-id')).toMatchObject({
+    await configurePearStep(system, 'better-youtube-music-id')
+    expect(await configurePearStep(system, 'better-youtube-music-id')).toMatchObject({
       ok: true,
       detail: 'already configured',
     })
@@ -156,7 +157,7 @@ describe('configurePearStep', () => {
   it('never writes while Pear runs, which would lose the edit, and says how to apply it', async () => {
     const system = fake({ pearRunning: true })
     system.files.set(PEAR_CONFIG, '{}')
-    expect(await configurePearStep(system, 'music-wall-id')).toEqual({
+    expect(await configurePearStep(system, 'better-youtube-music-id')).toEqual({
       step: 'pear-config',
       ok: false,
       detail: 'Pear is running with an older config: quit Pear, then restore again',
@@ -237,7 +238,7 @@ describe('ensureBridgeStep', () => {
     expect(await ensureBridgeStep(system)).toMatchObject({ ok: true, detail: 'started' })
     expect(system.runs).toContain('yarn build')
     expect(system.runs).toContain(
-      'pm2 start /repo/apps/bridge/src/main.ts --name music-wall-bridge --cwd /repo --interpreter /bin/node --max-memory-restart 512M',
+      'pm2 start /repo/apps/bridge/src/main.ts --name better-youtube-music-bridge --cwd /repo --interpreter /bin/node --max-memory-restart 512M',
     )
     expect(system.runs).toContain('pm2 save')
   })
@@ -247,7 +248,7 @@ describe('ensureBridgeStep', () => {
       pm2: [{ name: BRIDGE_PROCESS, pm2_env: { status: 'stopped' } }, { name: 'other' }],
     })
     expect(await ensureBridgeStep(system)).toMatchObject({ ok: true, detail: 'restarted' })
-    expect(system.runs).toContain('pm2 restart music-wall-bridge')
+    expect(system.runs).toContain('pm2 restart better-youtube-music-bridge')
   })
 
   it('fails with the reason when building, listing, starting or answering fails', async () => {
@@ -280,7 +281,7 @@ describe('ensureBridgeStep', () => {
     const silent = fake({ pm2: [], bridgeUp: false })
     expect(await ensureBridgeStep(silent)).toMatchObject({
       ok: false,
-      detail: 'the bridge did not answer; see ~/.pm2/logs/music-wall-bridge-error.log',
+      detail: 'the bridge did not answer; see ~/.pm2/logs/better-youtube-music-bridge-error.log',
     })
   })
 })
@@ -289,7 +290,7 @@ describe('findTileWindow', () => {
   it('finds Pear by class and the rest by title', () => {
     const windows = [
       { id: '1', wmClass: 'com.github.th-ch.youtube-music.x', title: 'Song' },
-      { id: '2', wmClass: 'mpv.mpv', title: 'N/A Music wall · Camera' },
+      { id: '2', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Camera' },
     ]
     expect(findTileWindow(windows, 'cinema')?.id).toBe('1')
     expect(findTileWindow(windows, 'camera')?.id).toBe('2')
@@ -330,8 +331,8 @@ describe('tileStep', () => {
     expect(system.spawned).toEqual([
       [
         'google-chrome',
-        '--user-data-dir=/home/w/.config/music-wall/chrome',
-        '--class=music-wall',
+        '--user-data-dir=/home/w/.config/better-youtube-music/chrome',
+        '--class=better-youtube-music',
         '--no-first-run',
         '--no-default-browser-check',
         '--window-position=0,720',
@@ -344,10 +345,10 @@ describe('tileStep', () => {
   it('opens the camera in mpv from a private playlist that holds the LAN stream', async () => {
     const system = fake()
     expect(await tileStep(system, WALL, 'camera')).toMatchObject({ ok: true })
-    expect(system.files.get('/home/w/.config/music-wall/camera.m3u')).toBe(
+    expect(system.files.get('/home/w/.config/better-youtube-music/camera.m3u')).toBe(
       'rtsp://192.168.1.1:7447/AbCdEf0123456789\n',
     )
-    expect(system.modes.get('/home/w/.config/music-wall/camera.m3u')).toBe(0o600)
+    expect(system.modes.get('/home/w/.config/better-youtube-music/camera.m3u')).toBe(0o600)
     const [command, ...args] = system.spawned[0] ?? []
     expect(command).toBe('mpv')
     expect(args).toContain('--geometry=1280x720+1280+0')
@@ -364,7 +365,7 @@ describe('tileStep', () => {
     })
     expect(system.spawned).toEqual([])
     expect(system.runs.find((line) => line.startsWith('timeout'))).toBe(
-      'timeout 8 mpv --no-config --vo=null --ao=null --frames=1 --rtsp-transport=tcp --playlist=/home/w/.config/music-wall/camera.m3u',
+      'timeout 8 mpv --no-config --vo=null --ao=null --frames=1 --rtsp-transport=tcp --playlist=/home/w/.config/better-youtube-music/camera.m3u',
     )
   })
 

@@ -1,6 +1,6 @@
 /** Where the wall lives and how it is cut: pure geometry and parsing of X11 tool output. */
 
-import type { Rect } from '@music-wall/desktop'
+import type { Rect } from '@better-youtube-music/desktop'
 
 export type Tile = 'cinema' | 'camera' | 'queue'
 

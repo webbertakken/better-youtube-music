@@ -1,4 +1,4 @@
-import type { Collection, CollectionKind } from '@music-wall/contracts'
+import type { Collection, CollectionKind } from '@better-youtube-music/contracts'
 import {
   AUTOPLAY_SCRIPT,
   LIBRARY_BROWSE_IDS,
@@ -19,10 +19,10 @@ import {
   parseLibrary,
   parsePearEvent,
   parseQueue,
-} from '@music-wall/pear'
+} from '@better-youtube-music/pear'
 import type { PearPage } from './pear-page.ts'
 import { refreshPins } from './pins.ts'
-import type { Log } from '@music-wall/log'
+import type { Log } from '@better-youtube-music/log'
 import type { WallState } from './wall-state.ts'
 
 /** The part of a WebSocket the link uses; the global `WebSocket` fits it. */

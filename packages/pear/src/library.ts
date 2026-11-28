@@ -1,4 +1,4 @@
-import type { Collection, CollectionKind } from '@music-wall/contracts'
+import type { Collection, CollectionKind } from '@better-youtube-music/contracts'
 import { collectionKindOf } from './collection-ids.ts'
 import { type Json, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 

@@ -7,7 +7,7 @@ import {
   type PearStatus,
   type Player,
   type Queue,
-} from '@music-wall/contracts'
+} from '@better-youtube-music/contracts'
 
 /** The part of a WebSocket the connection uses; the browser's `WebSocket` fits it. */
 export type PanelSocket = {

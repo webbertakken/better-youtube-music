@@ -1,4 +1,4 @@
-import type { Collection } from '@music-wall/contracts'
+import type { Collection } from '@better-youtube-music/contracts'
 
 /** The orders a library list can take: by title, or as the bridge reads it, most recently saved first. */
 export type SortOrder = 'a-z' | 'z-a' | 'recent'

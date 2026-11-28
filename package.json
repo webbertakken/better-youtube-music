@@ -1,5 +1,5 @@
 {
-  "name": "music-wall",
+  "name": "better-youtube-music",
   "private": true,
   "type": "module",
   "packageManager": "yarn@4.18.1",
@@ -8,13 +8,13 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "yarn workspace @music-wall/panels build",
+    "build": "yarn workspace @better-youtube-music/panels build",
     "lint": "oxlint --deny-warnings apps packages",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "tsc -p tsconfig.json && yarn workspace @music-wall/panels typecheck",
+    "typecheck": "tsc -p tsconfig.json && yarn workspace @better-youtube-music/panels typecheck",
     "test": "vitest run",
-    "coverage": "vitest run --coverage && yarn workspace @music-wall/panels coverage",
+    "coverage": "vitest run --coverage && yarn workspace @better-youtube-music/panels coverage",
     "prepare": "husky"
   },
   "devDependencies": {

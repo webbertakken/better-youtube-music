@@ -1,6 +1,6 @@
 <script lang="ts">
   import LogIn from '@lucide/svelte/icons/log-in'
-  import type { Command } from '@music-wall/contracts'
+  import type { Command } from '@better-youtube-music/contracts'
   import { screenAreaOf } from './lib/screen-area.ts'
 
   let { onCommand }: { onCommand: (command: Command) => void } = $props()

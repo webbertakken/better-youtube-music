@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Player } from '@music-wall/contracts'
+import type { Player } from '@better-youtube-music/contracts'
 import { commandForKey, isTextField } from './shortcuts.ts'
 
 const PLAYER: Player = {

@@ -1,5 +1,5 @@
-import type { Command, ScreenArea } from '@music-wall/contracts'
-import { type HttpMethod, collectionKindOf, isVideoId } from '@music-wall/pear'
+import type { Command, ScreenArea } from '@better-youtube-music/contracts'
+import { type HttpMethod, collectionKindOf, isVideoId } from '@better-youtube-music/pear'
 
 export type CommandParse =
   | { readonly ok: true; readonly command: Command }

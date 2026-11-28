@@ -1,4 +1,4 @@
-import type { CollectionKind } from '@music-wall/contracts'
+import type { CollectionKind } from '@better-youtube-music/contracts'
 
 /**
  * A collection's browse id: its kind's prefix, then YouTube's id alphabet. An artist is either the library's songs

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_PLAYER } from '@music-wall/contracts'
+import { IDLE_PLAYER } from '@better-youtube-music/contracts'
 import {
   type PanelSocket,
   RECONNECT_MS,

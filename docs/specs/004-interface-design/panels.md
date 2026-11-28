@@ -32,7 +32,7 @@ While Pear is signed out, one panel takes the place of both columns:
 The button sends Pear to Google's sign-in (YouTube Music's own link) with the panel's area on screen;
 the bridge moves Pear's window onto that area and raises it, so the sign-in stands in its own panel, not over the video.
 The panel then says "Finish signing in in the window that opened here. It returns to the video once you are in."
-Once the library is read, the bridge runs `music-wall restore`, which puts Pear back in its quarter.
+Once the library is read, the bridge runs `better-youtube-music restore`, which puts Pear back in its quarter.
 Pressing Sign in while Pear is already on Google's pages only moves the window.
 The bridge looks at the library every poll (5 s) until it is read, so the columns appear within seconds.
 
@@ -90,8 +90,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 ## Shared states
 
-- Connecting: "Connecting to Music wall…" until the first state arrives.
-- Bridge down: "Music wall is not running." with the command that starts it (`music-wall restore`).
+- Connecting: "Connecting to Better YouTube Music…" until the first state arrives.
+- Bridge down: "Better YouTube Music is not running." with the command that starts it (`better-youtube-music restore`).
 - Pear down: "YouTube Music (Pear) is not running." with the same command.
 - A failed command shows a short inline error that clears on the next success.
 

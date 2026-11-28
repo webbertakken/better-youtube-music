@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
-import type { BridgeMessage, SearchResults } from '@music-wall/contracts'
-import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
+import type { BridgeMessage, SearchResults } from '@better-youtube-music/contracts'
+import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/pear'
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
 import type { CollectionRead } from './collection-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
@@ -16,7 +16,7 @@ import { createWallState } from './wall-state.ts'
 type Harness = Awaited<ReturnType<typeof start>>
 
 const start = async (options: { panels?: boolean } = {}) => {
-  const panelsDir = await mkdtemp(join(tmpdir(), 'music-wall-panels-'))
+  const panelsDir = await mkdtemp(join(tmpdir(), 'better-youtube-music-panels-'))
   if (options.panels !== false) {
     await mkdir(join(panelsDir, 'assets'))
     await writeFile(join(panelsDir, 'index.html'), '<!doctype html><title>wall</title>')

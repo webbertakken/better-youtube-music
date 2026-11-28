@@ -1,4 +1,4 @@
-import { LOADING_LIBRARY, type Library } from '@music-wall/contracts'
+import { LOADING_LIBRARY, type Library } from '@better-youtube-music/contracts'
 import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'

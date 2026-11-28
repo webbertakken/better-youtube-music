@@ -2,7 +2,7 @@
   import AudioLines from '@lucide/svelte/icons/audio-lines'
   import X from '@lucide/svelte/icons/x'
   import InfinityIcon from '@lucide/svelte/icons/infinity'
-  import type { Command, Queue } from '@music-wall/contracts'
+  import type { Command, Queue } from '@better-youtube-music/contracts'
   import { upcomingItems } from './lib/queue-view.ts'
 
   let { queue, onCommand }: { queue: Queue; onCommand: (command: Command) => void } = $props()

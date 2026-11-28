@@ -1,4 +1,4 @@
-import type { Command, Player } from '@music-wall/contracts'
+import type { Command, Player } from '@better-youtube-music/contracts'
 
 /** How far ← and → seek. */
 export const SEEK_STEP_SECONDS = 10

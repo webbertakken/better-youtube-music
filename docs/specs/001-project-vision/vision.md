@@ -1,10 +1,10 @@
 # Vision
 
-Music wall turns one screen into a calm, glanceable wall: the music video, the camera and the queue.
+Better YouTube Music turns one screen into a calm, glanceable wall: the music video, the camera and the queue.
 Each fills a quarter of the screen; nothing else takes up room.
 
 YouTube Music's own page spends most of a screen on navigation, a sidebar and empty margins.
-Music wall keeps all of YouTube Music (Premium, mixes, radio, the library) and only changes how it is shown.
+Better YouTube Music keeps all of YouTube Music (Premium, mixes, radio, the library) and only changes how it is shown.
 
 ## Audience
 

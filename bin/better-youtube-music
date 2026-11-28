@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The music-wall CLI: runs apps/wall with the repository's pinned Node, from any working folder or launcher.
+# The better-youtube-music CLI: runs apps/wall with the repository's pinned Node, from any working folder or launcher.
 set -euo pipefail
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 if ! NODE="$(cd "$REPO" && mise which node 2>/dev/null)"; then

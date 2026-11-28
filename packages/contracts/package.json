@@ -1,5 +1,5 @@
 {
-  "name": "@music-wall/contracts",
+  "name": "@better-youtube-music/contracts",
   "private": true,
   "type": "module",
   "exports": {

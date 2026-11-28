@@ -1,12 +1,12 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BRIDGE_PORT } from '@music-wall/contracts'
-import { consoleLog } from '@music-wall/log'
-import { createPearClient } from '@music-wall/pear'
+import { BRIDGE_PORT } from '@better-youtube-music/contracts'
+import { consoleLog } from '@better-youtube-music/log'
+import { createPearClient } from '@better-youtube-music/pear'
 import { execFile, spawn } from 'node:child_process'
 import { hostname } from 'node:os'
-import type { Run } from '@music-wall/desktop'
+import type { Run } from '@better-youtube-music/desktop'
 import { createCollectionReader } from './collection-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { createPearWindow } from './pear-window.ts'
@@ -18,7 +18,7 @@ import { createBridgeServer } from './server.ts'
 import { createWallState } from './wall-state.ts'
 
 const HOST = '127.0.0.1'
-const CONFIG_DIR = join(homedir(), '.config', 'music-wall')
+const CONFIG_DIR = join(homedir(), '.config', 'better-youtube-music')
 const CLIENT_ID_FILE = join(CONFIG_DIR, 'pear-client-id')
 const PINS_FILE = join(CONFIG_DIR, 'pins.json')
 const PANELS_DIR = join(import.meta.dirname, '..', '..', 'panels', 'dist')
@@ -27,7 +27,7 @@ const log = consoleLog('bridge')
 
 const clientId = (await readFile(CLIENT_ID_FILE, 'utf8').catch(() => '')).trim()
 if (clientId === '') {
-  log('client-id.missing', { file: CLIENT_ID_FILE, fix: 'run music-wall restore' })
+  log('client-id.missing', { file: CLIENT_ID_FILE, fix: 'run better-youtube-music restore' })
   process.exit(1)
 }
 
@@ -75,9 +75,9 @@ const runner = createCommandRunner({
 })
 
 /** After a sign-in, the wall command puts Pear's window back in its quarter (and everything else in place). */
-const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'music-wall')
+const WALL_COMMAND = join(import.meta.dirname, '..', '..', '..', 'bin', 'better-youtube-music')
 watchSignIn(state, () => {
-  log('sign-in.done', { next: 'music-wall restore' })
+  log('sign-in.done', { next: 'better-youtube-music restore' })
   const child = spawn(WALL_COMMAND, ['restore'], { detached: true, stdio: 'ignore' })
   child.on('error', (error) => log('restore.failed', { detail: error.message }))
   child.unref()

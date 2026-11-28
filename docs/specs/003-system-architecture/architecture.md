@@ -8,11 +8,12 @@ Four parts, each with one job.
 It plays, holds the Google sign-in and the queue, and shows the music video.
 `~/install.sh` installs a pinned AppImage, verified against the release's sha512.
 
-Music wall configures Pear through its `config.json` (`~/.config/YouTube Music/`), and only while Pear is stopped:
+Better YouTube Music configures Pear through its `config.json` (`~/.config/YouTube Music/`), and only while Pear is
+stopped:
 Pear rewrites that file on exit, so an edit made while it runs is lost.
 
 - `plugins.api-server`: enabled, on `127.0.0.1:26538`, `AUTH_AT_FIRST`.
-- `authorizedClients` holds the Music wall client id, so Pear issues a token without asking.
+- `authorizedClients` holds the Better YouTube Music client id, so Pear issues a token without asking.
 - `options.themes` holds `assets/cinema.css`, injected into every page load.
 - `options.autoUpdates` is off: the version is pinned by `~/install.sh`.
 - `options.hideMenu` is on: the in-app menu bar would take a strip off the top of the video.
@@ -20,7 +21,7 @@ Pear rewrites that file on exit, so an edit made while it runs is lost.
 ### Client id
 
 Pear issues a token to any caller that names an authorised client id, and its CORS allows every origin.
-The client id is therefore a secret: 48 random hex characters in `~/.config/music-wall/pear-client-id`, mode 600.
+The client id is therefore a secret: 48 random hex characters in `~/.config/better-youtube-music/pear-client-id`, mode 600.
 
 ### Cinema
 
@@ -58,18 +59,20 @@ Trust: any program the operator runs can drive the signed-in Pear through that p
 
 ## Bridge
 
-A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
+A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music-bridge`.
 
 - Holds the Pear token; the browser never sees the client id or the token.
 - Keeps one WebSocket to Pear and fans the player state out to every panel over `/ws`.
 - Reads the queue on every song change and every 5 s, and pushes it only when it changed.
 - Turns Pear's raw YouTube Music shapes (queue, library, collections, search) into lean domain shapes
-  (`@music-wall/contracts`).
+  (`@better-youtube-music/contracts`).
 - Serves the built panels (`apps/panels/dist`) on the same origin.
-- Moves Pear's window for a sign-in (`@music-wall/desktop`: `wmctrl`, `xprop`), and runs `music-wall restore` after it.
+- Moves Pear's window for a sign-in (`@better-youtube-music/desktop`: `wmctrl`, `xprop`), and runs `better-youtube-music
+  restore` after it.
 - Reads the library when Pear comes online and every 10 min, one read at a time (a refresh meanwhile joins it);
   `signed-out` and `unavailable` are states, not errors; a failing artists or albums shelf keeps its last list.
-- Answers `GET /api/collection?browseId=` with a collection's contents (`@music-wall/contracts` `CollectionContents`);
+- Answers `GET /api/collection?browseId=` with a collection's contents (`@better-youtube-music/contracts`
+  `CollectionContents`);
   the id is validated (400), a failed read is a 503 with its reason. Reads are cached 60 s (at most 32 collections),
   and overlapping reads of one collection are one read. Contents are not shared state: only the asking panel sees them.
 - Answers `GET /api/search?q=` with YouTube Music's songs and videos and its artists, albums and playlists
@@ -78,7 +81,7 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
   a playlist plays by its own id, an album or an artist by the list its page names; a track plays within that list,
   and only a track the collection holds.
 - Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
-- Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/music-wall/pins.json` (mode 600,
+- Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/better-youtube-music/pins.json` (mode 600,
   at most 24), refreshed from the library's titles; a pin in the playlist-only format (`playlistId`) loads as one.
 - When Pear is down it says so (`pear: offline`) and retries every 2 s; it never exits for it.
 - On a 401 it fetches a new token once, then retries the call.
@@ -86,11 +89,12 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 ## Panels
 
 A Svelte SPA; `#/queue` is the queue panel, in a Chrome app window from a dedicated profile
-(`~/.config/music-wall/chrome`).
+(`~/.config/better-youtube-music/chrome`).
 
 ## Wall
 
-The `music-wall` CLI (`bin/music-wall`, linked from `~/.local/bin`): see [wall.md](../006-wall/wall.md).
+The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin`): see
+[wall.md](../006-wall/wall.md).
 
 ## Camera
 

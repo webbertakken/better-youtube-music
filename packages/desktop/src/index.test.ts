@@ -21,8 +21,8 @@ describe('parseWindows', () => {
   it('reads id, class and title, dropping the host column', () => {
     const listing = [
       '0x09800003  0 com.github.th-ch.youtube-music.com.github.th-ch.youtube-music  PCWebber The Watcher | YouTube Music',
-      '0x0a000001 -1 music-wall.Google-chrome  PCWebber Music wall · Queue',
-      '0x0b000001  0 mpv.mpv  N/A Music wall · Camera',
+      '0x0a000001 -1 better-youtube-music.Google-chrome  PCWebber Better YouTube Music · Queue',
+      '0x0b000001  0 mpv.mpv  N/A Better YouTube Music · Camera',
       '0x0c000001  0 empty.Empty  PCWebber',
       'garbage',
     ].join('\n')
@@ -32,8 +32,12 @@ describe('parseWindows', () => {
         wmClass: 'com.github.th-ch.youtube-music.com.github.th-ch.youtube-music',
         title: 'The Watcher | YouTube Music',
       },
-      { id: '0x0a000001', wmClass: 'music-wall.Google-chrome', title: 'Music wall · Queue' },
-      { id: '0x0b000001', wmClass: 'mpv.mpv', title: 'N/A Music wall · Camera' },
+      {
+        id: '0x0a000001',
+        wmClass: 'better-youtube-music.Google-chrome',
+        title: 'Better YouTube Music · Queue',
+      },
+      { id: '0x0b000001', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Camera' },
       { id: '0x0c000001', wmClass: 'empty.Empty', title: '' },
     ])
   })

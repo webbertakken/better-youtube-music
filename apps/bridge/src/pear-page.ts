@@ -1,6 +1,6 @@
-import { PEAR_DEVTOOLS_PORT } from '@music-wall/contracts'
-import type { Json } from '@music-wall/pear'
-import type { Log } from '@music-wall/log'
+import { PEAR_DEVTOOLS_PORT } from '@better-youtube-music/contracts'
+import type { Json } from '@better-youtube-music/pear'
+import type { Log } from '@better-youtube-music/log'
 
 /** The part of a WebSocket the page client uses; the global `WebSocket` fits it. */
 export type DevtoolsSocket = {
@@ -92,7 +92,7 @@ export const createPearPage = ({
       targets = (await (await fetchImpl(`${DEVTOOLS_ORIGIN}/json/list`)).json()) as Target[]
     } catch {
       return unavailable(
-        'Pear runs without its DevTools port: quit Pear, then run music-wall restore',
+        'Pear runs without its DevTools port: quit Pear, then run better-youtube-music restore',
       )
     }
     const page = targets.find(

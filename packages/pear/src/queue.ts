@@ -1,4 +1,4 @@
-import type { AutoplayItem, Queue, QueueItem } from '@music-wall/contracts'
+import type { AutoplayItem, Queue, QueueItem } from '@better-youtube-music/contracts'
 import { type Json, asArray, asString, at, findAll, lastThumbnailUrl, runsText } from './json.ts'
 
 const BYLINE_SEPARATOR = ' • '

@@ -1,13 +1,13 @@
 {
-  "name": "@music-wall/wall",
+  "name": "@better-youtube-music/wall",
   "private": true,
   "type": "module",
   "bin": {
-    "music-wall": "./src/main.ts"
+    "better-youtube-music": "./src/main.ts"
   },
   "dependencies": {
-    "@music-wall/desktop": "workspace:*",
-    "@music-wall/log": "workspace:*",
-    "@music-wall/pear": "workspace:*"
+    "@better-youtube-music/desktop": "workspace:*",
+    "@better-youtube-music/log": "workspace:*",
+    "@better-youtube-music/pear": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@music-wall/log",
+  "name": "@better-youtube-music/log",
   "private": true,
   "type": "module",
   "exports": {

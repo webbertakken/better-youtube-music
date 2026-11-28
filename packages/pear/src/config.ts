@@ -24,7 +24,7 @@ const strings = (value: Json): string[] =>
   asArray(value).filter((item): item is string => typeof item === 'string')
 
 /**
- * Pear's `config.json` with Music wall's wishes applied: the API server on loopback with our
+ * Pear's `config.json` with Better YouTube Music's wishes applied: the API server on loopback with our
  * client authorised, the cinema theme, and no self-updates. Everything else is left as it was.
  */
 export const configurePear = (current: Json, wishes: PearWishes): ConfiguredPear => {

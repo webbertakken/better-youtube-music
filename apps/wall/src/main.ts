@@ -4,11 +4,11 @@ import { randomBytes } from 'node:crypto'
 import { access, chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir, hostname } from 'node:os'
 import { dirname, join } from 'node:path'
-import { formatLogLine } from '@music-wall/log'
+import { formatLogLine } from '@better-youtube-music/log'
 import { restore } from './restore.ts'
 import type { System } from './system.ts'
 
-const USAGE = `music-wall restore   Bring the wall screen to its state: Pear, bridge, panels and camera, each in its quarter.`
+const USAGE = `better-youtube-music restore   Bring the wall screen to its state: Pear, bridge, panels and camera, each in its quarter.`
 
 const system: System = {
   home: homedir(),

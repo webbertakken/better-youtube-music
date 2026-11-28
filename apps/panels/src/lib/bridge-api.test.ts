@@ -38,13 +38,13 @@ describe('sendCommand', () => {
     })
   })
 
-  it('says Music wall is not running when the bridge does not answer', async () => {
+  it('says Better YouTube Music is not running when the bridge does not answer', async () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError('Failed to fetch')
     }) as unknown as typeof fetch
     expect(await sendCommand({ type: 'next' }, fetchImpl)).toEqual({
       ok: false,
-      error: 'Music wall is not running.',
+      error: 'Better YouTube Music is not running.',
     })
   })
 })
@@ -70,7 +70,7 @@ describe('fetchCollection', () => {
     }) as unknown as typeof fetch
     expect(await fetchCollection('VLPL1', unreachable)).toEqual({
       ok: false,
-      error: 'Music wall is not running.',
+      error: 'Better YouTube Music is not running.',
     })
   })
 })

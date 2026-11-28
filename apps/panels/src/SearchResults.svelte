@@ -1,6 +1,6 @@
 <script lang="ts">
   import ListEnd from '@lucide/svelte/icons/list-end'
-  import type { Collection, Command, Library, Queue, SearchResults } from '@music-wall/contracts'
+  import type { Collection, Command, Library, Queue, SearchResults } from '@better-youtube-music/contracts'
   import CollectionRow from './CollectionRow.svelte'
   import type { ApiResult } from './lib/bridge-api.ts'
   import { type SortOrder, filterCollections, matchesQuery, sortCollections } from './lib/library-view.ts'

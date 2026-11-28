@@ -1,15 +1,15 @@
 {
-  "name": "@music-wall/bridge",
+  "name": "@better-youtube-music/bridge",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node src/main.ts"
   },
   "dependencies": {
-    "@music-wall/contracts": "workspace:*",
-    "@music-wall/desktop": "workspace:*",
-    "@music-wall/log": "workspace:*",
-    "@music-wall/pear": "workspace:*",
+    "@better-youtube-music/contracts": "workspace:*",
+    "@better-youtube-music/desktop": "workspace:*",
+    "@better-youtube-music/log": "workspace:*",
+    "@better-youtube-music/pear": "workspace:*",
     "ws": "8.23.0"
   },
   "devDependencies": {

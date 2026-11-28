@@ -1,7 +1,7 @@
-import type { Log } from '@music-wall/log'
+import type { Log } from '@better-youtube-music/log'
 import { join } from 'node:path'
-import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT } from '@music-wall/contracts'
-import { PEAR_ORIGIN, configurePear } from '@music-wall/pear'
+import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT } from '@better-youtube-music/contracts'
+import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
 import { cameraStreamUrl } from './camera.ts'
 import {
   type Rect,
@@ -9,13 +9,13 @@ import {
   isPearWindow,
   listWindows,
   placeWindow,
-} from '@music-wall/desktop'
+} from '@better-youtube-music/desktop'
 import { TILES, type Tile, WALL_OUTPUT, parseMonitor, tileRect } from './layout.ts'
 import type { System } from './system.ts'
 
 export type StepOutcome = { readonly step: string; readonly ok: boolean; readonly detail: string }
 
-export const BRIDGE_PROCESS = 'music-wall-bridge'
+export const BRIDGE_PROCESS = 'better-youtube-music-bridge'
 export const BRIDGE_URL = `http://127.0.0.1:${BRIDGE_PORT}`
 const PEAR_DEVTOOLS_ORIGIN = `http://127.0.0.1:${PEAR_DEVTOOLS_PORT}`
 /** Pear's DevTools on loopback only: the bridge reads playlists and autoplay through YouTube Music's page. */
@@ -37,12 +37,12 @@ export const POLL_MS = 250
 export const CAMERA_PROBE_SECONDS = 8
 
 const PANEL_TITLES: Readonly<Record<Exclude<Tile, 'cinema'>, string>> = {
-  queue: 'Music wall · Queue',
-  camera: 'Music wall · Camera',
+  queue: 'Better YouTube Music · Queue',
+  camera: 'Better YouTube Music · Camera',
 }
 
 export const paths = (system: System) => {
-  const config = join(system.home, '.config', 'music-wall')
+  const config = join(system.home, '.config', 'better-youtube-music')
   return {
     clientId: join(config, 'pear-client-id'),
     chromeProfile: join(config, 'chrome'),
@@ -79,7 +79,7 @@ export const ensureClientId = async (
   const { clientId: file } = paths(system)
   const existing = (await system.readText(file))?.trim() ?? ''
   if (existing !== '') return { outcome: ok('client-id', 'present'), clientId: existing }
-  const clientId = `music-wall-${system.randomHex(CLIENT_ID_BYTES)}`
+  const clientId = `better-youtube-music-${system.randomHex(CLIENT_ID_BYTES)}`
   await system.writeText(file, clientId, PRIVATE_FILE)
   return { outcome: ok('client-id', 'created'), clientId }
 }
@@ -230,7 +230,7 @@ const launchTile = async (
   }
   system.spawnDetached('google-chrome', [
     `--user-data-dir=${files.chromeProfile}`,
-    '--class=music-wall',
+    '--class=better-youtube-music',
     '--no-first-run',
     '--no-default-browser-check',
     `--window-position=${rect.x},${rect.y}`,

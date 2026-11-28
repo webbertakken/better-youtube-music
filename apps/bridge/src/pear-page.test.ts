@@ -129,7 +129,8 @@ describe('createPearPage', () => {
     expect(await down.evaluate('1')).toEqual({
       ok: false,
       reason: 'unavailable',
-      detail: 'Pear runs without its DevTools port: quit Pear, then run music-wall restore',
+      detail:
+        'Pear runs without its DevTools port: quit Pear, then run better-youtube-music restore',
     })
     expect(
       await setup([{ type: 'page', url: 'https://example.com/' }]).page.evaluate('1'),

@@ -5,7 +5,7 @@ import {
   type Player,
   type QueueItem,
   type Track,
-} from '@music-wall/contracts'
+} from '@better-youtube-music/contracts'
 
 export const SONG = {
   videoId: 'h5nDeMvPJZE',

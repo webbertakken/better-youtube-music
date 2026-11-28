@@ -1,5 +1,11 @@
-import type { ScreenArea } from '@music-wall/contracts'
-import { type Run, isPearWindow, listWindows, placeWindow, raiseWindow } from '@music-wall/desktop'
+import type { ScreenArea } from '@better-youtube-music/contracts'
+import {
+  type Run,
+  isPearWindow,
+  listWindows,
+  placeWindow,
+  raiseWindow,
+} from '@better-youtube-music/desktop'
 import type { PearWindow } from './command-runner.ts'
 
 /** Pear's window on this desktop, moved and raised through `wmctrl`. */

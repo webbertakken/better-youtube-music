@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Collection } from '@music-wall/contracts'
+  import type { Collection } from '@better-youtube-music/contracts'
   import CollectionArt from './CollectionArt.svelte'
 
   type Props = { collection: Collection; selected: boolean; onSelect: (collection: Collection) => void }

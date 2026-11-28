@@ -1,4 +1,4 @@
-import type { ScreenArea } from '@music-wall/contracts'
+import type { ScreenArea } from '@better-youtube-music/contracts'
 
 /** The bridge refuses smaller areas: a panel this small is hidden or collapsed, not a place to sign in. */
 export const MIN_AREA_SIDE = 200

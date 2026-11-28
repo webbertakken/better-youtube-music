@@ -6,7 +6,7 @@
     Library,
     Queue,
     SearchResults,
-  } from '@music-wall/contracts'
+  } from '@better-youtube-music/contracts'
   import BrowseColumn from './BrowseColumn.svelte'
   import CollectionColumn from './CollectionColumn.svelte'
   import SignInPanel from './SignInPanel.svelte'

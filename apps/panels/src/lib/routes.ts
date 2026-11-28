@@ -6,4 +6,4 @@ export const panelOf = (hash: string): Panel =>
 
 /** The window title the wall command finds the panel's window by. Keep in step with apps/wall. */
 export const titleOf = (panel: Panel): string =>
-  panel === 'queue' ? 'Music wall · Queue' : 'Music wall'
+  panel === 'queue' ? 'Better YouTube Music · Queue' : 'Better YouTube Music'

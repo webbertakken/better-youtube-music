@@ -7,7 +7,7 @@ import {
   type PearStatus,
   type Player,
   type Queue,
-} from '@music-wall/contracts'
+} from '@better-youtube-music/contracts'
 
 export type Listener = (message: BridgeMessage) => void
 

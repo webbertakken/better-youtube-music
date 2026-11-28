@@ -1,11 +1,11 @@
 {
-  "name": "@music-wall/pear",
+  "name": "@better-youtube-music/pear",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@music-wall/contracts": "workspace:*"
+    "@better-youtube-music/contracts": "workspace:*"
   }
 }

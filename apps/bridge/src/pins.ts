@@ -1,5 +1,5 @@
-import type { Collection } from '@music-wall/contracts'
-import { collectionKindOf, isPlaylistId } from '@music-wall/pear'
+import type { Collection } from '@better-youtube-music/contracts'
+import { collectionKindOf, isPlaylistId } from '@better-youtube-music/pear'
 
 /** At most this many pins: the Pinned column shows them as tiles, not a scroll. */
 export const MAX_PINS = 24

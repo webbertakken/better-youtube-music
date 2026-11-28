@@ -31,7 +31,7 @@ describe('App', () => {
   it('shows the home page, titled, linking to both panels', () => {
     render(App, { connection: connection(), send: vi.fn() })
     expect(screen.getByRole('navigation', { name: 'Panels' })).toBeInTheDocument()
-    expect(document.title).toBe('Music wall')
+    expect(document.title).toBe('Better YouTube Music')
   })
 
   it('shows the panel the hash names, follows hash changes and titles the window for the wall', async () => {
@@ -39,7 +39,7 @@ describe('App', () => {
     at('#/queue')
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     expect(await screen.findByRole('heading', { name: 'Browse' })).toBeInTheDocument()
-    expect(document.title).toBe('Music wall · Queue')
+    expect(document.title).toBe('Better YouTube Music · Queue')
     await userEvent.click(screen.getByRole('button', { name: 'Pinned' }))
     await userEvent.click(screen.getByRole('button', { name: 'Up next' }))
     expect(screen.getByRole('button', { name: 'Play Song 0 by Artist 0' })).toBeInTheDocument()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { IDLE_PLAYER } from '@music-wall/contracts'
+import { IDLE_PLAYER } from '@better-youtube-music/contracts'
 import { applyPearEvent, asLikeState, parsePearEvent, toSong } from './player.ts'
 
 const SONG_INFO = {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Pin from '@lucide/svelte/icons/pin'
   import Play from '@lucide/svelte/icons/play'
-  import type { Collection, CollectionContents, Command } from '@music-wall/contracts'
+  import type { Collection, CollectionContents, Command } from '@better-youtube-music/contracts'
   import CollectionArt from './CollectionArt.svelte'
   import { type ApiResult, fetchCollection } from './lib/bridge-api.ts'
 

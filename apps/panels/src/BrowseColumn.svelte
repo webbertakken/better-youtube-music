@@ -3,7 +3,7 @@
   import ArrowDownZA from '@lucide/svelte/icons/arrow-down-z-a'
   import Clock from '@lucide/svelte/icons/clock'
   import Search from '@lucide/svelte/icons/search'
-  import type { Collection, Command, Library, Queue, SearchResults as Found } from '@music-wall/contracts'
+  import type { Collection, Command, Library, Queue, SearchResults as Found } from '@better-youtube-music/contracts'
   import CollectionRow from './CollectionRow.svelte'
   import SearchResults from './SearchResults.svelte'
   import UpNextList from './UpNextList.svelte'

@@ -1,4 +1,4 @@
-import type { LibraryStatus } from '@music-wall/contracts'
+import type { LibraryStatus } from '@better-youtube-music/contracts'
 import type { WallState } from './wall-state.ts'
 
 /**

@@ -1,4 +1,4 @@
-import type { Collection } from '@music-wall/contracts'
+import type { Collection } from '@better-youtube-music/contracts'
 import { describe, expect, it } from 'vitest'
 import { filterCollections, matchesQuery, sortCollections } from './library-view.ts'
 

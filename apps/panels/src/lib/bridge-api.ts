@@ -1,4 +1,4 @@
-import type { Command, CollectionContents, SearchResults } from '@music-wall/contracts'
+import type { Command, CollectionContents, SearchResults } from '@better-youtube-music/contracts'
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -12,7 +12,7 @@ const errorOf = async (response: Response): Promise<string> => {
   return typeof error === 'string' ? error : `The bridge answered ${response.status}.`
 }
 
-const UNREACHABLE = 'Music wall is not running.'
+const UNREACHABLE = 'Better YouTube Music is not running.'
 
 export const sendCommand = async (
   command: Command,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Run } from '@music-wall/desktop'
+import type { Run } from '@better-youtube-music/desktop'
 import { createPearWindow } from './pear-window.ts'
 
 const desktop = (listing: string) => {

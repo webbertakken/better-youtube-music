@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { HttpMethod, PearClient, PearResult } from '@music-wall/pear'
+import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/pear'
 import {
   LIBRARY_REFRESH_MS,
   QUEUE_POLL_MS,

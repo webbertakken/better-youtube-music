@@ -1,12 +1,12 @@
-import type { Command, ScreenArea } from '@music-wall/contracts'
+import type { Command, ScreenArea } from '@better-youtube-music/contracts'
 import {
   type PearClient,
   SIGN_IN_SCRIPT,
   type WatchTarget,
   playScript,
   playlistIdOf,
-} from '@music-wall/pear'
-import type { Log } from '@music-wall/log'
+} from '@better-youtube-music/pear'
+import type { Log } from '@better-youtube-music/log'
 import {
   type WallCommand,
   changesLikeState,

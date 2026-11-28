@@ -1,9 +1,9 @@
-# Music wall
+# Better YouTube Music
 
-- This repository lives at `~/Repositories/music-wall`; it runs on this machine (X11, Cinnamon).
+- This repository lives at `~/Repositories/better-youtube-music`; it runs on this machine (X11, Cinnamon).
 - `docs/README.md` is the entry point for specs and instruction sets.
 - Pear (YouTube Music desktop) is the engine; never edit its `config.json` while it runs: see `docs/specs/003-system-architecture/architecture.md`.
-- The bridge runs in PM2 as `music-wall-bridge`; restarting it is pre-approved.
+- The bridge runs in PM2 as `better-youtube-music-bridge`; restarting it is pre-approved.
 - Every workspace is gated at 100% coverage; `yarn coverage` runs both gates.
 - Quality gates are local (`.husky/pre-commit`); add no GitHub workflows.
 - Never print or log the camera url, the Pear client id or a token.

@@ -7,8 +7,8 @@ import {
   collectionContinuation,
   continuationScript,
   parseCollection,
-} from '@music-wall/pear'
-import type { Log } from '@music-wall/log'
+} from '@better-youtube-music/pear'
+import type { Log } from '@better-youtube-music/log'
 import type { PageFailure, PearPage } from './pear-page.ts'
 
 /** A collection changes rarely while it is looked at: one read serves a minute of browsing and playing. */

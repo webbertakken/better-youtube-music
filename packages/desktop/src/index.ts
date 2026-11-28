@@ -1,4 +1,4 @@
-/** The X11 desktop as Music wall sees it: windows found with `wmctrl`, placed with `wmctrl` and `xprop`. */
+/** The X11 desktop as Better YouTube Music sees it: windows found with `wmctrl`, placed with `wmctrl` and `xprop`. */
 
 export type Rect = {
   readonly x: number

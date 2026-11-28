@@ -1,4 +1,4 @@
-import type { CollectionContents } from '@music-wall/contracts'
+import type { CollectionContents } from '@better-youtube-music/contracts'
 import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
