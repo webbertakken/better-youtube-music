@@ -12,6 +12,7 @@ export type PearCall = {
 }
 
 const SIMPLE = new Set([
+  'sign-in',
   'toggle-play',
   'next',
   'previous',
@@ -84,14 +85,19 @@ export const parseCommand = (body: unknown): CommandParse => {
 /** Commands YouTube Music's page or the bridge itself carries out, rather than Pear's API. */
 export type WallCommand = Extract<
   Command,
-  { type: 'play-playlist' | 'pin-playlist' | 'unpin-playlist' }
+  { type: 'sign-in' | 'play-playlist' | 'pin-playlist' | 'unpin-playlist' }
 >
 export type PearCommand = Exclude<Command, WallCommand>
 
+const WALL_COMMANDS: ReadonlySet<string> = new Set([
+  'sign-in',
+  'play-playlist',
+  'pin-playlist',
+  'unpin-playlist',
+])
+
 export const isWallCommand = (command: Command): command is WallCommand =>
-  command.type === 'play-playlist' ||
-  command.type === 'pin-playlist' ||
-  command.type === 'unpin-playlist'
+  WALL_COMMANDS.has(command.type)
 
 /** The Pear API call that carries out a command. */
 export const toPearCall = (command: PearCommand): PearCall => {

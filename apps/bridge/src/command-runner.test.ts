@@ -88,6 +88,25 @@ describe('createCommandRunner', () => {
     expect(failed.logs).toEqual(['command.failed'])
   })
 
+  it('sends Pear to Google’s sign-in, and says when the page shows no link', async () => {
+    const { runner, scripts } = setup({ page: { ok: true, value: 'started' } })
+    expect(await runner.run({ type: 'sign-in' })).toEqual({ ok: true })
+    expect(scripts[0]).toContain('ServiceLogin')
+    const already = setup({ page: { ok: true, value: 'signed-in' } })
+    expect(await already.runner.run({ type: 'sign-in' })).toEqual({ ok: true })
+    const noLink = setup({ page: { ok: true, value: 'no-link' } })
+    expect(await noLink.runner.run({ type: 'sign-in' })).toEqual({
+      ok: false,
+      status: 503,
+      error: 'YouTube Music shows no sign-in link; open it in Pear and sign in there',
+    })
+    const down = setup({ page: { ok: false, reason: 'unavailable', detail: 'no port' } })
+    expect(await down.runner.run({ type: 'sign-in' })).toMatchObject({
+      status: 503,
+      reason: 'unavailable',
+    })
+  })
+
   it('plays a playlist in the page, then re-reads the queue once it has loaded', async () => {
     const { runner, scripts, refreshed } = setup()
     expect(await runner.run({ type: 'play-playlist', playlistId: 'PL1' })).toEqual({ ok: true })

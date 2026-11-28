@@ -20,25 +20,33 @@ The current queue row is marked by a raised ground, an accent title and a playin
 
 ## Columns
 
-Three columns, left to right: Playlists, Pinned, Up next (1 : 1.15 : 1.15), split by hairlines.
-Below 1100 px wide, Pinned steps aside.
+Three columns, left to right: Pinned, Playlists, Up next (1.15 : 1 : 1.15), split by hairlines.
+One row, exactly the panel high; each column scrolls inside it. Below 1100 px wide, Pinned steps aside.
 
-### Playlists
+### Sign in
 
-- The library, Liked music first, as rows: artwork, title, subtitle; a count beside the heading.
-- A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
-- Pressing a row plays the playlist; its pin button (shown on hover or focus, always shown when pinned) toggles the pin.
-- States: "Loading your playlists…", "Sign in to YouTube Music in Pear to see your playlists.",
-  "Your playlists are out of reach. Quit Pear, then press the Wall key.", "Your library has no playlists yet.",
-  and "No playlists match “query”.". While out of reach, the last playlists stay listed.
+While Pear is signed out, one panel takes the place of Pinned and Playlists:
+"Sign in to YouTube Music", a line on what appears once signed in, and a Sign in button.
+The button sends Pear to Google's sign-in (YouTube Music's own link); the panel then says
+"Finish signing in in the video window, top left. This panel fills in by itself."
+The bridge looks at the library every poll (5 s) until it is read, so the columns appear within seconds.
 
-### Pinned
+### Pinned (left)
 
 - Pinned playlists as square artwork tiles with their title, in the order they were pinned; pressing one plays it.
 - An unpin button appears on the tile on hover or focus.
 - Empty: "Pin a playlist with its pin button to keep it here."
 
-### Up next
+### Playlists (middle)
+
+- The library, Liked music first, as rows: artwork, title, subtitle; a count beside the heading.
+- A search field filters titles as you type: every word must appear, case and accents ignored; Escape clears it.
+- Pressing a row plays the playlist; its pin button (shown on hover or focus, always shown when pinned) toggles the pin.
+- States: "Loading your playlists…", "Your playlists are out of reach. Quit Pear, then press the Wall key.", "Your library has no playlists yet.",
+  and "No playlists match “query”.". While out of reach, the last playlists stay listed.
+  Signed out, the column keeps a sign-in line for completeness; the Sign in panel normally stands in its place.
+
+### Up next (right)
 
 - What plays now and next, starting at the current song; what has played drops off.
 - The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.

@@ -163,7 +163,11 @@ export const createPearLink = ({
       void refreshQueue()
       void refreshLikeState()
       void refreshLibrary()
-      pollTimer = setInterval(() => void refreshQueue(), QUEUE_POLL_MS)
+      pollTimer = setInterval(() => {
+        void refreshQueue()
+        // Until the library is read, look again every poll: a sign-in shows within seconds.
+        if (state.library().status !== 'ready') void refreshLibrary()
+      }, QUEUE_POLL_MS)
       libraryTimer = setInterval(() => void refreshLibrary(), LIBRARY_REFRESH_MS)
     }
     opened.onmessage = ({ data }) => {

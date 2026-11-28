@@ -112,6 +112,7 @@ export type Command =
   | { readonly type: 'play-queue-item'; readonly index: number }
   | { readonly type: 'remove-queue-item'; readonly index: number }
   | { readonly type: 'enqueue'; readonly videoId: string; readonly position: EnqueuePosition }
+  | { readonly type: 'sign-in' }
   | { readonly type: 'play-playlist'; readonly playlistId: string }
   | { readonly type: 'pin-playlist'; readonly playlistId: string }
   | { readonly type: 'unpin-playlist'; readonly playlistId: string }

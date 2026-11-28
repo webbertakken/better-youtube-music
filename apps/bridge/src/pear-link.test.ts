@@ -235,6 +235,29 @@ describe('createPearLink', () => {
     expect(logs).toEqual(expect.arrayContaining(['library.read.failed', 'library.signed-out']))
   })
 
+  it('looks at the library every poll until it is read, so a sign-in shows within seconds', async () => {
+    const { link, sockets, pageFake } = setup()
+    pageFake.answers.library = { ok: true, value: { signedIn: false, page: null } }
+    link.start()
+    await flush()
+    sockets[0]?.onopen?.()
+    await flush()
+    const reads = () =>
+      pageFake.scripts.filter((script) => script.includes('FEmusic_liked_playlists')).length
+    expect(reads()).toBe(1)
+    await vi.advanceTimersByTimeAsync(QUEUE_POLL_MS)
+    expect(reads()).toBe(2)
+    pageFake.answers.library = {
+      ok: true,
+      value: { signedIn: true, page: { items: [tile('VLLM')] } },
+    }
+    await vi.advanceTimersByTimeAsync(QUEUE_POLL_MS)
+    expect(reads()).toBe(3)
+    await vi.advanceTimersByTimeAsync(QUEUE_POLL_MS)
+    expect(reads()).toBe(3)
+    link.stop()
+  })
+
   it('re-reads the library while online', async () => {
     const { link, sockets, pageFake } = setup()
     link.start()

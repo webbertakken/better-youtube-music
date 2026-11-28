@@ -26,6 +26,18 @@ export const AUTOPLAY_SCRIPT = `(() => {
   return queue?.queue?.store?.store?.getState()?.queue?.automixItems ?? []
 })()`
 
+/**
+ * Sends Pear to Google's sign-in, through the link YouTube Music itself shows when signed out.
+ * Answers `started`, `signed-in` (nothing to do) or `no-link`.
+ */
+export const SIGN_IN_SCRIPT = `(() => {
+  if (window.ytcfg?.get?.('LOGGED_IN') === true) return 'signed-in'
+  const link = [...document.querySelectorAll('a')].find((a) => a.href.startsWith('https://accounts.google.com/ServiceLogin'))
+  if (!link) return 'no-link'
+  window.location.assign(link.href)
+  return 'started'
+})()`
+
 const PLAYLIST_ID = /^[\w-]{2,128}$/u
 
 export const isPlaylistId = (value: unknown): value is string =>

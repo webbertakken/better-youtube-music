@@ -30,6 +30,7 @@ describe('parseCommand', () => {
   })
 
   it('accepts commands with valid arguments, and drops extra fields', () => {
+    expect(ok({ type: 'sign-in' })).toEqual({ type: 'sign-in' })
     expect(ok({ type: 'seek', seconds: 12.5, extra: 1 })).toEqual({ type: 'seek', seconds: 12.5 })
     expect(ok({ type: 'volume', volume: 0 })).toEqual({ type: 'volume', volume: 0 })
     expect(ok({ type: 'volume', volume: 100 })).toEqual({ type: 'volume', volume: 100 })
@@ -127,6 +128,7 @@ describe('toPearCall', () => {
 
 describe('isWallCommand', () => {
   it('knows the commands the page or the bridge carries out', () => {
+    expect(isWallCommand({ type: 'sign-in' })).toBe(true)
     expect(isWallCommand({ type: 'play-playlist', playlistId: 'LM' })).toBe(true)
     expect(isWallCommand({ type: 'pin-playlist', playlistId: 'LM' })).toBe(true)
     expect(isWallCommand({ type: 'unpin-playlist', playlistId: 'LM' })).toBe(true)

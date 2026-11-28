@@ -1,5 +1,5 @@
 import type { Command } from '@music-wall/contracts'
-import { type PearClient, playPlaylistScript } from '@music-wall/pear'
+import { type PearClient, SIGN_IN_SCRIPT, playPlaylistScript } from '@music-wall/pear'
 import type { Log } from '@music-wall/log'
 import {
   type WallCommand,
@@ -37,6 +37,19 @@ export const PLAYLIST_SETTLE_MS = 1_500
 export const createCommandRunner = ({ client, page, state, link, log }: CommandRunnerOptions) => {
   const runWallCommand = async (command: WallCommand): Promise<CommandOutcome> => {
     switch (command.type) {
+      case 'sign-in': {
+        const result = await page.evaluate(SIGN_IN_SCRIPT)
+        if (!result.ok)
+          return { ok: false, status: 503, error: result.detail, reason: result.reason }
+        if (result.value === 'no-link') {
+          return {
+            ok: false,
+            status: 503,
+            error: 'YouTube Music shows no sign-in link; open it in Pear and sign in there',
+          }
+        }
+        return { ok: true }
+      }
       case 'play-playlist': {
         const result = await page.evaluate(playPlaylistScript(command.playlistId))
         if (!result.ok)
@@ -58,7 +71,8 @@ export const createCommandRunner = ({ client, page, state, link, log }: CommandR
         state.setPins(pinned)
         return { ok: true }
       }
-      case 'unpin-playlist':
+      // unpin-playlist: the last wall command, so no path falls out of the switch.
+      default:
         state.setPins(unpin(state.pins(), command.playlistId))
         return { ok: true }
     }
@@ -85,13 +99,13 @@ export const createCommandRunner = ({ client, page, state, link, log }: CommandR
     const outcome = isWallCommand(command)
       ? await runWallCommand(command)
       : await runPearCommand(command)
-    if (!outcome.ok) {
+    if (outcome.ok) {
+      log('command.done', { type: command.type })
+      if (changesQueue(command)) void link.refreshQueue()
+      if (changesLikeState(command)) void link.refreshLikeState()
+    } else {
       log('command.failed', { type: command.type, status: outcome.status, detail: outcome.error })
-      return outcome
     }
-    log('command.done', { type: command.type })
-    if (changesQueue(command)) void link.refreshQueue()
-    if (changesLikeState(command)) void link.refreshLikeState()
     return outcome
   }
 

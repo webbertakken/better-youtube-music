@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest'
 import {
   AUTOPLAY_SCRIPT,
   LIBRARY_SCRIPT,
+  SIGN_IN_SCRIPT,
   isPlaylistId,
   libraryPageScript,
   playPlaylistScript,
 } from './page-scripts.ts'
 
 /** A stand-in for YouTube Music's page: just the parts the scripts touch. */
-const fakePage = (options: { signedIn?: boolean; app?: boolean; automix?: unknown } = {}) => {
+const fakePage = (
+  options: { signedIn?: boolean; app?: boolean; automix?: unknown; links?: string[] } = {},
+) => {
+  const assigned: string[] = []
   const fetches: { path: string; body: unknown }[] = []
   const events: { type: string; detail: unknown; bubbles: boolean }[] = []
   const app = {
@@ -30,6 +34,7 @@ const fakePage = (options: { signedIn?: boolean; app?: boolean; automix?: unknow
   const context = {
     CustomEvent,
     window: {
+      location: { assign: (url: string) => assigned.push(url) },
       ytcfg: {
         get: (key: string) => (key === 'LOGGED_IN' ? (options.signedIn ?? true) : undefined),
       },
@@ -43,9 +48,16 @@ const fakePage = (options: { signedIn?: boolean; app?: boolean; automix?: unknow
           : selector === '#queue'
             ? queue
             : null,
+      querySelectorAll: (selector: string) =>
+        selector === 'a' ? (options.links ?? []).map((href) => ({ href })) : [],
     },
   }
-  return { run: (script: string) => runInNewContext(script, context) as unknown, fetches, events }
+  return {
+    run: (script: string) => runInNewContext(script, context) as unknown,
+    fetches,
+    events,
+    assigned,
+  }
 }
 
 describe('LIBRARY_SCRIPT', () => {
@@ -107,5 +119,25 @@ describe('playPlaylistScript', () => {
     expect(isPlaylistId('LM')).toBe(true)
     expect(isPlaylistId('L')).toBe(false)
     expect(isPlaylistId(5)).toBe(false)
+  })
+})
+
+describe('SIGN_IN_SCRIPT', () => {
+  const SIGN_IN = 'https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube'
+
+  it('follows YouTube Music’s own sign-in link', () => {
+    const page = fakePage({
+      signedIn: false,
+      links: ['https://music.youtube.com/explore', SIGN_IN],
+    })
+    expect(page.run(SIGN_IN_SCRIPT)).toBe('started')
+    expect(page.assigned).toEqual([SIGN_IN])
+  })
+
+  it('does nothing when already signed in, and says when there is no link', () => {
+    const signedIn = fakePage({ links: [SIGN_IN] })
+    expect(signedIn.run(SIGN_IN_SCRIPT)).toBe('signed-in')
+    expect(signedIn.assigned).toEqual([])
+    expect(fakePage({ signedIn: false }).run(SIGN_IN_SCRIPT)).toBe('no-link')
   })
 })
