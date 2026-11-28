@@ -19,8 +19,6 @@ const connection = () => {
   return wall
 }
 
-const search = vi.fn(async () => ({ ok: true as const, value: [] }))
-
 const at = (hash: string) => {
   window.location.hash = hash
 }
@@ -31,55 +29,54 @@ afterEach(() => {
 
 describe('App', () => {
   it('shows the home page, titled, linking to both panels', () => {
-    render(App, { connection: connection(), send: vi.fn(), search })
+    render(App, { connection: connection(), send: vi.fn() })
     expect(screen.getByRole('navigation', { name: 'Panels' })).toBeInTheDocument()
     expect(document.title).toBe('Music wall')
   })
 
   it('shows the panel the hash names, follows hash changes and titles the window for the wall', async () => {
+    render(App, { connection: connection(), send: vi.fn() })
     at('#/queue')
-    render(App, { connection: connection(), send: vi.fn(), search })
-    expect(screen.getByRole('heading', { name: 'Up next' })).toBeInTheDocument()
-    expect(document.title).toBe('Music wall · Queue')
-    at('#/controls')
     window.dispatchEvent(new HashChangeEvent('hashchange'))
-    expect(await screen.findByRole('heading', { name: 'The Watcher' })).toBeInTheDocument()
-    expect(document.title).toBe('Music wall · Controls')
+    expect(await screen.findByRole('heading', { name: 'Up next' })).toBeInTheDocument()
+    expect(document.title).toBe('Music wall · Queue')
   })
 
   it('shows a failed command until the next one succeeds', async () => {
-    at('#/controls')
+    at('#/queue')
     const send = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, error: 'YouTube Music (Pear) is not running.' })
       .mockResolvedValueOnce({ ok: true, value: null })
-    render(App, { connection: connection(), send, search })
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    render(App, { connection: connection(), send })
+    await userEvent.keyboard('n')
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'YouTube Music (Pear) is not running.',
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await userEvent.keyboard('n')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('plays, pauses and seeks from the keyboard, but not while typing or held', async () => {
-    at('#/controls')
+    at('#/queue')
     const send = vi.fn(async () => ({ ok: true as const, value: null }))
-    render(App, { connection: connection(), send, search })
+    render(App, { connection: connection(), send })
     await userEvent.keyboard(' ')
     await userEvent.keyboard('{ArrowRight}')
     await userEvent.keyboard('x')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', repeat: true }))
-    await userEvent.click(screen.getByRole('searchbox'))
+    const field = document.body.appendChild(
+      Object.assign(document.createElement('input'), { type: 'text' }),
+    )
+    field.focus()
     await userEvent.keyboard('n')
+    field.remove()
     expect(send.mock.calls).toEqual([[{ type: 'toggle-play' }], [{ type: 'seek', seconds: 71 }]])
-    await userEvent.keyboard('{Enter}')
-    expect(search).toHaveBeenCalledWith('n')
   })
 
   it('leaves the keyboard alone on the home page', async () => {
     const send = vi.fn()
-    render(App, { connection: connection(), send, search })
+    render(App, { connection: connection(), send })
     await userEvent.keyboard(' ')
     expect(send).not.toHaveBeenCalled()
   })

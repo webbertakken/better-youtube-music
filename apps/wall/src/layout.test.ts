@@ -18,23 +18,19 @@ describe('parseMonitor', () => {
 })
 
 describe('tileRect', () => {
-  it('cuts a 2560×1440 wall into four 1280×720 quarters', () => {
+  it('gives video and camera a 1280×720 quarter each, and the queue the bottom half', () => {
     const wall = { x: 0, y: 0, width: 2560, height: 1440 }
     expect(TILES.map((tile) => tileRect(wall, tile))).toEqual([
       { x: 0, y: 0, width: 1280, height: 720 },
       { x: 1280, y: 0, width: 1280, height: 720 },
-      { x: 0, y: 720, width: 1280, height: 720 },
-      { x: 1280, y: 720, width: 1280, height: 720 },
+      { x: 0, y: 720, width: 2560, height: 720 },
     ])
   })
 
   it('offsets by the monitor’s origin and gives the odd pixel to the right and bottom', () => {
-    expect(tileRect({ x: 100, y: 50, width: 1001, height: 501 }, 'controls')).toEqual({
-      x: 600,
-      y: 300,
-      width: 501,
-      height: 251,
-    })
+    const odd = { x: 100, y: 50, width: 1001, height: 501 }
+    expect(tileRect(odd, 'camera')).toEqual({ x: 600, y: 50, width: 501, height: 250 })
+    expect(tileRect(odd, 'queue')).toEqual({ x: 100, y: 300, width: 1001, height: 251 })
   })
 })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { search, sendCommand } from './bridge-api.ts'
+import { sendCommand } from './bridge-api.ts'
 
 const answer = (status: number, body?: unknown) =>
   vi.fn(
@@ -45,22 +45,6 @@ describe('sendCommand', () => {
     expect(await sendCommand({ type: 'next' }, fetchImpl)).toEqual({
       ok: false,
       error: 'Music wall is not running.',
-    })
-    expect(await search('x', fetchImpl)).toEqual({ ok: false, error: 'Music wall is not running.' })
-  })
-})
-
-describe('search', () => {
-  it('asks the bridge and answers its results', async () => {
-    const fetchImpl = answer(200, { results: [{ videoId: 'v' }] })
-    expect(await search('arch enemy', fetchImpl)).toEqual({ ok: true, value: [{ videoId: 'v' }] })
-    expect(fetchImpl).toHaveBeenCalledWith('/api/search?q=arch%20enemy')
-  })
-
-  it('passes a failure on', async () => {
-    expect(await search('x', answer(400, { error: 'q must be 1 to 200 characters' }))).toEqual({
-      ok: false,
-      error: 'q must be 1 to 200 characters',
     })
   })
 })

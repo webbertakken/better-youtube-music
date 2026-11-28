@@ -1,6 +1,7 @@
 # Panels
 
-Two panels, dark, each sized for a quarter of a 2560×1440 screen (1280×720) and fluid below that.
+One panel, the queue, dark, sized for the bottom half of a 2560×1440 screen (2560×720) and fluid below that.
+The video's own hover bar (Pear's player bar) is the controls; there is no controls panel.
 
 ## Visual language
 
@@ -15,29 +16,17 @@ Tokens live in `apps/panels/src/styles.css`; contrast on the ground (`#0e0d0c`) 
 | `--accent`    | `#ff6b4a` | 6.9:1     | 5.7:1     |
 | `--danger`    | `#ff8a7a` | 8.5:1     | 7.0:1     |
 
-The play button's icon (`--accent-ink` on `--accent`) is 6.7:1.
 The current queue row is marked by a raised ground, an accent title and a playing glyph over its thumbnail.
 
 ## Queue
 
-What plays next, as a list.
+What plays now and next, as a list that starts at the current song; what has played drops off.
 
 - A row: thumbnail, title, artist, duration.
 - The current song is marked (accent bar and `aria-current`) and kept in view when it changes.
 - Pressing a row plays it.
 - Each row has a remove button, shown on hover or focus.
-- Empty: "The queue is empty. Search in the controls panel to add a song."
-
-## Controls
-
-What plays now, and every control.
-
-- Artwork, title and artist, large.
-- A seek bar with elapsed and total time; dragging or pressing seeks.
-- Previous, play/pause, next; shuffle and repeat (off, all, one); like and dislike.
-- Volume slider and mute.
-- Search: type, press Enter, and the results list songs and videos.
-  Each result offers "Play next" and "Add to queue".
+- Empty: "The queue is empty. Play something in YouTube Music to fill it."
 
 ## Shared states
 

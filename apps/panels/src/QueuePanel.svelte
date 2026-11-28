@@ -6,7 +6,9 @@
   let { queue, onCommand }: { queue: Queue; onCommand: (command: Command) => void } = $props()
 
   let list = $state<HTMLOListElement>()
-  const countText = $derived(`${queue.items.length} ${queue.items.length === 1 ? 'song' : 'songs'}`)
+  /** What has played is behind us: the list starts at the current song. */
+  const upcoming = $derived(queue.items.slice(Math.max(0, queue.items.findIndex((item) => item.isCurrent))))
+  const countText = $derived(`${upcoming.length} ${upcoming.length === 1 ? 'song' : 'songs'}`)
   const currentIndex = $derived(queue.items.find((item) => item.isCurrent)?.index ?? null)
 
   $effect(() => {
@@ -24,11 +26,11 @@
     <span class="count numeric">{countText}</span>
   </header>
 
-  {#if queue.items.length === 0}
-    <p class="empty">The queue is empty. Search in the controls panel to add a song.</p>
+  {#if upcoming.length === 0}
+    <p class="empty">The queue is empty. Play something in YouTube Music to fill it.</p>
   {:else}
     <ol bind:this={list}>
-      {#each queue.items as item (`${item.index}:${item.videoId}`)}
+      {#each upcoming as item (`${item.index}:${item.videoId}`)}
         <li data-index={item.index} class:current={item.isCurrent} aria-current={item.isCurrent ? 'true' : undefined}>
           <button
             class="play"

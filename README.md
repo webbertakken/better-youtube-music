@@ -3,14 +3,14 @@
 One screen, four quarters: the music video, the camera, the queue and the controls.
 
 [Pear Desktop](https://github.com/pear-devs/pear-desktop) plays YouTube Music (Premium, mixes, the library).
-Music wall shows its video edge to edge, adds a queue panel and a controls panel, puts the camera beside them,
+Music wall shows its video edge to edge (its hover bar is the controls), puts the camera beside it, adds a queue panel,
 and places all four on the wall screen with one command or one Stream Deck key.
 
 ```text
 ┌──────────────┬──────────────┐
 │ video (Pear) │ camera (mpv) │
-├──────────────┼──────────────┤
-│ queue        │ controls     │
+├──────────────┴──────────────┤
+│ queue                       │
 └──────────────┴──────────────┘
 ```
 

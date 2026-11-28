@@ -35,7 +35,6 @@ export const CAMERA_PROBE_SECONDS = 8
 
 const PANEL_TITLES: Readonly<Record<Exclude<Tile, 'cinema'>, string>> = {
   queue: 'Music wall · Queue',
-  controls: 'Music wall · Controls',
   camera: 'Music wall · Camera',
 }
 

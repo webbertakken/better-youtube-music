@@ -61,7 +61,7 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
       if (command === 'google-chrome') {
         const tile = String(args.at(-1)).split('#/')[1]
         system.windows.push(
-          `0x0${tile?.length}  0 music-wall.Google-chrome  host Music wall · ${tile === 'queue' ? 'Queue' : 'Controls'}`,
+          `0x0${tile?.length}  0 music-wall.Google-chrome  host Music wall · Queue`,
         )
       }
       if (command.endsWith('pear-desktop')) {
@@ -303,7 +303,7 @@ describe('tileStep', () => {
     const system = fake()
     expect(await tileStep(system, WALL, 'queue')).toMatchObject({
       ok: true,
-      detail: 'placed at 1280×720+0+720',
+      detail: 'placed at 2560×720+0+720',
     })
     expect(system.spawned).toEqual([
       [
@@ -313,7 +313,7 @@ describe('tileStep', () => {
         '--no-first-run',
         '--no-default-browser-check',
         '--window-position=0,720',
-        '--window-size=1280,720',
+        '--window-size=2560,720',
         '--app=http://127.0.0.1:26539/#/queue',
       ],
     ])
@@ -367,7 +367,7 @@ describe('tileStep', () => {
       detail: 'no window appeared within 15 s',
     })
     const silent = fake({ onSpawn: () => undefined })
-    expect(await tileStep(silent, WALL, 'controls')).toMatchObject({
+    expect(await tileStep(silent, WALL, 'queue')).toMatchObject({
       ok: false,
       detail: 'no window appeared within 15 s',
     })
@@ -389,7 +389,6 @@ describe('restore', () => {
       'cinema ok',
       'camera ok',
       'queue ok',
-      'controls ok',
       'restored',
     ])
   })

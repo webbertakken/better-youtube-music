@@ -1,11 +1,10 @@
 <script lang="ts">
-  /** Links to both panels, for opening one by hand. */
+  /** Links to the panel, for opening it by hand. */
 </script>
 
 <nav class="home" aria-label="Panels">
   <h1>Music wall</h1>
   <a href="#/queue">Queue</a>
-  <a href="#/controls">Controls</a>
 </nav>
 
 <style>

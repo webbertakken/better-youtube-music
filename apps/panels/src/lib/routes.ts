@@ -1,15 +1,9 @@
-export type Panel = 'queue' | 'controls' | 'home'
+export type Panel = 'queue' | 'home'
 
-/** `#/queue` and `#/controls` are the panels; anything else is the home page that links to both. */
-export const panelOf = (hash: string): Panel => {
-  const route = hash.replace(/^#\/?/u, '')
-  return route === 'queue' || route === 'controls' ? route : 'home'
-}
+/** `#/queue` is the wall's panel; anything else is the home page that links to it. */
+export const panelOf = (hash: string): Panel =>
+  hash.replace(/^#\/?/u, '') === 'queue' ? 'queue' : 'home'
 
-/** The window title the wall command finds a panel's window by. Keep in step with apps/wall. */
+/** The window title the wall command finds the panel's window by. Keep in step with apps/wall. */
 export const titleOf = (panel: Panel): string =>
-  panel === 'queue'
-    ? 'Music wall · Queue'
-    : panel === 'controls'
-      ? 'Music wall · Controls'
-      : 'Music wall'
+  panel === 'queue' ? 'Music wall · Queue' : 'Music wall'

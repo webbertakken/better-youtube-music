@@ -1,13 +1,13 @@
 # Wall
 
-The wall is the left screen (`DP-2`, 2560×1440) split into four 1280×720 quarters; each is exactly 16:9.
+The wall is the left screen (`DP-2`, 2560×1440): video and camera share the top half as two 16:9 quarters (1280×720),
+and the queue panel spans the bottom half (2560×720).
 
-| Quarter      | Window                           | Found by                                  |
-| ------------ | -------------------------------- | ----------------------------------------- |
-| Top left     | Pear, in cinema                  | WM class `com.github.th-ch.youtube-music` |
-| Top right    | Camera (mpv, RTSPS, low latency) | title `Music wall · Camera`               |
-| Bottom left  | Queue panel                      | title `Music wall · Queue`                |
-| Bottom right | Controls panel                   | title `Music wall · Controls`             |
+| Quarter     | Window                           | Found by                                  |
+| ----------- | -------------------------------- | ----------------------------------------- |
+| Top left    | Pear, in cinema                  | WM class `com.github.th-ch.youtube-music` |
+| Top right   | Camera (mpv, RTSPS, low latency) | title `Music wall · Camera`               |
+| Bottom half | Queue panel                      | title `Music wall · Queue`                |
 
 ## Restore
 

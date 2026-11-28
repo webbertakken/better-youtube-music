@@ -43,8 +43,9 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `music-wall-bridge`.
 
 ## Panels
 
-A Svelte SPA with one view per panel: `#/queue` and `#/controls`.
-Each runs in its own Chrome app window from a dedicated profile (`~/.config/music-wall/chrome`).
+A Svelte SPA; `#/queue` is the queue panel, in a Chrome app window from a dedicated profile
+(`~/.config/music-wall/chrome`).
+The bridge's `/api/search` remains for a song search; no panel calls it yet.
 
 ## Wall
 

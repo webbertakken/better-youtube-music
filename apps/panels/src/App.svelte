@@ -1,10 +1,9 @@
 <script lang="ts">
   import type { Command } from '@music-wall/contracts'
-  import ControlsPanel from './ControlsPanel.svelte'
   import Home from './Home.svelte'
   import QueuePanel from './QueuePanel.svelte'
   import StatusBanner from './StatusBanner.svelte'
-  import { type ApiResult, search as searchBridge, sendCommand } from './lib/bridge-api.ts'
+  import { type ApiResult, sendCommand } from './lib/bridge-api.ts'
   import { panelOf, titleOf } from './lib/routes.ts'
   import { commandForKey, isTextField } from './lib/shortcuts.ts'
   import type { WallConnection } from './lib/wall-connection.svelte.ts'
@@ -12,10 +11,9 @@
   type Props = {
     connection: WallConnection
     send?: (command: Command) => Promise<ApiResult<null>>
-    search?: typeof searchBridge
   }
 
-  let { connection, send = sendCommand, search = searchBridge }: Props = $props()
+  let { connection, send = sendCommand }: Props = $props()
 
   let hash = $state(window.location.hash)
   let failure = $state<string | null>(null)
@@ -55,8 +53,6 @@
   <main class="panel">
     {#if panel === 'queue'}
       <QueuePanel queue={connection.queue} onCommand={run} />
-    {:else if panel === 'controls'}
-      <ControlsPanel player={connection.player} onCommand={run} {search} />
     {:else}
       <Home />
     {/if}

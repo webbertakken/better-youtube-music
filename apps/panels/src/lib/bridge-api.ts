@@ -1,4 +1,4 @@
-import type { Command, SearchResult } from '@music-wall/contracts'
+import type { Command } from '@music-wall/contracts'
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -25,20 +25,6 @@ export const sendCommand = async (
       body: JSON.stringify(command),
     })
     return response.ok ? { ok: true, value: null } : { ok: false, error: await errorOf(response) }
-  } catch {
-    return { ok: false, error: UNREACHABLE }
-  }
-}
-
-export const search = async (
-  query: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<ApiResult<SearchResult[]>> => {
-  try {
-    const response = await fetchImpl(`/api/search?q=${encodeURIComponent(query)}`)
-    if (!response.ok) return { ok: false, error: await errorOf(response) }
-    const body = (await response.json()) as { results: SearchResult[] }
-    return { ok: true, value: body.results }
   } catch {
     return { ok: false, error: UNREACHABLE }
   }

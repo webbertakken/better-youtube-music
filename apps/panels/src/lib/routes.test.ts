@@ -5,18 +5,16 @@ describe('panelOf', () => {
   it.each([
     ['#/queue', 'queue'],
     ['#queue', 'queue'],
-    ['#/controls', 'controls'],
+    ['#/controls', 'home'],
     ['', 'home'],
-    ['#/elsewhere', 'home'],
   ] as const)('reads %s as %s', (hash, panel) => {
     expect(panelOf(hash)).toBe(panel)
   })
 })
 
 describe('titleOf', () => {
-  it('names each panel’s window', () => {
+  it('names the panel’s window, which the wall finds it by', () => {
     expect(titleOf('queue')).toBe('Music wall · Queue')
-    expect(titleOf('controls')).toBe('Music wall · Controls')
     expect(titleOf('home')).toBe('Music wall')
   })
 })

@@ -18,7 +18,7 @@ describe('QueuePanel', () => {
       onCommand: vi.fn(),
     })
     expect(screen.getByRole('heading', { name: 'Up next' })).toBeInTheDocument()
-    expect(screen.getByText('3 songs')).toBeInTheDocument()
+    expect(screen.getByText('2 songs')).toBeInTheDocument()
     const current = screen
       .getAllByRole('listitem')
       .find((item) => item.getAttribute('aria-current') === 'true')
@@ -43,6 +43,20 @@ describe('QueuePanel', () => {
     scroll.mockRestore()
   })
 
+  it('starts at the current song: what has played drops off', () => {
+    render(QueuePanel, {
+      queue: {
+        items: [queueItem(0), queueItem(1), queueItem(2, { isCurrent: true }), queueItem(3)],
+      },
+      onCommand: vi.fn(),
+    })
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Song 2'),
+      expect.stringContaining('Song 3'),
+    ])
+    expect(screen.getByText('2 songs')).toBeInTheDocument()
+  })
+
   it('plays a song and removes a song by its queue index', async () => {
     const onCommand = vi.fn()
     render(QueuePanel, { queue: { items: [queueItem(0), queueItem(4)] }, onCommand })
@@ -60,7 +74,7 @@ describe('QueuePanel', () => {
     unmount()
     render(QueuePanel, { queue: { items: [] }, onCommand: vi.fn() })
     expect(
-      screen.getByText('The queue is empty. Search in the controls panel to add a song.'),
+      screen.getByText('The queue is empty. Play something in YouTube Music to fill it.'),
     ).toBeInTheDocument()
   })
 })
