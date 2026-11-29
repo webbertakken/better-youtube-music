@@ -41,7 +41,7 @@ export type CommandRunnerOptions = {
   readonly pearWindow: PearWindow
   readonly client: PearClient
   readonly page: PearPage
-  readonly collections: CollectionReader
+  readonly collections: Pick<CollectionReader, 'read'>
   readonly state: WallState
   readonly link: Pick<PearLink, 'refreshQueue' | 'refreshLikeState' | 'refreshPosition'>
   readonly settings: Pick<SettingsStore, 'save'>

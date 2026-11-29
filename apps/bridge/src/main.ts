@@ -8,6 +8,7 @@ import { execFile, spawn } from 'node:child_process'
 import { hostname } from 'node:os'
 import type { Run } from '@better-youtube-music/desktop'
 import { createArtistReader } from './artist-reader.ts'
+import { createPlaylistIndex } from './playlist-index.ts'
 import { createCollectionReader } from './collection-reader.ts'
 import { createLrclib } from './lrclib.ts'
 import { createNowPlayingReader } from './now-playing-reader.ts'
@@ -84,6 +85,7 @@ const link = createPearLink({
 })
 const collections = createCollectionReader({ page, log })
 const artists = createArtistReader({ page, collections, log })
+const playlistIndex = createPlaylistIndex({ read: collections.readUncached, log })
 /** Public web APIs (Wikidata, Wikipedia, LRCLIB): named, bounded in time, any failure explained. */
 const getJson: GetJson = async (url) => {
   try {
@@ -143,6 +145,7 @@ const { server, close } = createBridgeServer({
   runner,
   collections,
   artists,
+  playlistIndex,
   nowPlaying,
   panelsDir: PANELS_DIR,
   allowedHosts: new Set([`${HOST}:${BRIDGE_PORT}`, `localhost:${BRIDGE_PORT}`]),
@@ -151,6 +154,9 @@ const { server, close } = createBridgeServer({
 
 state.subscribe((message) => {
   if (message.type === 'pear') log('pear.status', { pear: message.pear })
+  // Each library read lets the index catch up with the playlists in the background.
+  if (message.type === 'library' && message.library.status === 'ready')
+    void playlistIndex.refresh(message.library.playlists)
   if (message.type === 'pins') {
     savePrivately(PINS_FILE, `${JSON.stringify(message.pins, null, 2)}\n`).then(
       () => log('pins.saved', { pins: message.pins.length }),

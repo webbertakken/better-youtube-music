@@ -25,6 +25,8 @@ export type CollectionRead = { readonly ok: true; readonly value: ParsedCollecti
 export type CollectionReader = {
   /** A collection's contents, by its validated browse id; cached, and read once however many ask. */
   readonly read: (browseId: string) => Promise<CollectionRead>
+  /** The same read, uncached: background passes leave the panels' cache alone. */
+  readonly readUncached: (browseId: string) => Promise<CollectionRead>
 }
 
 export type CollectionReaderOptions = {
@@ -95,5 +97,5 @@ export const createCollectionReader = ({
       log('collection.read.failed', { reason: failure.reason, detail: failure.detail }),
   )
 
-  return { read }
+  return { read, readUncached: readCollection }
 }

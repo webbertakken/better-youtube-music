@@ -97,6 +97,13 @@ describe('createCollectionReader', () => {
     expect(scripts).toHaveLength(2)
   })
 
+  it('reads uncached on asking, for background passes', async () => {
+    const { reader, scripts } = setup(() => ({ ok: true, value: {} }))
+    await reader.readUncached('VLPL1')
+    await reader.readUncached('VLPL1')
+    expect(scripts).toHaveLength(2)
+  })
+
   it('keeps at most so many collections, forgetting the oldest', async () => {
     const { reader, scripts } = setup(() => ({ ok: true, value: {} }))
     for (let index = 0; index <= MAX_CACHED_COLLECTIONS; index += 1)

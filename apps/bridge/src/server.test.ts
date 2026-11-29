@@ -10,6 +10,7 @@ import type { HttpMethod, PearClient, PearResult } from '@better-youtube-music/p
 import searchArchEnemy from '../../../packages/pear/src/fixtures/search-arch-enemy.json' with { type: 'json' }
 import type { CollectionRead } from './collection-reader.ts'
 import type { ArtistRead } from './artist-reader.ts'
+import type { ArtistPlaylists } from '@better-youtube-music/contracts'
 import type { LyricsRead, NowPlayingRead } from './now-playing-reader.ts'
 import { createCommandRunner } from './command-runner.ts'
 import { MAX_BODY_BYTES, createBridgeServer } from './server.ts'
@@ -44,6 +45,7 @@ const start = async (options: { panels?: boolean } = {}) => {
   const songReads = new Map<string, NowPlayingRead>()
   const lyricsReads = new Map<string, LyricsRead>()
   const artistReads = new Map<string, ArtistRead>()
+  const artistPlaylists = new Map<string, ArtistPlaylists>()
   const collections = {
     read: async (browseId: string): Promise<CollectionRead> =>
       collectionReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
@@ -71,6 +73,10 @@ const start = async (options: { panels?: boolean } = {}) => {
     artists: {
       read: async (browseId: string): Promise<ArtistRead> =>
         artistReads.get(browseId) ?? { ok: false, reason: 'unavailable', detail: 'no port' },
+    },
+    playlistIndex: {
+      playlistsOf: (browseId: string): ArtistPlaylists =>
+        artistPlaylists.get(browseId) ?? { browseIds: [], read: 0, total: 0 },
     },
     nowPlaying: {
       read: async (videoId: string): Promise<NowPlayingRead> =>
@@ -102,6 +108,7 @@ const start = async (options: { panels?: boolean } = {}) => {
     songReads,
     lyricsReads,
     artistReads,
+    artistPlaylists,
   }
 }
 
@@ -257,6 +264,24 @@ describe('bridge artist', () => {
     const down = await fetch(`${harness.base}/api/artist?browseId=UCX2`)
     expect(down.status).toBe(503)
     expect(await down.json()).toEqual({ error: 'no port', reason: 'unavailable' })
+  })
+})
+
+describe('bridge artist playlists', () => {
+  it('answers the playlists holding an artist, as far as the index has read', async () => {
+    harness.artistPlaylists.set('UCX1', { browseIds: ['VLPL1'], read: 3, total: 9 })
+    const response = await fetch(`${harness.base}/api/artist/playlists?browseId=UCX1`)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ browseIds: ['VLPL1'], read: 3, total: 9 })
+    const none = await fetch(`${harness.base}/api/artist/playlists?browseId=UCX2`)
+    expect(await none.json()).toEqual({ browseIds: [], read: 0, total: 0 })
+  })
+
+  it('refuses what is no artist’s page with 400', async () => {
+    for (const query of ['', '?browseId=MPLAUCX1', '?browseId=VLPL1']) {
+      const response = await fetch(`${harness.base}/api/artist/playlists${query}`)
+      expect(response.status).toBe(400)
+    }
   })
 })
 

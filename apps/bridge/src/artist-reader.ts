@@ -31,7 +31,7 @@ export type ArtistReader = {
 export type ArtistReaderOptions = {
   readonly page: PearPage
   /** Reads all of the artist's songs, as Play and a song's press play them. */
-  readonly collections: CollectionReader
+  readonly collections: Pick<CollectionReader, 'read'>
   readonly log: Log
 }
 

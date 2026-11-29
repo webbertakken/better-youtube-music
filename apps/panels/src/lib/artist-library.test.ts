@@ -56,6 +56,16 @@ describe('mineOf', () => {
     expect(hasMine(mine)).toBe(true)
   })
 
+  it('lists playlists by or named after them first, then those holding their songs', () => {
+    const mine = mineOf(LIBRARY, 'UCX1', 'Nightwish', ['VLP1', 'VLP3', 'VLP4'])
+    expect(mine.playlists.map((each) => each.title)).toEqual([
+      'Best of Nightwish',
+      'By them',
+      'Gym',
+      'Nightwishes',
+    ])
+  })
+
   it('has nothing for an artist the library does not hold', () => {
     const mine = mineOf(LIBRARY, 'UCX5', 'Unknown')
     expect(mine).toEqual({ artist: null, playlists: [], albums: [] })

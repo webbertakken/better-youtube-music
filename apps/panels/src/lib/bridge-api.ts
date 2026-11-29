@@ -1,5 +1,6 @@
 import type {
   ArtistPage,
+  ArtistPlaylists,
   Command,
   CollectionContents,
   Lyrics,
@@ -62,6 +63,13 @@ export const fetchArtist = (
   fetchImpl: typeof fetch = fetch,
 ): Promise<ApiResult<ArtistPage>> =>
   getJson(`/api/artist?browseId=${encodeURIComponent(browseId)}`, fetchImpl)
+
+/** The library's playlists holding an artist's songs, as far as the bridge has read them. */
+export const fetchArtistPlaylists = (
+  browseId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<ArtistPlaylists>> =>
+  getJson(`/api/artist/playlists?browseId=${encodeURIComponent(browseId)}`, fetchImpl)
 
 /** All of YouTube Music, searched through Pear. */
 export const searchYouTubeMusic = (

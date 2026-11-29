@@ -169,7 +169,9 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - Mine, what the library holds of theirs, in this order:
   - "Your songs": the library's songs by them, as a collection's tracks, 7 shown, then "Show more" (default);
     pressing one plays it within those songs.
-  - "Your playlists": saved playlists by them (their page linked as the author) or named after them (default).
+  - "Your playlists": first those by them (their page linked as the author) or named after them, then the others
+    that hold any of their songs, each in the library's order. While the bridge is still reading the playlists:
+    "Still looking through your playlists ({read} of {total})." (default).
   - "Your albums": saved albums by them (their page linked in the album's subtitle), in the library's order.
   - With none: "Nothing of {name} is in your library."
 - All, what YouTube Music holds of theirs, in this order:
@@ -182,6 +184,21 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - A section with nothing in it is left out. States: "Opening {name}…"; a failure in the danger ink (Mine still lists
   what the library holds); "YouTube Music tells nothing about {name}." for an empty All or About.
   Only the latest pick is shown, whatever answers first; the switch returns to its default on every pick.
+
+### Hide from music
+
+- YouTube mixes its own playlists and videos into YouTube Music's (liked videos land in Liked music); YouTube Music
+  has no way to hide them that leaves YouTube as it is, so the panel hides them itself.
+- A playlist: "Hide from music" in its header, beside Pin; once hidden, "Hidden", which shows it again.
+- A song or video: an eye-off button on its row in a collection, an artist's songs and the search results, shown on
+  hover or focus ("Hide {title} from music"), as the queue's remove button is (default).
+- Hidden playlists leave Browse, Pinned, the search and an artist's playlists; hidden songs and videos leave
+  collections, an artist's songs and the search. A list with any hidden ends with "{n} hidden" (default).
+- Play still plays a list as YouTube Music holds it, hidden songs too: hiding is how the panel shows, not what
+  YouTube Music plays (default).
+- Settings, "Hidden": every hidden playlist and song by its title, each with "Show again", and how they sync:
+  "Synced with your private GitHub gist", "Not synced yet: {reason}", or "Kept on this machine only: no GitHub
+  token" (default).
 
 ## Settings
 

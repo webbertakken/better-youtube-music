@@ -1,6 +1,7 @@
 <script lang="ts">
   import type {
     ArtistPage,
+    ArtistPlaylists,
     Collection,
     CollectionContents,
     Command,
@@ -12,7 +13,12 @@
   import SongList from './SongList.svelte'
   import Story from './Story.svelte'
   import { artistPageIdOf, hasMine, mineOf } from './lib/artist-library.ts'
-  import { type ApiResult, fetchArtist, fetchCollection } from './lib/bridge-api.ts'
+  import {
+    type ApiResult,
+    fetchArtist,
+    fetchArtistPlaylists,
+    fetchCollection,
+  } from './lib/bridge-api.ts'
   import type { CollectionHeader } from './lib/collection-header.ts'
 
   type Props = {
@@ -25,6 +31,7 @@
     onSelect: (collection: Collection) => void
     load?: (browseId: string) => Promise<ApiResult<ArtistPage>>
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
+    loadPlaylists?: (browseId: string) => Promise<ApiResult<ArtistPlaylists>>
   }
 
   let {
@@ -35,6 +42,7 @@
     onSelect,
     load = fetchArtist,
     loadCollection = fetchCollection,
+    loadPlaylists = fetchArtistPlaylists,
   }: Props = $props()
 
   type View = 'mine' | 'all' | 'about'
@@ -42,7 +50,9 @@
   const LABELS: Readonly<Record<View, string>> = { mine: 'Mine', all: 'All', about: 'About' }
 
   const pageId = $derived(artistPageIdOf(selected.browseId))
-  const mine = $derived(mineOf(library, pageId, selected.title))
+  /** The playlists the bridge found holding their songs, and how far it has looked. */
+  let holding = $state<ArtistPlaylists | null>(null)
+  const mine = $derived(mineOf(library, pageId, selected.title, holding?.browseIds))
   const mineArtistId = $derived(mine.artist?.browseId ?? null)
 
   /** Mine while the library holds anything of theirs, else All, until a view is picked (panels.md: Artist page). */
@@ -58,6 +68,18 @@
     let current = true
     void load(browseId).then((result) => {
       if (current) loaded = { browseId, result }
+      return undefined
+    })
+    return () => {
+      current = false
+    }
+  })
+
+  /** Which of the library's playlists hold their songs; a failure only leaves those out. */
+  $effect(() => {
+    let current = true
+    void loadPlaylists(pageId).then((result) => {
+      if (current && result.ok) holding = result.value
       return undefined
     })
     return () => {
@@ -117,6 +139,11 @@
 </div>
 
 {#if view === 'mine'}
+  {#if holding !== null && holding.read < holding.total}
+    <p class="note" role="status">
+      {`Still looking through your playlists (${holding.read} of ${holding.total}).`}
+    </p>
+  {/if}
   {#if !hasMine(mine)}
     <p class="note" role="status">{`Nothing of ${selected.title} is in your library.`}</p>
   {:else}

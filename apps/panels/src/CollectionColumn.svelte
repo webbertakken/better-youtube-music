@@ -1,6 +1,7 @@
 <script lang="ts">
   import type {
     ArtistPage,
+    ArtistPlaylists,
     Collection,
     CollectionContents,
     Command,
@@ -11,7 +12,13 @@
   import ArtistView from './ArtistView.svelte'
   import CollectionView from './CollectionView.svelte'
   import NowPlaying from './NowPlaying.svelte'
-  import { type ApiResult, fetchArtist, fetchCollection, fetchNowPlaying } from './lib/bridge-api.ts'
+  import {
+    type ApiResult,
+    fetchArtist,
+    fetchArtistPlaylists,
+    fetchCollection,
+    fetchNowPlaying,
+  } from './lib/bridge-api.ts'
 
   type Props = {
     /** The collection picked in the library list; null until one is. */
@@ -32,6 +39,7 @@
     showLyrics?: boolean
     load?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     loadArtist?: (browseId: string) => Promise<ApiResult<ArtistPage>>
+    loadPlaylists?: (browseId: string) => Promise<ApiResult<ArtistPlaylists>>
     loadNowPlaying?: (videoId: string) => Promise<ApiResult<SongAbout>>
   }
 
@@ -48,6 +56,7 @@
     showLyrics = false,
     load = fetchCollection,
     loadArtist = fetchArtist,
+    loadPlaylists = fetchArtistPlaylists,
     loadNowPlaying = fetchNowPlaying,
   }: Props = $props()
 </script>
@@ -65,6 +74,7 @@
         {onSelect}
         load={loadArtist}
         loadCollection={load}
+        {loadPlaylists}
       />
     {/key}
   {:else}

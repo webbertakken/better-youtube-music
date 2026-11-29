@@ -332,3 +332,13 @@ export type ArtistPage = {
   readonly albums: readonly Collection[]
   readonly related: readonly Collection[]
 }
+
+/**
+ * `GET /api/artist/playlists?browseId=`: the library's playlists that hold any of an artist's songs, in the
+ * library's order, and how many of the library's playlists the bridge has read so far.
+ */
+export type ArtistPlaylists = {
+  readonly browseIds: readonly string[]
+  readonly read: number
+  readonly total: number
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   fetchArtist,
+  fetchArtistPlaylists,
   fetchCollection,
   fetchLyrics,
   fetchNowPlaying,
@@ -61,6 +62,14 @@ describe('fetchArtist', () => {
     const fetchImpl = answer(200, { songs: [] })
     expect(await fetchArtist('UCX-1_y', fetchImpl)).toEqual({ ok: true, value: { songs: [] } })
     expect(fetchImpl).toHaveBeenCalledWith('/api/artist?browseId=UCX-1_y')
+  })
+})
+
+describe('fetchArtistPlaylists', () => {
+  it('asks the bridge which playlists hold an artist (architecture.md: playlist index)', async () => {
+    const fetchImpl = answer(200, { browseIds: [], read: 0, total: 0 })
+    expect((await fetchArtistPlaylists('UCX1', fetchImpl)).ok).toBe(true)
+    expect(fetchImpl).toHaveBeenCalledWith('/api/artist/playlists?browseId=UCX1')
   })
 })
 

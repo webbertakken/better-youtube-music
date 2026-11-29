@@ -90,6 +90,12 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   account's language (English). The id is validated (`UC…`, 400); a failed page is a 503 with its reason;
   failed songs or discography pages only leave those out (`artist.songs.failed`, `artist.albums.failed`).
   Cached 60 s (at most 32 artists); overlapping reads of one artist are one read.
+- Keeps an index of which artists each library playlist holds (`playlist-index.ts`): after every library read, it
+  reads the playlists read longer than an hour ago, and new ones, one at a time, uncached, as a collection read
+  does (at most 20 pages); a removed playlist drops out, a failed read keeps its last answer
+  (`playlist-index.done`, `playlist-index.failed`). Its artists are the artist pages its tracks name.
+  `GET /api/artist/playlists?browseId=UC…` answers the playlists holding that artist (`ArtistPlaylists`) and how
+  far the index has come (default: an hour between reads of a playlist).
 - Every row, track and queue item names the artists and albums YouTube Music links in its text (`NameLink`):
   runs whose browse endpoint is an artist page (`UC…`) or an album (`MPREb_…`) of that page type.
 - Answers `GET /api/now-playing?videoId=` with what YouTube Music tells about a song (`SongAbout`): its watch page
@@ -120,6 +126,14 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   atomically), resolved against the connected screens (`xrandr --listmonitors`, read at start, every 30 s and before
   a change); both are on `/ws`. `set-settings` refuses a change that breaks a rule (400, with the reason), saves it
   and asks for a restore.
+- Keeps what is hidden from music (playlists by browse id, songs and videos by video id, each with its title) in
+  a private GitHub gist, "Better YouTube Music", file `hidden.json`, so it follows the operator to any machine;
+  `~/.config/better-youtube-music/hidden.json` (mode 600) mirrors it, with the gist's id and the changes not yet
+  synced. It reads the gist at start and every 5 min (default); `hide` and `show` change the mirror at once, then
+  read the gist, apply the change and write it back, so changes from elsewhere are kept. A failed sync keeps the
+  change and tries again on the next read (`hidden.synced`, `hidden.sync.failed`). The token is
+  `~/.secrets/github-gist-api-token` (the gist scope only); without it hiding works on this machine alone
+  (`hidden.sync.off`). The gist is found by its description, else created, private. `hidden` is on `/ws`.
 - Runs `better-youtube-music restore` one at a time: requests made while one runs are served by one more run after
   it (`restore.started`, `restore.done`, `restore.failed`).
 - In Cinema, holds the Panel's place over the Player (`apps/bridge/src/cinema-panel.ts`): it reads the pointer every

@@ -13,6 +13,7 @@ import {
 } from '@better-youtube-music/pear'
 import type { SearchResults } from '@better-youtube-music/contracts'
 import type { ArtistReader } from './artist-reader.ts'
+import type { PlaylistIndex } from './playlist-index.ts'
 import type { CollectionReader } from './collection-reader.ts'
 import type { CommandRunner } from './command-runner.ts'
 import type { NowPlayingReader } from './now-playing-reader.ts'
@@ -24,8 +25,9 @@ export type BridgeServerOptions = {
   readonly state: WallState
   readonly client: PearClient
   readonly runner: Pick<CommandRunner, 'run'>
-  readonly collections: CollectionReader
+  readonly collections: Pick<CollectionReader, 'read'>
   readonly artists: ArtistReader
+  readonly playlistIndex: Pick<PlaylistIndex, 'playlistsOf'>
   readonly nowPlaying: NowPlayingReader
   /** The built panels (`apps/panels/dist`). */
   readonly panelsDir: string
@@ -111,6 +113,7 @@ export const createBridgeServer = ({
   runner,
   collections,
   artists,
+  playlistIndex,
   nowPlaying,
   panelsDir,
   allowedHosts,
@@ -175,6 +178,14 @@ export const createBridgeServer = ({
     json(response, 200, read.value)
   }
 
+  /** The library's playlists holding an artist's songs, as far as the index has read. */
+  const handleArtistPlaylists = (url: URL, response: ServerResponse): void => {
+    const browseId = url.searchParams.get('browseId')
+    if (!isNameBrowseId(browseId) || !browseId.startsWith(ARTIST_PAGE_PREFIX))
+      return json(response, 400, { error: 'browseId is not an artist’s page' })
+    json(response, 200, playlistIndex.playlistsOf(browseId))
+  }
+
   /** What YouTube Music tells about a song; only the asking panel sees it. */
   const handleNowPlaying = async (url: URL, response: ServerResponse): Promise<void> => {
     const videoId = url.searchParams.get('videoId')
@@ -233,6 +244,7 @@ export const createBridgeServer = ({
     if (route === 'GET /api/search') return void handleSearch(url, response)
     if (route === 'GET /api/collection') return void handleCollection(url, response)
     if (route === 'GET /api/artist') return void handleArtist(url, response)
+    if (route === 'GET /api/artist/playlists') return handleArtistPlaylists(url, response)
     if (route === 'GET /api/now-playing') return void handleNowPlaying(url, response)
     if (route === 'GET /api/lyrics') return void handleLyrics(url, response)
     if (url.pathname.startsWith('/api/')) return json(response, 404, { error: 'no such route' })

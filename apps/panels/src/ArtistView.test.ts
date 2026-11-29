@@ -1,5 +1,6 @@
 import {
   type ArtistPage,
+  type ArtistPlaylists,
   type CollectionContents,
   LOADING_LIBRARY,
   type Library,
@@ -72,6 +73,7 @@ type Setup = {
   pins?: readonly (typeof ARTIST)[]
   loadArtist?: (browseId: string) => Promise<ApiResult<ArtistPage>>
   load?: (browseId: string) => Promise<ApiResult<CollectionContents>>
+  loadPlaylists?: (browseId: string) => Promise<ApiResult<ArtistPlaylists>>
 }
 
 const setup = ({
@@ -80,6 +82,7 @@ const setup = ({
   pins = [],
   loadArtist = async () => ({ ok: true, value: PAGE }),
   load = async () => ({ ok: true, value: MINE }),
+  loadPlaylists = async () => ({ ok: true, value: { browseIds: [], read: 2, total: 2 } }),
 }: Setup = {}) => {
   const onCommand = vi.fn()
   const onSelect = vi.fn()
@@ -93,6 +96,7 @@ const setup = ({
     onSelect,
     loadArtist,
     load,
+    loadPlaylists,
   })
   return { ...view, onCommand, onSelect }
 }
@@ -219,6 +223,34 @@ describe('an artist page (panels.md: Artist page)', () => {
       await screen.findByRole('heading', { level: 3, name: 'Your playlists' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 3, name: 'Your songs' })).toBeNull()
+  })
+
+  it('lists the playlists holding their songs after those by them, while saying how far the bridge has looked', async () => {
+    setup({
+      selected: LIBRARY_ARTIST,
+      library: LIBRARY,
+      loadPlaylists: async () => ({ ok: true, value: { browseIds: ['VLP2'], read: 1, total: 2 } }),
+    })
+    expect(
+      await screen.findByText('Still looking through your playlists (1 of 2).'),
+    ).toBeInTheDocument()
+    const playlists = screen.getByRole('list', { name: 'Your playlists of Nightwish' })
+    expect(
+      within(playlists)
+        .getAllByRole('button')
+        .map((row) => row.getAttribute('aria-label')?.split(',')[0]),
+    ).toEqual(['Best of Nightwish', 'Gym'])
+  })
+
+  it('leaves out the playlists holding their songs when the bridge cannot say', async () => {
+    setup({
+      selected: LIBRARY_ARTIST,
+      library: LIBRARY,
+      loadPlaylists: async () => ({ ok: false, error: 'down' }),
+    })
+    const playlists = await screen.findByRole('list', { name: 'Your playlists of Nightwish' })
+    expect(within(playlists).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByText(/Still looking/u)).toBeNull()
   })
 
   it('says when the library holds nothing of theirs', async () => {

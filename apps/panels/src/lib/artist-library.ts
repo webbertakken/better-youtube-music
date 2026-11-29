@@ -26,7 +26,7 @@ export const namesArtist = (title: string, name: string): boolean =>
 export type Mine = {
   /** The library's artist, whose songs are theirs in the library; null when it holds none. */
   readonly artist: Collection | null
-  /** Saved playlists by them (their page linked as the author) or named after them. */
+  /** Saved playlists by them or named after them, then the others holding their songs. */
   readonly playlists: readonly Collection[]
   /** Saved albums by them (their page linked in the subtitle), in the library's order. */
   readonly albums: readonly Collection[]
@@ -35,13 +35,29 @@ export type Mine = {
 const linksTo = (collection: Collection, artistPageId: string): boolean =>
   collection.links.some((link) => link.browseId === artistPageId)
 
-export const mineOf = (library: Library, artistPageId: string, name: string): Mine => ({
-  artist: library.artists.find((each) => each.browseId === libraryArtistIdOf(artistPageId)) ?? null,
-  playlists: library.playlists.filter(
+/**
+ * `holding`: the playlists the bridge found holding their songs. Playlists by them or named after them come first,
+ * then the others holding their songs, each in the library's order (panels.md: Artist page).
+ */
+export const mineOf = (
+  library: Library,
+  artistPageId: string,
+  name: string,
+  holding: readonly string[] = [],
+): Mine => {
+  const theirs = library.playlists.filter(
     (each) => linksTo(each, artistPageId) || namesArtist(each.title, name),
-  ),
-  albums: library.albums.filter((each) => linksTo(each, artistPageId)),
-})
+  )
+  const others = library.playlists.filter(
+    (each) => holding.includes(each.browseId) && !theirs.includes(each),
+  )
+  return {
+    artist:
+      library.artists.find((each) => each.browseId === libraryArtistIdOf(artistPageId)) ?? null,
+    playlists: [...theirs, ...others],
+    albums: library.albums.filter((each) => linksTo(each, artistPageId)),
+  }
+}
 
 export const hasMine = (mine: Mine): boolean =>
   mine.artist !== null || mine.playlists.length > 0 || mine.albums.length > 0
