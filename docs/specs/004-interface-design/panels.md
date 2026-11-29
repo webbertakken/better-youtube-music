@@ -209,6 +209,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 - A cog button ("Settings") at the right of the Contents header line opens Settings in the Contents column;
   "Done" closes it. Every change applies at once (see [layouts.md](../006-wall/layouts.md#applying)).
+- Where windows are placed by hand (`placement` is `manual`), the layout part is one line in its place: "Windows are
+  placed by hand on this platform: move the video and the panel where you like." (default); Columns follow.
 - First a switch of three: Half screen (default), Whole screen, Multi-screen.
   Under it, only the chosen mode's controls:
   - The desk: every connected screen drawn as the screens are arranged (their positions, to scale), each named

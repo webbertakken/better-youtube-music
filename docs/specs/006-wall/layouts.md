@@ -2,7 +2,7 @@
 
 A layout is how Better YouTube Music takes screen space: half a screen, a whole screen, or several screens.
 The operator picks it in Settings (see [panels.md](../004-interface-design/panels.md#settings));
-the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `restore` places the windows by it.
+the bridge keeps it in `<config>/settings.json` and `restore` places the windows by it.
 
 ## Roles
 
@@ -11,7 +11,9 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 
 ## Screens
 
-- A screen is a connected monitor as `xrandr --listmonitors` names it (`DP-2`), with its size and position.
+- A screen is a connected monitor as the desktop port names it (on X11, `xrandr --listmonitors`: `DP-2`), with its
+  size and position.
+- Where windows are placed by hand (see [scope.md](../002-project-scope/scope.md#platforms)), there are no layouts.
 - Settings name screens by that name; the bridge reads the connected screens at start, every 30 s (default)
   and before applying a change.
 - A setting that names no screen yet takes `DP-2`, or the primary screen when `DP-2` is not connected (default).
@@ -32,7 +34,8 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 ## Whole screen
 
 - Cinema (default): the Player fills the screen.
-  The Panel shows over the bottom half on demand: Super+M, or the pointer resting at the bottom edge (default); it hides after 8 s without use (default), never while its search results are open (default).
+  The Panel shows over the bottom half on demand: Super+M, or the pointer resting at the bottom edge (default).
+  It hides after 8 s without use (default), never while its search results are open (default).
   Hidden, the Panel is stacked below the Player; shown, above it: no window is minimised, and showing by the
   pointer gives it no focus, while Super+M does (default).
   The pointer resting over the Panel counts as use (default).

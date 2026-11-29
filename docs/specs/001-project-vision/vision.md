@@ -13,5 +13,5 @@ One operator at one desk, with a Stream Deck and screens beside the main ones.
 ## Non-goals
 
 - Replacing YouTube Music's playback, library or recommendations.
-- Running anywhere but this Linux desktop (X11, Cinnamon).
+- Platforms beyond those in [scope.md](../002-project-scope/scope.md#platforms).
 - Being reachable from another machine: everything listens on loopback.

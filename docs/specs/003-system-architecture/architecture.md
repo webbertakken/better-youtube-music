@@ -1,14 +1,15 @@
 # Architecture
 
 Four parts, each with one job: Pear, the bridge, the panels and the wall command.
+What differs per operating system is in [Platforms](#platforms); `<config>` and `<pear-config>` are its folders.
 
 ## Pear
 
 [Pear Desktop](https://github.com/pear-devs/pear-desktop) is the engine: an Electron wrapper around YouTube Music.
 It plays, holds the Google sign-in and the queue, and shows the music video.
-`~/install.sh` installs a pinned AppImage, verified against the release's sha512.
+On Linux, `~/install.sh` installs a pinned AppImage, verified against the release's sha512.
 
-Better YouTube Music configures Pear through its `config.json` (`~/.config/YouTube Music/`), and only while Pear is
+Better YouTube Music configures Pear through its `config.json` (in `<pear-config>`), and only while Pear is
 stopped:
 Pear rewrites that file on exit, so an edit made while it runs is lost.
 
@@ -21,7 +22,7 @@ Pear rewrites that file on exit, so an edit made while it runs is lost.
 ### Client id
 
 Pear issues a token to any caller that names an authorised client id, and its CORS allows every origin.
-The client id is therefore a secret: 48 random hex characters in `~/.config/better-youtube-music/pear-client-id`,
+The client id is therefore a secret: 48 random hex characters in `<config>/pear-client-id`,
 mode 600.
 
 ### Cinema
@@ -75,8 +76,7 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 - Turns Pear's raw YouTube Music shapes (queue, library, collections, search) into lean domain shapes
   (`@better-youtube-music/contracts`).
 - Serves the built panels (`apps/panels/dist`) on the same origin.
-- Moves Pear's window for a sign-in (`@better-youtube-music/desktop`: `wmctrl`, `xprop`), and runs `better-youtube-music
-  restore` after it.
+- Moves Pear's window for a sign-in (the desktop port), and runs `restore` after it.
 - Reads the library when Pear comes online and every 10 min, one read at a time (a refresh meanwhile joins it);
   `signed-out` and `unavailable` are states, not errors; a failing artists or albums shelf keeps its last list.
 - Answers `GET /api/collection?browseId=` with a collection's contents (`@better-youtube-music/contracts`
@@ -121,17 +121,17 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   and only a track the collection holds; a mix is the collection header menu's item with the mix icon ("Start mix",
   a `watchPlaylistEndpoint`), found by its icon whatever the account's language.
 - Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
-- Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/better-youtube-music/pins.json` (mode 600,
+- Keeps the pins (playlists, artists and albums, by browse id) in `<config>/pins.json` (mode 600,
   at most 24): `pin-collection` carries the collection as the panel listed it, validated as a stored pin is (its
   kind agrees with its id, words at most 300 characters, artwork an https url); the library's own listing wins when it
   holds it, and refreshes the pins' titles; a pin in the playlist-only format (`playlistId`) loads as one.
-- Keeps the operator's layout (`Settings`) in `~/.config/better-youtube-music/settings.json` (mode 600, written
-  atomically), resolved against the connected screens (`xrandr --listmonitors`, read at start, every 30 s and before
+- Keeps the operator's layout (`Settings`) in `<config>/settings.json` (mode 600, written
+  atomically), resolved against the connected screens (the desktop port's, read at start, every 30 s and before
   a change); both are on `/ws`. `set-settings` refuses a change that breaks a rule (400, with the reason), saves it
   and asks for a restore.
 - Keeps what is hidden from music (playlists by browse id, songs and videos by video id, each with its title) in
   a private GitHub gist, "Better YouTube Music", file `hidden.json`, so it follows the operator to any machine;
-  `~/.config/better-youtube-music/hidden.json` (mode 600) mirrors it, with the gist's id and the changes not yet
+  `<config>/hidden.json` (mode 600) mirrors it, with the gist's id and the changes not yet
   synced. It reads the gist at start and every 5 min (default); `hide` and `show` change the mirror at once, then
   read the gist, apply the change and write it back, so changes from elsewhere are kept. A failed sync keeps the
   change and tries again on the next read (`hidden.synced`, `hidden.sync.failed`). The token is
@@ -141,10 +141,10 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 - Runs `better-youtube-music restore` one at a time: requests made while one runs are served by one more run after
   it (`restore.started`, `restore.done`, `restore.failed`).
 - In Cinema, holds the Panel's place over the Player (`apps/bridge/src/cinema-panel.ts`): it reads the pointer every
-  150 ms (`xdotool getmouselocation`, never moving it) and shows the Panel without focus once the pointer rests on
+  150 ms (never moving it) and shows the Panel without focus once the pointer rests on
   the Player's bottom edge; `toggle-panel` shows it with focus or hides it, giving the focus back; `hide-panel`
   (the page's idle count) hides it unless the pointer is over it (409). Every 2 s it reads the Panel's stacking,
-  X11 being the truth, into `panel-visibility` on `/ws` (`always` outside Cinema). Logs `panel.shown`,
+  the desktop being the truth, into `panel-visibility` on `/ws` (`always` outside Cinema). Logs `panel.shown`,
   `panel.hidden`, `panel.refused`.
 - When Pear is down it says so (`pear: offline`) and retries every 2 s; it never exits for it.
 - On a 401 it fetches a new token once, then retries the call.
@@ -152,16 +152,71 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
 ## Panels
 
 A Svelte SPA; `#/queue` is the queue panel, in a Chrome app window from a dedicated profile
-(`~/.config/better-youtube-music/chrome`).
+(`<config>/chrome`).
 In Cinema the page counts its own idle time (8 s without a pointer move, press, key or wheel, never while the
 pointer is inside it or the search results are open) and then sends `hide-panel`.
 
 ## Wall
 
-The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin`): `restore` and `panel`; see
-[wall.md](../006-wall/wall.md).
-Windows are found, placed, stacked and focused through `@better-youtube-music/desktop` (`wmctrl`, `xprop`,
-`xdotool`); where each role goes is `@better-youtube-music/layout` (`arrange`).
+The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin` on Linux): `restore` and
+`panel`; see [wall.md](../006-wall/wall.md).
+Windows are found, placed, stacked and focused through the desktop port; where each role goes is
+`@better-youtube-music/layout` (`arrange`).
+
+## Platforms
+
+What differs per operating system lives in two places: `@better-youtube-music/platform` (folders and programs) and
+`@better-youtube-music/desktop` (the desktop port). Everything else is the same code on every platform.
+
+### Folders
+
+| Folder          | Linux                                | Windows                  | macOS                           |
+| --------------- | ------------------------------------ | ------------------------ | ------------------------------- |
+| app data        | `$XDG_CONFIG_HOME`, else `~/.config` | `%APPDATA%`              | `~/Library/Application Support` |
+| `<config>`      | app data `/better-youtube-music`     | the same                 | the same                        |
+| `<pear-config>` | app data `/YouTube Music`            | the same                 | the same                        |
+| secrets         | `~/.secrets`                         | `%USERPROFILE%\.secrets` | `~/.secrets`                    |
+
+- App data is Electron's `appData`, so `<pear-config>` is where Pear keeps its `config.json` (its `productName` is
+  "YouTube Music"); `%APPDATA%` falls back to `~/AppData/Roaming` (default).
+- Secrets stay in `~/.secrets` on every platform (default), as the operator's other credentials do.
+
+### Programs
+
+Each program is the first of its candidates that exists; an environment variable names it outright.
+
+- Pear (`BETTER_YOUTUBE_MUSIC_PEAR`): `~/.local/bin/pear-desktop` on Linux;
+  `%LOCALAPPDATA%\Programs\youtube-music\YouTube Music.exe` on Windows;
+  `/Applications/YouTube Music.app/Contents/MacOS/YouTube Music` on macOS.
+- Chrome (`BETTER_YOUTUBE_MUSIC_CHROME`): `google-chrome` on the `PATH` on Linux;
+  `Google\Chrome\Application\chrome.exe` under `%LOCALAPPDATA%`, `%PROGRAMFILES%`, then `%PROGRAMFILES(X86)%` on
+  Windows; `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` on macOS.
+
+- The candidates are each installer's default (Pear's per-user installer; Chrome's, as Playwright finds it) (default).
+- Programs are named only by the environment, never by Settings: the Panel cannot make the bridge run a program.
+- None found: `restore` fails that step and names the variable.
+- Whether Pear runs is asked of the process list: `pgrep -x youtube-music` on Linux, `pgrep -x "YouTube Music"` on
+  macOS, `tasklist` for `YouTube Music.exe` on Windows.
+- On Windows, `yarn` and `pm2` are `.cmd` shims: they run through the command shell, each argument quoted.
+- The bridge runs `restore` as the wall's own script under its own Node, not through `bin/`, so it runs anywhere.
+
+### Desktop port
+
+A platform either controls windows, or leaves them to the operator (`manual`):
+
+- **Controlled**: lists the screens (name, size, position, primary); finds the Player's window (Pear's process or
+  class) and the Panel's (its title); places a window (unmaximised, undecorated, exact); stacks it (above, below,
+  normal) and reads its stacking; tells and undoes minimised; reads and gives the focus; reads the pointer.
+- **Manual**: none of that. Screens are unknown, so stored layout parts are kept as stored (only their shape
+  checked) (default); `restore` starts Pear and the bridge and opens the Panel when no Panel is connected to the
+  bridge, placing nothing; Cinema's Panel on demand is off: `panel` and `hide-panel` are refused (409, "Windows
+  are placed by hand on this platform"), the Panel always shows; the sign-in leaves Pear's window where it is.
+- Adapters: `x11` (`wmctrl`, `xprop`, `xdotool`, `xrandr`) on Linux unless `XDG_SESSION_TYPE` is `wayland`;
+  `manual` everywhere else (default), until a platform has its own.
+- The bridge and `restore` each log the adapter they took (`desktop.selected`, with `desktop`), and the bridge
+  sends it on `/ws` (`placement`: `automatic` or `manual`) so Settings can say so.
+- `GET /api/health` answers how many Panels are connected (`panels`): how `restore` knows under `manual` that the
+  Panel is open.
 
 ## Ports
 

@@ -27,6 +27,11 @@ By default it is half of the left screen (`DP-2`, 2560×1440): the Player above 
    goes straight back to the window that held it (step detail `unminimised`).
    In Cinema the Panel is stacked below the Player; otherwise every window is normal.
 
+Where windows are placed by hand (the `manual` desktop port), steps 4 to 6 become one: open the Panel when no Panel
+is connected to the bridge, and place nothing (`layout ok`, detail `placed by hand`).
+The programs and folders are the platform's (see
+[architecture.md](../003-system-architecture/architecture.md#platforms)).
+
 Each step logs `[wall] <step> <outcome>`; a failed step is logged and the others still run.
 The command exits non-zero when any step failed.
 
