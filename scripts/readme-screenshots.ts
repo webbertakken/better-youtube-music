@@ -178,6 +178,7 @@ const QUEUE: Queue = {
     durationText: track.durationText,
     thumbnailUrl: track.thumbnailUrl,
   })),
+  autoplayEnabled: true,
 }
 
 const SCREENS = [

@@ -31,6 +31,17 @@ describe('parseCommand', () => {
     }
   })
 
+  it('accepts set-autoplay with on or off only', () => {
+    expect(ok({ type: 'set-autoplay', enabled: false, extra: 1 })).toEqual({
+      type: 'set-autoplay',
+      enabled: false,
+    })
+    expect(parseCommand({ type: 'set-autoplay', enabled: 'yes' })).toEqual({
+      ok: false,
+      error: 'set-autoplay.enabled must be true or false',
+    })
+  })
+
   it('accepts commands with valid arguments, and drops extra fields', () => {
     expect(ok({ type: 'sign-in' })).toEqual({ type: 'sign-in' })
     const area = { x: -1280, y: 720, width: 1668, height: 720 }

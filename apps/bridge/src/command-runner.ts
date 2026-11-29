@@ -3,6 +3,7 @@ import {
   type PearClient,
   SIGN_IN_SCRIPT,
   type WatchTarget,
+  autoplayScript,
   mixScript,
   playScript,
   playlistIdOf,
@@ -162,6 +163,21 @@ export const createCommandRunner = ({
         if (pinned === null)
           return { ok: false, status: 409, error: `at most ${MAX_PINS} can be pinned` }
         state.setPins(pinned)
+        return { ok: true }
+      }
+      case 'set-autoplay': {
+        const result = await page.evaluate(autoplayScript(command.enabled))
+        if (!result.ok) return pageFailure(result)
+        if (result.value === 'no-switch')
+          return {
+            ok: false,
+            status: 503,
+            error: 'YouTube Music shows no Auto-play switch: open the player in Pear',
+          }
+        if (result.value !== 'set')
+          return { ok: false, status: 503, error: 'YouTube Music’s Auto-play switch did not turn' }
+        log('autoplay.set', { enabled: command.enabled })
+        void link.refreshQueue()
         return { ok: true }
       }
       case 'set-settings': {

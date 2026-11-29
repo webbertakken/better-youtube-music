@@ -63,7 +63,12 @@ export type AutoplayItem = Omit<QueueItem, 'index' | 'isCurrent'>
 export type Queue = {
   readonly items: readonly QueueItem[]
   readonly autoplay: readonly AutoplayItem[]
+  /** YouTube Music's own Auto-play setting; null until its page has said. */
+  readonly autoplayEnabled: boolean | null
 }
+
+/** Nothing queued, and Auto-play not read yet. */
+export const EMPTY_QUEUE: Queue = { items: [], autoplay: [], autoplayEnabled: null }
 
 /** What a library shelf holds: YouTube Music's saved playlists, artists (of saved songs) and albums. */
 export type CollectionKind = 'playlist' | 'artist' | 'album'
@@ -208,6 +213,8 @@ export type Command =
   | { readonly type: 'pin-collection'; readonly collection: Collection }
   | { readonly type: 'unpin-collection'; readonly browseId: string }
   | { readonly type: 'set-settings'; readonly settings: Settings }
+  /** YouTube Music's own Auto-play: what plays once the queue runs out. */
+  | { readonly type: 'set-autoplay'; readonly enabled: boolean }
   /** Cinema: shows the Panel over the Player with focus, or hides it (`better-youtube-music panel`, Super+M). */
   | { readonly type: 'toggle-panel' }
   /** Cinema: the Panel's page hides it after a spell without use. */

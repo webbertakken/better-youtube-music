@@ -4,6 +4,7 @@
   import InfinityIcon from '@lucide/svelte/icons/infinity'
   import type { Command, Queue } from '@better-youtube-music/contracts'
   import Byline from './Byline.svelte'
+  import Toggle from './Toggle.svelte'
   import { upcomingItems } from './lib/queue-view.ts'
 
   let { queue, onCommand }: { queue: Queue; onCommand: (command: Command) => void } = $props()
@@ -23,7 +24,8 @@
 
   {#if upcoming.length === 0 && queue.autoplay.length === 0}
     <p class="empty">The queue is empty. Play something to fill it.</p>
-  {:else}
+  {/if}
+  {#if upcoming.length > 0 || queue.autoplay.length > 0 || queue.autoplayEnabled !== null}
     <div class="scroller">
     <ol bind:this={list}>
       {#each upcoming as item (`${item.index}:${item.videoId}`)}
@@ -61,8 +63,22 @@
         </li>
       {/each}
     </ol>
-    {#if queue.autoplay.length > 0}
+    {#if queue.autoplayEnabled !== null}
+      <!-- YouTube Music's own Auto-play: off, its rows step aside. -->
+      <div class="autoplay-switch">
+        <Toggle
+          label="Autoplay"
+          description={queue.autoplayEnabled
+            ? 'Similar songs play once the queue ends.'
+            : 'Off: playback stops when the queue ends.'}
+          checked={queue.autoplayEnabled}
+          onToggle={(enabled) => onCommand({ type: 'set-autoplay', enabled })}
+        />
+      </div>
+    {:else if queue.autoplay.length > 0}
       <h3 class="autoplay-heading"><InfinityIcon size={16} aria-hidden="true" /> Autoplay</h3>
+    {/if}
+    {#if queue.autoplayEnabled !== false && queue.autoplay.length > 0}
       <ol class="autoplay" aria-label="Autoplay">
         {#each queue.autoplay as item (item.videoId)}
           <li>
@@ -116,6 +132,10 @@
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--ink-muted);
+  }
+
+  .autoplay-switch {
+    margin: var(--space-5) var(--space-2) var(--space-2);
   }
 
   .autoplay li:hover {

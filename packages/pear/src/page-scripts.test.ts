@@ -5,6 +5,7 @@ import {
   LIBRARY_SCRIPT,
   PLAYBACK_SCRIPT,
   SIGN_IN_SCRIPT,
+  autoplayScript,
   browseScript,
   continuationScript,
   discographyScript,
@@ -20,6 +21,10 @@ const fakePage = (
     signedIn?: boolean
     app?: boolean
     automix?: unknown
+    /** YouTube Music's Auto-play setting in its queue state. */
+    autoplay?: boolean
+    /** The page's Auto-play switch: whether it is on, and whether a click turns it. */
+    automixSwitch?: { checked: boolean; turns: boolean }
     links?: string[]
     hostname?: string
     video?: { currentTime: number; paused: boolean }
@@ -41,8 +46,30 @@ const fakePage = (
     },
   }
   const queue = {
-    queue: { store: { store: { getState: () => ({ queue: { automixItems: options.automix } }) } } },
+    queue: {
+      store: {
+        store: {
+          getState: () => ({
+            queue: { automixItems: options.automix, autoplay: options.autoplay },
+          }),
+        },
+      },
+    },
   }
+  const clicks: string[] = []
+  const automixSwitch =
+    options.automixSwitch === undefined
+      ? null
+      : {
+          get checked() {
+            return options.automixSwitch?.checked
+          },
+          click: () => {
+            clicks.push('#automix')
+            const held = options.automixSwitch as { checked: boolean; turns: boolean }
+            if (held.turns) held.checked = !held.checked
+          },
+        }
   const context = {
     CustomEvent,
     window: {
@@ -62,9 +89,11 @@ const fakePage = (
             : app
           : selector === '#queue'
             ? queue
-            : selector === 'video'
-              ? (options.video ?? null)
-              : null,
+            : selector === '#automix'
+              ? automixSwitch
+              : selector === 'video'
+                ? (options.video ?? null)
+                : null,
       querySelectorAll: (selector: string) =>
         selector === 'a' ? (options.links ?? []).map((href) => ({ href })) : [],
     },
@@ -73,6 +102,7 @@ const fakePage = (
     run: (script: string) => runInNewContext(script, context) as unknown,
     fetches,
     events,
+    clicks,
     assigned,
   }
 }
@@ -202,9 +232,29 @@ describe('PLAYBACK_SCRIPT', () => {
 })
 
 describe('AUTOPLAY_SCRIPT', () => {
-  it('returns the automix items, or none', () => {
-    expect(fakePage({ automix: [{ a: 1 }] }).run(AUTOPLAY_SCRIPT)).toEqual([{ a: 1 }])
-    expect(fakePage().run(AUTOPLAY_SCRIPT)).toEqual([])
+  it('returns the automix items and the Auto-play setting, or none and null', () => {
+    expect(fakePage({ automix: [{ a: 1 }], autoplay: false }).run(AUTOPLAY_SCRIPT)).toEqual({
+      items: [{ a: 1 }],
+      enabled: false,
+    })
+    expect(fakePage().run(AUTOPLAY_SCRIPT)).toEqual({ items: [], enabled: null })
+  })
+})
+
+describe('autoplayScript (architecture.md: Bridge, set-autoplay)', () => {
+  it('presses the page’s own Auto-play switch only when it differs', () => {
+    const on = fakePage({ automixSwitch: { checked: true, turns: true } })
+    expect(on.run(autoplayScript(false))).toBe('set')
+    expect(on.clicks).toEqual(['#automix'])
+    const already = fakePage({ automixSwitch: { checked: false, turns: true } })
+    expect(already.run(autoplayScript(false))).toBe('set')
+    expect(already.clicks).toEqual([])
+  })
+
+  it('says when the switch is missing, or did not turn', () => {
+    expect(fakePage().run(autoplayScript(true))).toBe('no-switch')
+    const stuck = fakePage({ automixSwitch: { checked: false, turns: false } })
+    expect(stuck.run(autoplayScript(true))).toBe('unchanged')
   })
 })
 

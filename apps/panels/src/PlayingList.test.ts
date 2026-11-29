@@ -16,6 +16,7 @@ describe('PlayingList', () => {
           queueItem(2, { thumbnailUrl: null }),
         ],
         autoplay: [],
+        autoplayEnabled: null,
       },
       onCommand: vi.fn(),
     })
@@ -35,7 +36,7 @@ describe('PlayingList', () => {
       matches: true,
     })) as typeof window.matchMedia
     render(PlayingList, {
-      queue: { items: [queueItem(0, { isCurrent: true })], autoplay: [] },
+      queue: { items: [queueItem(0, { isCurrent: true })], autoplay: [], autoplayEnabled: null },
       onCommand: vi.fn(),
     })
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' })
@@ -48,6 +49,7 @@ describe('PlayingList', () => {
       queue: {
         items: [queueItem(0), queueItem(1), queueItem(2, { isCurrent: true }), queueItem(3)],
         autoplay: [],
+        autoplayEnabled: null,
       },
       onCommand: vi.fn(),
     })
@@ -60,7 +62,7 @@ describe('PlayingList', () => {
   it('plays a song and removes a song by its queue index', async () => {
     const onCommand = vi.fn()
     render(PlayingList, {
-      queue: { items: [queueItem(0), queueItem(4)], autoplay: [] },
+      queue: { items: [queueItem(0), queueItem(4)], autoplay: [], autoplayEnabled: null },
       onCommand,
     })
     await userEvent.click(screen.getByRole('button', { name: 'Play Song 4 by Artist 4' }))
@@ -72,7 +74,10 @@ describe('PlayingList', () => {
   })
 
   it('explains an empty queue', () => {
-    render(PlayingList, { queue: { items: [], autoplay: [] }, onCommand: vi.fn() })
+    render(PlayingList, {
+      queue: { items: [], autoplay: [], autoplayEnabled: null },
+      onCommand: vi.fn(),
+    })
     expect(screen.getByText('The queue is empty. Play something to fill it.')).toBeInTheDocument()
   })
 
@@ -85,6 +90,7 @@ describe('PlayingList', () => {
           { videoId, title, artist, links: [], durationText, thumbnailUrl: null },
           { ...queueItem(8), thumbnailUrl: 'https://i.ytimg.com/a.jpg' },
         ],
+        autoplayEnabled: null,
       },
       onCommand: vi.fn(),
     })
@@ -102,6 +108,7 @@ describe('PlayingList', () => {
         queue: {
           items: [queueItem(1, { isCurrent: true, links: [nightwish] })],
           autoplay: [{ ...queueItem(2), links: [{ text: 'Artist 2', browseId: 'UCX2' }] }],
+          autoplayEnabled: null,
         },
         onCommand,
       },
@@ -116,9 +123,50 @@ describe('PlayingList', () => {
 
   it('shows autoplay even when nothing is queued', () => {
     render(PlayingList, {
-      queue: { items: [], autoplay: [{ ...queueItem(9) }] },
+      queue: { items: [], autoplay: [{ ...queueItem(9) }], autoplayEnabled: null },
       onCommand: vi.fn(),
     })
     expect(screen.getByRole('list', { name: 'Autoplay' })).toHaveTextContent('Song 9')
+  })
+
+  it('turns YouTube Music’s Auto-play on and off with its switch (panels.md: Browse, Playing)', async () => {
+    const onCommand = vi.fn()
+    render(PlayingList, {
+      queue: {
+        items: [queueItem(0, { isCurrent: true })],
+        autoplay: [{ ...queueItem(9) }],
+        autoplayEnabled: true,
+      },
+      onCommand,
+    })
+    const toggle = screen.getByRole('switch', { name: 'Autoplay' })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(toggle).toHaveAccessibleDescription('Similar songs play once the queue ends.')
+    expect(screen.getByRole('list', { name: 'Autoplay' })).toHaveTextContent('Song 9')
+    await userEvent.click(toggle)
+    expect(onCommand).toHaveBeenCalledWith({ type: 'set-autoplay', enabled: false })
+  })
+
+  it('steps the autoplay rows aside while Auto-play is off, and keeps the switch with an empty queue', async () => {
+    const onCommand = vi.fn()
+    render(PlayingList, {
+      queue: { items: [], autoplay: [{ ...queueItem(9) }], autoplayEnabled: false },
+      onCommand,
+    })
+    const toggle = screen.getByRole('switch', { name: 'Autoplay' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(toggle).toHaveAccessibleDescription('Off: playback stops when the queue ends.')
+    expect(screen.queryByRole('list', { name: 'Autoplay' })).toBeNull()
+    await userEvent.click(toggle)
+    expect(onCommand).toHaveBeenCalledWith({ type: 'set-autoplay', enabled: true })
+  })
+
+  it('offers no switch until the bridge has read the setting', () => {
+    render(PlayingList, {
+      queue: { items: [], autoplay: [], autoplayEnabled: null },
+      onCommand: vi.fn(),
+    })
+    expect(screen.queryByRole('switch', { name: 'Autoplay' })).toBeNull()
+    expect(screen.getByText('The queue is empty. Play something to fill it.')).toBeInTheDocument()
   })
 })

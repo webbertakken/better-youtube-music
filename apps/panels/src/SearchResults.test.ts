@@ -54,6 +54,7 @@ const setup = (query: string, search: (query: string) => Promise<ApiResult<Found
         queueItem(2, { title: 'Calm night', artist: 'Other', thumbnailUrl: null }),
       ],
       autoplay: [],
+      autoplayEnabled: null,
     },
     selected: 'VLPL1',
     onSelect: vi.fn(),

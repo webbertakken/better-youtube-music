@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BrowseView } from './lib/browse-view.ts'
   import ArrowDownAZ from '@lucide/svelte/icons/arrow-down-a-z'
   import ArrowDownZA from '@lucide/svelte/icons/arrow-down-z-a'
   import Clock from '@lucide/svelte/icons/clock'
@@ -34,6 +35,8 @@
     order?: SortOrder
     /** Pinned and Playing stand as their own columns: the switch holds the library alone. */
     separate?: boolean
+    /** The view picked; starting to play turns it to Playing. */
+    view?: BrowseView
   }
 
   let {
@@ -47,9 +50,10 @@
     onView = () => undefined,
     order = $bindable('a-z'),
     separate = false,
+    view: picked = $bindable('playlist'),
   }: Props = $props()
 
-  type View = 'playlist' | 'artist' | 'album' | 'pinned' | 'playing'
+  type View = BrowseView
 
   const ALL_VIEWS: readonly View[] = ['playlist', 'artist', 'album', 'pinned', 'playing']
   const LIBRARY_VIEWS: readonly View[] = ['playlist', 'artist', 'album']
@@ -80,7 +84,6 @@
     unavailable: 'Your library is out of reach. Quit Pear, then press the Wall key.',
   } as const
 
-  let picked = $state<View>('playlist')
   const views = $derived(separate ? LIBRARY_VIEWS : ALL_VIEWS)
   /** A view that moved into its own column leaves Browse on Playlists. */
   const view = $derived(views.includes(picked) ? picked : 'playlist')

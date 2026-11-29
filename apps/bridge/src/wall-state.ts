@@ -2,6 +2,7 @@ import {
   type BridgeMessage,
   type Collection,
   type Hidden,
+  EMPTY_QUEUE,
   IDLE_PLAYER,
   type Library,
   LOADING_LIBRARY,
@@ -67,11 +68,7 @@ export const createWallState = (): WallState => {
 
   const pear = slice<PearStatus>('offline', (value) => ({ type: 'pear', pear: value }), emit)
   const player = slice<Player>(IDLE_PLAYER, (value) => ({ type: 'player', player: value }), emit)
-  const queue = slice<Queue>(
-    { items: [], autoplay: [] },
-    (value) => ({ type: 'queue', queue: value }),
-    emit,
-  )
+  const queue = slice<Queue>(EMPTY_QUEUE, (value) => ({ type: 'queue', queue: value }), emit)
   const library = slice<Library>(
     LOADING_LIBRARY,
     (value) => ({ type: 'library', library: value }),

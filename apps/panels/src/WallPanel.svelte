@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { type BrowseView, startsPlaying } from './lib/browse-view.ts'
   import {
     type ArtistPage,
     type Collection,
@@ -79,6 +80,7 @@
   const pins = $derived(allPins.filter((each) => !hiddenIds.playlists.has(each.browseId)))
 
   let selected = $state<Collection | null>(null)
+  let browseView = $state<BrowseView>('playlist')
   let settingsOpen = $state(false)
   const selectedId = $derived(selected?.browseId ?? null)
   const pinned = $derived(selectedId !== null && pins.some((each) => each.browseId === selectedId))
@@ -107,9 +109,20 @@
   /** A name anywhere in the Panel opens its artist's page or album as the pick (panels.md: Names). */
   provideOpenName((link) => pick(toPick(link)))
 
+  /**
+   * Every command the columns send: starting to play closes the pick, so Contents shows Playing now, and turns
+   * Browse to Playing, unless Playing has a column of its own (panels.md: Contents).
+   */
+  const send = (command: Command): void => {
+    onCommand(command)
+    if (!startsPlaying(command)) return
+    selected = null
+    if (!separate) browseView = 'playing'
+  }
+
   /** "Play next" keeps the results open; playing a song is a pick. */
   const commandFromResults = (command: Command): void => {
-    onCommand(command)
+    send(command)
     if (command.type !== 'enqueue' && command.type !== 'hide-item') resultsOpen = false
   }
   /** The song's words in place of its info; stays as songs change. */
@@ -148,10 +161,11 @@
       {queue}
       selected={selectedId}
       onSelect={(collection) => (selected = collection)}
-      {onCommand}
+      onCommand={send}
       {searching}
       onView={leaveSearch}
       bind:order
+      bind:view={browseView}
       {separate}
     />
     <div class="contents">
@@ -178,7 +192,7 @@
         song={player.song}
         positionSeconds={player.positionSeconds}
         isPlaying={player.isPlaying}
-        {onCommand}
+        onCommand={send}
         onSelect={pick}
         showLyrics={lyricsShown}
         load={loadCollection}
@@ -192,7 +206,7 @@
         <PinnedList {pins} selected={selectedId} onSelect={(collection) => (selected = collection)} />
       </SideColumn>
       <SideColumn title="Playing" count={upcoming} countLabel={`${upcoming} songs playing`}>
-        <PlayingList {queue} {onCommand} />
+        <PlayingList {queue} onCommand={send} />
       </SideColumn>
     {/if}
     {#if showingResults}

@@ -5,7 +5,7 @@ import WallPanel from './WallPanel.svelte'
 import { IDLE_PLAYER } from '@better-youtube-music/contracts'
 import { PLAYING, SCREENS, SETTINGS, collection, contents, queueItem, track } from './test-data.ts'
 
-const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [] }
+const QUEUE = { items: [queueItem(0, { isCurrent: true })], autoplay: [], autoplayEnabled: null }
 const LIBRARY = {
   status: 'ready' as const,
   playlists: [collection('playlist', 'LM'), collection('playlist', 'PL1')],
@@ -198,7 +198,7 @@ describe('WallPanel, wide', () => {
     wide(2560)
     render(WallPanel, {
       player: IDLE_PLAYER,
-      queue: { items: [], autoplay: [] },
+      queue: { items: [], autoplay: [], autoplayEnabled: null },
       library: LIBRARY,
       pins: [],
       settings: SETTINGS,
@@ -463,6 +463,7 @@ describe('WallPanel, names (panels.md: Names)', () => {
           }),
         ],
         autoplay: [],
+        autoplayEnabled: null,
       },
       library: { ...LIBRARY, albums: [ALBUM_ROW] },
       pins: [],
@@ -601,5 +602,82 @@ describe('WallPanel, hidden from music (panels.md: Hide)', () => {
     })
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(screen.getByRole('button', { name: 'Show Nemo again' })).toBeInTheDocument()
+  })
+})
+
+/** The Panel with a library whose playlists each hold one song. */
+const playable = (settings: typeof SETTINGS = SETTINGS) => {
+  const onCommand = vi.fn()
+  render(WallPanel, {
+    player: IDLE_PLAYER,
+    queue: QUEUE,
+    library: LIBRARY,
+    pins: [],
+    settings,
+    screens: SCREENS,
+    onCommand,
+    loadCollection: async (browseId: string) => ({
+      ok: true as const,
+      value: contents(browseId, [track('v1')]),
+    }),
+  })
+  return { onCommand }
+}
+
+/** Opens playlist PL1 from Browse and waits for its songs. */
+const openPlaylist = async () => {
+  const library = within(screen.getByRole('list', { name: 'Playlists' }))
+  await userEvent.click(library.getByRole('button', { name: /playlist PL1/u }))
+  await screen.findByRole('list', { name: 'Songs in playlist PL1' })
+}
+const shown = () => within(screen.getByRole('group', { name: 'Show' }))
+
+describe('WallPanel, starting to play (panels.md: Contents)', () => {
+  afterEach(() => wide(NARROW))
+
+  it('closes the pick for Playing now and turns Browse to Playing on Play', async () => {
+    const { onCommand } = playable()
+    await openPlaylist()
+    await userEvent.click(screen.getByRole('button', { name: 'Play playlist PL1' }))
+    expect(onCommand).toHaveBeenLastCalledWith({ type: 'play-collection', browseId: 'VLPL1' })
+    expect(screen.getByRole('heading', { name: 'Playing now' })).toBeInTheDocument()
+    expect(shown().getByRole('button', { name: 'Playing' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('does the same for a track’s row', async () => {
+    const { onCommand } = playable()
+    await openPlaylist()
+    await userEvent.click(screen.getByRole('button', { name: 'Play Song v1 by Band v1' }))
+    expect(onCommand).toHaveBeenLastCalledWith({
+      type: 'play-track',
+      browseId: 'VLPL1',
+      videoId: 'v1',
+    })
+    expect(screen.getByRole('heading', { name: 'Playing now' })).toBeInTheDocument()
+    expect(shown().getByRole('button', { name: 'Playing' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('leaves Browse as it was where Playing is a column of its own', async () => {
+    wide(2560)
+    playable()
+    await openPlaylist()
+    await userEvent.click(screen.getByRole('button', { name: 'Play playlist PL1' }))
+    expect(screen.getByRole('heading', { name: 'Playing now' })).toBeInTheDocument()
+    expect(shown().getByRole('button', { name: 'Playlists' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('moves nothing for a command that starts nothing', async () => {
+    const { onCommand } = playable()
+    await openPlaylist()
+    await userEvent.click(screen.getByRole('button', { name: 'Pin playlist PL1' }))
+    expect(onCommand).toHaveBeenCalled()
+    expect(screen.getByRole('list', { name: 'Songs in playlist PL1' })).toBeInTheDocument()
+    expect(shown().getByRole('button', { name: 'Playlists' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 })

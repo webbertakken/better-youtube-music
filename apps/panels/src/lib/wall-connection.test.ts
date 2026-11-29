@@ -46,7 +46,10 @@ describe('WallConnection', () => {
     const send = (message: object) => sockets[0]?.onmessage?.({ data: JSON.stringify(message) })
     send({ type: 'pear', pear: 'online' })
     send({ type: 'player', player: { ...IDLE_PLAYER, isPlaying: true } })
-    send({ type: 'queue', queue: { items: [{ videoId: 'v' }], autoplay: [] } })
+    send({
+      type: 'queue',
+      queue: { items: [{ videoId: 'v' }], autoplay: [], autoplayEnabled: null },
+    })
     send({ type: 'library', library: { status: 'ready', playlists: [], artists: [], albums: [] } })
     send({ type: 'pins', pins: [{ browseId: 'VLLM' }] })
     expect(connection.settings).toBeNull()

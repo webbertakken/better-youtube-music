@@ -34,7 +34,7 @@ describe('createWallState', () => {
     expect(createWallState().snapshot()).toEqual([
       { type: 'pear', pear: 'offline' },
       { type: 'player', player: IDLE_PLAYER },
-      { type: 'queue', queue: { items: [], autoplay: [] } },
+      { type: 'queue', queue: { items: [], autoplay: [], autoplayEnabled: null } },
       { type: 'library', library: LOADING_LIBRARY },
       { type: 'pins', pins: [] },
       { type: 'settings', settings: defaultSettings([]) },
@@ -54,9 +54,9 @@ describe('createWallState', () => {
     state.setPear('online')
     state.setPlayer(IDLE_PLAYER)
     state.setPlayer({ ...IDLE_PLAYER, isPlaying: true })
-    state.setQueue({ items: [], autoplay: [] })
-    state.setQueue({ items: [ITEM], autoplay: [] })
-    state.setQueue({ items: [{ ...ITEM }], autoplay: [] })
+    state.setQueue({ items: [], autoplay: [], autoplayEnabled: null })
+    state.setQueue({ items: [ITEM], autoplay: [], autoplayEnabled: null })
+    state.setQueue({ items: [{ ...ITEM }], autoplay: [], autoplayEnabled: null })
     state.setLibrary({ ...LOADING_LIBRARY, status: 'ready', playlists: [LIST] })
     state.setPins([LIST])
     state.setPins([{ ...LIST }])

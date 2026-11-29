@@ -119,6 +119,12 @@ export const parseCommand = (body: unknown): CommandParse => {
       if (!isVideoId(videoId)) return rejected('play-track.videoId is not a video id')
       return { ok: true, command: { type, browseId: browseId as string, videoId } }
     }
+    case 'set-autoplay': {
+      const enabled = body['enabled']
+      return typeof enabled === 'boolean'
+        ? { ok: true, command: { type, enabled } }
+        : rejected('set-autoplay.enabled must be true or false')
+    }
     case 'set-settings': {
       // Checked whole against the connected screens when saved (settings-store.ts).
       const settings = body['settings']
@@ -155,6 +161,7 @@ export type WallCommand = Extract<
       | 'pin-collection'
       | 'unpin-collection'
       | 'set-settings'
+      | 'set-autoplay'
       | 'toggle-panel'
       | 'hide-panel'
       | 'hide-item'
@@ -172,6 +179,7 @@ const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'pin-collection',
   'unpin-collection',
   'set-settings',
+  'set-autoplay',
   'toggle-panel',
   'hide-panel',
   'hide-item',

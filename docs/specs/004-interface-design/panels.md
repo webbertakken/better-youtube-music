@@ -75,6 +75,10 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
   Pressing a row plays it; each row has a remove button, shown on hover or focus.
   Below the queue, under "Autoplay", the songs YouTube Music will autoplay once the queue runs out, as plain rows.
+  The Autoplay line holds a switch ("Autoplay", on or off), YouTube Music's own Auto-play, described as "Similar
+  songs play once the queue ends." while on; off, its rows step aside and it reads "Off: playback stops when the
+  queue ends." (default). The switch shows once the bridge has read the setting;
+  a failed change shows the reason inline, as any failed command does.
 - States: "Loading your library…", "Your library is out of reach. Quit Pear, then press the Wall key.",
   "You have no {kind} saved yet.", "Pin a playlist, artist or album to keep it here.",
   "The queue is empty. Play something to fill it." While out of reach, the last lists stay listed.
@@ -154,6 +158,9 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - The tracks as rows: artwork, or the track's position when it has none (an album); title,
   artist (or album for an artist's songs), duration. Pressing a row plays that track within the collection,
   so what follows is the rest of it.
+- Starting to play (Play, Mix, a track's row, a search's song) closes the pick, so Contents shows "Playing now",
+  and turns Browse to Playing; where Playing is a column of its own, Browse stays as it was (default).
+  Lyrics, when shown, stay shown (default). "Play next" starts nothing, so nothing moves.
 - Play starts a playlist from its start, an album as its own list, an artist in the library as the list of their
   songs there, and an artist from YouTube Music as the list of all their songs (their page's own mix when it
   links none), or the first song when YouTube Music names no list.

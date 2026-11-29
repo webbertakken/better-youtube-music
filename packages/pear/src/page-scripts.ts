@@ -52,10 +52,22 @@ export const PLAYBACK_SCRIPT = `(() => {
   return video ? { currentTime: video.currentTime, paused: video.paused } : null
 })()`
 
-/** The autoplay items YouTube Music has lined up after the queue. */
+/** The autoplay items YouTube Music has lined up after the queue, and whether its Auto-play is on (null: unsaid). */
 export const AUTOPLAY_SCRIPT = `(() => {
-  const queue = document.querySelector('#queue')
-  return queue?.queue?.store?.store?.getState()?.queue?.automixItems ?? []
+  const queue = document.querySelector('#queue')?.queue?.store?.store?.getState()?.queue
+  return { items: queue?.automixItems ?? [], enabled: typeof queue?.autoplay === 'boolean' ? queue.autoplay : null }
+})()`
+
+/**
+ * Turns YouTube Music's Auto-play on or off through its own switch (`#automix`), pressed only when it differs, as a
+ * click does. Answers `set`, `unchanged` (pressed, but it did not turn) or `no-switch`.
+ */
+export const autoplayScript = (enabled: boolean): string => `(() => {
+  const wanted = ${JSON.stringify(enabled)}
+  const toggle = document.querySelector('#automix')
+  if (!toggle) return 'no-switch'
+  if (toggle.checked !== wanted) toggle.click()
+  return toggle.checked === wanted ? 'set' : 'unchanged'
 })()`
 
 /**

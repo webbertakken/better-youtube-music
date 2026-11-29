@@ -225,6 +225,33 @@ describe('createCommandRunner', () => {
     expect(failed.logs).toEqual(['command.failed'])
   })
 
+  it('turns YouTube Music’s Auto-play through its own switch, then re-reads the queue', async () => {
+    const { runner, scripts, refreshed } = setup({ page: { ok: true, value: 'set' } })
+    expect(await runner.run({ type: 'set-autoplay', enabled: false })).toEqual({ ok: true })
+    expect(scripts[0]).toContain('#automix')
+    expect(refreshed).toEqual(['queue'])
+  })
+
+  it('says why Auto-play did not turn', async () => {
+    const noSwitch = setup({ page: { ok: true, value: 'no-switch' } })
+    expect(await noSwitch.runner.run({ type: 'set-autoplay', enabled: true })).toEqual({
+      ok: false,
+      status: 503,
+      error: 'YouTube Music shows no Auto-play switch: open the player in Pear',
+    })
+    const stuck = setup({ page: { ok: true, value: 'unchanged' } })
+    expect(await stuck.runner.run({ type: 'set-autoplay', enabled: true })).toEqual({
+      ok: false,
+      status: 503,
+      error: 'YouTube Music’s Auto-play switch did not turn',
+    })
+    const down = setup({ page: { ok: false, reason: 'unavailable', detail: 'no port' } })
+    expect(await down.runner.run({ type: 'set-autoplay', enabled: true })).toMatchObject({
+      status: 503,
+      reason: 'unavailable',
+    })
+  })
+
   it('sends Pear to Google’s sign-in, and says when the page shows no link', async () => {
     const { runner, scripts } = setup({ page: { ok: true, value: 'started' } })
     expect(await runner.run({ type: 'sign-in' })).toEqual({ ok: true })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import queueOneSong from './fixtures/queue-one-song.json' with { type: 'json' }
-import { parseAutoplay, parseQueue } from './queue.ts'
+import { parseAutoplay, parseAutoplayEnabled, parseQueue } from './queue.ts'
 
 const renderer = (overrides: Record<string, unknown> = {}) => ({
   title: { runs: [{ text: 'Title' }] },
@@ -131,7 +131,7 @@ describe('parseQueue', () => {
   })
 
   it('is empty for anything that is not a queue (Pear answers 204 without one)', () => {
-    expect(parseQueue(null)).toEqual({ items: [], autoplay: [] })
+    expect(parseQueue(null)).toEqual({ items: [], autoplay: [], autoplayEnabled: null })
   })
 })
 
@@ -165,5 +165,14 @@ describe('parseAutoplay', () => {
       },
     ])
     expect(parseAutoplay(null)).toEqual([])
+  })
+})
+
+describe('parseAutoplayEnabled', () => {
+  it('reads YouTube Music’s Auto-play setting, or null when the page did not say', () => {
+    expect(parseAutoplayEnabled({ items: [], enabled: true })).toBe(true)
+    expect(parseAutoplayEnabled({ items: [], enabled: false })).toBe(false)
+    expect(parseAutoplayEnabled({ items: [], enabled: null })).toBeNull()
+    expect(parseAutoplayEnabled([])).toBeNull()
   })
 })

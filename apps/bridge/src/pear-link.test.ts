@@ -109,7 +109,7 @@ const fakePage = () => {
     next: [{ ok: true, value: { items: [tile('VLPL1')] } }],
     artists: { ok: true, value: { items: [artistRow('MPLAUCX1')] } },
     albums: { ok: true, value: { items: [tile('MPREb_X2')] } },
-    autoplay: { ok: true, value: AUTOMIX },
+    autoplay: { ok: true, value: { items: AUTOMIX, enabled: true } },
     playback: { ok: true, value: null },
     tokens: new Map(),
   }
@@ -229,10 +229,12 @@ describe('createPearLink', () => {
     expect(state.queue().autoplay).toEqual([
       expect.objectContaining({ videoId: 'auto', title: 'Auto' }),
     ])
+    expect(state.queue().autoplayEnabled).toBe(true)
     pageFake.answers.autoplay = { ok: false, reason: 'unavailable', detail: 'no port' }
     await link.refreshQueue()
     await link.refreshQueue()
     expect(state.queue().autoplay).toEqual([])
+    expect(state.queue().autoplayEnabled).toBeNull()
     expect(logs.filter((event) => event === 'autoplay.read.failed')).toHaveLength(1)
   })
 

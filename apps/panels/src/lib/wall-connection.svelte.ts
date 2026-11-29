@@ -42,7 +42,7 @@ export class WallConnection {
   link = $state<BridgeLink>('connecting')
   pear = $state<PearStatus>('offline')
   player = $state<Player>(IDLE_PLAYER)
-  queue = $state<Queue>({ items: [], autoplay: [] })
+  queue = $state<Queue>({ items: [], autoplay: [], autoplayEnabled: null })
   library = $state<Library>(LOADING_LIBRARY)
   pins = $state<readonly Collection[]>([])
   /** Null until the bridge has said. */

@@ -17,6 +17,7 @@ import {
   libraryContinuation,
   librarySortMenu,
   parseAutoplay,
+  parseAutoplayEnabled,
   parseLibrary,
   parsePearEvent,
   parsePlayback,
@@ -111,6 +112,7 @@ export const createPearLink = ({
     state.setQueue({
       ...parseQueue(result.value),
       autoplay: autoplay.ok ? parseAutoplay(autoplay.value) : [],
+      autoplayEnabled: autoplay.ok ? parseAutoplayEnabled(autoplay.value) : null,
     })
   }
 

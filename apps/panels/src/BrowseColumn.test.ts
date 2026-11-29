@@ -21,6 +21,7 @@ const LIBRARY: Library = {
 const QUEUE = {
   items: [queueItem(0), queueItem(1, { isCurrent: true }), queueItem(2)],
   autoplay: [],
+  autoplayEnabled: null,
 }
 
 const setup = (overrides: Record<string, unknown> = {}) => {

@@ -43,13 +43,20 @@ const toQueueItem = (item: Json, index: number): QueueItem | null => {
   return song === null ? null : { index, ...song, isCurrent: at(renderer, 'selected') === true }
 }
 
-/** Pear's `GET /api/v1/queue` (YouTube Music's own queue state) as the panels' queue, without autoplay yet. */
+/** Pear's `GET /api/v1/queue` (YouTube Music's own queue state) as the panels' queue; autoplay is the page's. */
 export const parseQueue = (raw: Json): Queue => ({
   items: asArray(at(raw, 'items'))
     .map(toQueueItem)
     .filter((item): item is QueueItem => item !== null),
   autoplay: [],
+  autoplayEnabled: null,
 })
+
+/** The page's `queue.autoplay` (`AUTOPLAY_SCRIPT`'s `enabled`): YouTube Music's Auto-play, or null when unsaid. */
+export const parseAutoplayEnabled = (raw: Json): boolean | null => {
+  const enabled = at(raw, 'enabled')
+  return typeof enabled === 'boolean' ? enabled : null
+}
 
 /** The page's `queue.automixItems`: what YouTube Music autoplays once the queue runs out. */
 export const parseAutoplay = (raw: Json): AutoplayItem[] =>
