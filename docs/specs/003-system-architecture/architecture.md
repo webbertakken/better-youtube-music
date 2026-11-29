@@ -7,7 +7,8 @@ What differs per operating system is in [Platforms](#platforms); `<config>` and 
 
 [Pear Desktop](https://github.com/pear-devs/pear-desktop) is the engine: an Electron wrapper around YouTube Music.
 It plays, holds the Google sign-in and the queue, and shows the music video.
-On Linux, `~/install.sh` installs a pinned AppImage, verified against the release's sha512.
+On Linux, `~/install.sh` installs a pinned AppImage, verified against the release's sha512; on Windows, Pear's
+per-user installer (CI installs its pinned app archive in the same place, digest-checked).
 
 Better YouTube Music configures Pear through its `config.json` (in `<pear-config>`), and only while Pear is
 stopped:
@@ -161,8 +162,8 @@ pointer is inside it or the search results are open) and then sends `hide-panel`
 
 ## Wall
 
-The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin` on Linux): `restore` and
-`panel`; see [wall.md](../006-wall/wall.md).
+The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.local/bin` on Linux;
+`bin\better-youtube-music.cmd` on Windows): `restore` and `panel`; see [wall.md](../006-wall/wall.md).
 Windows are found, placed, stacked and focused through the desktop port; where each role goes is
 `@better-youtube-music/layout` (`arrange`).
 
