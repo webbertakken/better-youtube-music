@@ -64,6 +64,23 @@ describe('configurePear', () => {
     expect(configurePear(once, WISHES).changed).toBe(false)
   })
 
+  it('starts a fresh profile’s options from Pear’s own defaults, so its window shows (architecture.md: Pear)', () => {
+    const { options } = configurePear({}, WISHES).config as { options: Record<string, unknown> }
+    expect(options).toMatchObject({
+      appVisible: true,
+      resumeOnStart: true,
+      tray: false,
+      autoUpdates: false,
+      hideMenu: true,
+      themes: ['/repo/assets/cinema.css'],
+    })
+    const existing = configurePear({ options: { tray: true } }, WISHES).config as {
+      options: Record<string, unknown>
+    }
+    expect(existing.options['appVisible']).toBeUndefined()
+    expect(existing.options['tray']).toBe(true)
+  })
+
   it('starts from an empty config when the file holds something else', () => {
     expect(configurePear([1, 2], WISHES).config['plugins']).toBeDefined()
   })

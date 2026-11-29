@@ -24,6 +24,33 @@ const strings = (value: Json): string[] =>
   asArray(value).filter((item): item is string => typeof item === 'string')
 
 /**
+ * Pear's own option defaults (pear-desktop 3.12.1, `src/config/defaults.ts`). Its store fills in only missing
+ * top-level keys, so a config that holds `options` gets none of these: a fresh profile starts from them.
+ */
+export const PEAR_OPTION_DEFAULTS: Readonly<Record<string, Json>> = {
+  tray: false,
+  appVisible: true,
+  autoUpdates: true,
+  alwaysOnTop: false,
+  hideMenu: false,
+  hideMenuWarned: false,
+  startAtLogin: false,
+  disableHardwareAcceleration: false,
+  removeUpgradeButton: false,
+  restartOnConfigChanges: false,
+  trayClickPlayPause: false,
+  autoResetAppCache: false,
+  resumeOnStart: true,
+  likeButtons: '',
+  swapLikeButtonsOrder: false,
+  proxy: '',
+  startingPage: '',
+  overrideUserAgent: false,
+  usePodcastParticipantAsArtist: false,
+  themes: [],
+}
+
+/**
  * Pear's `config.json` with Better YouTube Music's wishes applied: the API server on loopback with our
  * client authorised, the cinema theme, and no self-updates. Everything else is left as it was.
  */
@@ -31,7 +58,8 @@ export const configurePear = (current: Json, wishes: PearWishes): ConfiguredPear
   const config = record(current)
   const plugins = record(config['plugins'])
   const apiServer = record(plugins['api-server'])
-  const options = record(config['options'])
+  const options =
+    config['options'] === undefined ? { ...PEAR_OPTION_DEFAULTS } : record(config['options'])
 
   const nextApiServer = {
     ...apiServer,

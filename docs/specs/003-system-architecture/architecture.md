@@ -18,6 +18,9 @@ Pear rewrites that file on exit, so an edit made while it runs is lost.
 - `options.themes` holds `assets/cinema.css`, injected into every page load.
 - `options.autoUpdates` is off: the version is pinned by `~/install.sh`.
 - `options.hideMenu` is on: the in-app menu bar would take a strip off the top of the video.
+- A config without `options` (a fresh profile) gets Pear's own option defaults first (`PEAR_OPTION_DEFAULTS`, from
+  Pear 3.12.1): Pear's store fills in only missing top-level keys, so a partial `options` would leave `appVisible`
+  unset, and Pear would never show its window. An existing `options` keeps every key it has.
 
 ### Client id
 
