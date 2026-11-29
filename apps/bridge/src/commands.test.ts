@@ -166,6 +166,42 @@ describe('toPearCall', () => {
   })
 })
 
+describe('parseCommand, hiding (panels.md: Hide from music)', () => {
+  it('accepts hiding a playlist or a video by its id, with its title', () => {
+    expect(
+      parseCommand({ type: 'hide-item', kind: 'playlist', id: 'VLPL1', title: 'Gym', x: 1 }),
+    ).toEqual({
+      ok: true,
+      command: { type: 'hide-item', kind: 'playlist', id: 'VLPL1', title: 'Gym' },
+    })
+    expect(
+      parseCommand({ type: 'show-item', kind: 'video', id: 'abcdefghijk', title: 'x' }),
+    ).toEqual({
+      ok: true,
+      command: { type: 'show-item', kind: 'video', id: 'abcdefghijk' },
+    })
+  })
+
+  it('refuses another kind, an id of the wrong kind, or a missing or long title', () => {
+    expect(parseCommand({ type: 'hide-item', kind: 'album', id: 'MPREb_X1', title: 'x' })).toEqual({
+      ok: false,
+      error: 'hide-item.kind must be playlist or video',
+    })
+    expect(parseCommand({ type: 'show-item', kind: 'playlist', id: 'abcdefghijk' })).toEqual({
+      ok: false,
+      error: 'show-item.id is not a playlist',
+    })
+    expect(parseCommand({ type: 'hide-item', kind: 'video', id: 'abcdefghijk' })).toEqual({
+      ok: false,
+      error: 'hide-item.title must be a title',
+    })
+    expect(
+      parseCommand({ type: 'hide-item', kind: 'video', id: 'abcdefghijk', title: 'x'.repeat(301) })
+        .ok,
+    ).toBe(false)
+  })
+})
+
 describe('isWallCommand', () => {
   it('knows the commands the page or the bridge carries out', () => {
     expect(isWallCommand({ type: 'sign-in' })).toBe(true)
@@ -177,6 +213,8 @@ describe('isWallCommand', () => {
     expect(isWallCommand({ type: 'set-settings', settings: defaultSettings([]) })).toBe(true)
     expect(isWallCommand({ type: 'toggle-panel' })).toBe(true)
     expect(isWallCommand({ type: 'hide-panel' })).toBe(true)
+    expect(isWallCommand({ type: 'hide-item', kind: 'video', id: 'v', title: 't' })).toBe(true)
+    expect(isWallCommand({ type: 'show-item', kind: 'video', id: 'v' })).toBe(true)
     expect(isWallCommand({ type: 'next' })).toBe(false)
   })
 })

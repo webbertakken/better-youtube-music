@@ -2,8 +2,10 @@ import {
   type BridgeMessage,
   IDLE_PLAYER,
   type Collection,
+  type Hidden,
   type Library,
   LOADING_LIBRARY,
+  NOTHING_HIDDEN,
   type PanelVisibility,
   type PearStatus,
   type Player,
@@ -46,6 +48,7 @@ export class WallConnection {
   settings = $state<Settings | null>(null)
   screens = $state<readonly Screen[]>([])
   panelVisibility = $state<PanelVisibility>('always')
+  hidden = $state<Hidden>(NOTHING_HIDDEN)
 
   readonly #url: string
   readonly #open: (url: string) => PanelSocket
@@ -98,6 +101,7 @@ export class WallConnection {
     else if (message?.type === 'settings') this.settings = message.settings
     else if (message?.type === 'screens') this.screens = message.screens
     else if (message?.type === 'panel-visibility') this.panelVisibility = message.visibility
+    else if (message?.type === 'hidden') this.hidden = message.hidden
   }
 }
 

@@ -1,9 +1,11 @@
 import {
   type BridgeMessage,
   type Collection,
+  type Hidden,
   IDLE_PLAYER,
   type Library,
   LOADING_LIBRARY,
+  NOTHING_HIDDEN,
   type PanelVisibility,
   type PearStatus,
   type Player,
@@ -26,6 +28,7 @@ export type WallState = {
   readonly settings: () => Settings
   readonly screens: () => readonly Screen[]
   readonly panelVisibility: () => PanelVisibility
+  readonly hidden: () => Hidden
   readonly setPear: (pear: PearStatus) => void
   readonly setPlayer: (player: Player) => void
   readonly setQueue: (queue: Queue) => void
@@ -34,6 +37,7 @@ export type WallState = {
   readonly setSettings: (settings: Settings) => void
   readonly setScreens: (screens: readonly Screen[]) => void
   readonly setPanelVisibility: (visibility: PanelVisibility) => void
+  readonly setHidden: (hidden: Hidden) => void
 }
 
 /** One slice of state that emits its message when its value really changed. */
@@ -86,6 +90,8 @@ export const createWallState = (): WallState => {
     emit,
   )
 
+  const hidden = slice<Hidden>(NOTHING_HIDDEN, (value) => ({ type: 'hidden', hidden: value }), emit)
+
   return {
     snapshot: () => [
       pear.message(),
@@ -96,6 +102,7 @@ export const createWallState = (): WallState => {
       settings.message(),
       screens.message(),
       panelVisibility.message(),
+      hidden.message(),
     ],
     subscribe: (listener) => {
       listeners.add(listener)
@@ -108,6 +115,7 @@ export const createWallState = (): WallState => {
     settings: settings.get,
     screens: screens.get,
     panelVisibility: panelVisibility.get,
+    hidden: hidden.get,
     setPear: pear.set,
     setPlayer: player.set,
     setQueue: queue.set,
@@ -116,5 +124,6 @@ export const createWallState = (): WallState => {
     setSettings: settings.set,
     setScreens: screens.set,
     setPanelVisibility: panelVisibility.set,
+    setHidden: hidden.set,
   }
 }

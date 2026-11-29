@@ -9,6 +9,8 @@ import { hostname } from 'node:os'
 import type { Run } from '@better-youtube-music/desktop'
 import { createArtistReader } from './artist-reader.ts'
 import { createPlaylistIndex } from './playlist-index.ts'
+import { createGistClient } from './gist-client.ts'
+import { HIDDEN_SYNC_MS, createHiddenStore } from './hidden-store.ts'
 import { createCollectionReader } from './collection-reader.ts'
 import { createLrclib } from './lrclib.ts'
 import { createNowPlayingReader } from './now-playing-reader.ts'
@@ -32,6 +34,8 @@ const CONFIG_DIR = join(homedir(), '.config', 'better-youtube-music')
 const CLIENT_ID_FILE = join(CONFIG_DIR, 'pear-client-id')
 const PINS_FILE = join(CONFIG_DIR, 'pins.json')
 const SETTINGS_FILE = join(CONFIG_DIR, 'settings.json')
+const HIDDEN_FILE = join(CONFIG_DIR, 'hidden.json')
+const GIST_TOKEN_FILE = join(homedir(), '.secrets', 'github-gist-api-token')
 const PANELS_DIR = join(import.meta.dirname, '..', '..', 'panels', 'dist')
 
 const log = consoleLog('bridge')
@@ -125,6 +129,22 @@ watchSignIn(state, () => {
   log('sign-in.done', { next: 'better-youtube-music restore' })
   void restorer.request()
 })
+/** The gist-scoped token is read on every call, so adding or replacing it needs no restart. */
+const hidden = createHiddenStore({
+  gist: createGistClient({
+    token: () =>
+      readFile(GIST_TOKEN_FILE, 'utf8').then(
+        (text) => text.trim() || null,
+        () => null,
+      ),
+  }),
+  readMirror: () => readFile(HIDDEN_FILE, 'utf8'),
+  writeMirror: (text) => savePrivately(HIDDEN_FILE, text),
+  publish: state.setHidden,
+  log,
+})
+void hidden.load()
+setInterval(() => void hidden.sync(), HIDDEN_SYNC_MS).unref()
 const cinema = createCinemaPanel({ run, host: hostname(), state, log })
 const runner = createCommandRunner({
   client,
@@ -136,6 +156,7 @@ const runner = createCommandRunner({
   settings,
   restorer,
   cinema,
+  hidden,
   log,
 })
 

@@ -55,6 +55,8 @@ describe('WallConnection', () => {
     expect(connection.panelVisibility).toBe('always')
     send({ type: 'panel-visibility', visibility: 'shown' })
     expect(connection.panelVisibility).toBe('shown')
+    send({ type: 'hidden', hidden: { playlists: [], videos: [], sync: 'off', syncDetail: null } })
+    expect(connection.hidden.sync).toBe('off')
     expect(connection.pear).toBe('online')
     expect(connection.player.isPlaying).toBe(true)
     expect(connection.queue.items).toHaveLength(1)

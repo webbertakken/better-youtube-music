@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { type BridgeMessage, IDLE_PLAYER, LOADING_LIBRARY } from '@better-youtube-music/contracts'
+import {
+  type BridgeMessage,
+  IDLE_PLAYER,
+  LOADING_LIBRARY,
+  NOTHING_HIDDEN,
+} from '@better-youtube-music/contracts'
 import { defaultSettings } from '@better-youtube-music/layout'
 import { createWallState } from './wall-state.ts'
 
@@ -35,6 +40,7 @@ describe('createWallState', () => {
       { type: 'settings', settings: defaultSettings([]) },
       { type: 'screens', screens: [] },
       { type: 'panel-visibility', visibility: 'always' },
+      { type: 'hidden', hidden: NOTHING_HIDDEN },
     ])
   })
 
@@ -58,6 +64,7 @@ describe('createWallState', () => {
     state.setScreens([{ ...SCREEN }])
     state.setPanelVisibility('always')
     state.setPanelVisibility('hidden')
+    state.setHidden({ ...NOTHING_HIDDEN, sync: 'off' })
     unsubscribe()
     state.setPear('offline')
 
@@ -70,7 +77,9 @@ describe('createWallState', () => {
       'settings',
       'screens',
       'panel-visibility',
+      'hidden',
     ])
+    expect(state.hidden().sync).toBe('off')
     expect(state.panelVisibility()).toBe('hidden')
     expect(state.settings().stream).toBe(true)
     expect(state.screens()).toEqual([SCREEN])

@@ -15,6 +15,43 @@ const setup = (settings: Settings | null = SETTINGS, screens = SCREENS) => {
 
 const roleGroup = (name: string) => within(screen.getByRole('group', { name: `Role of ${name}` }))
 
+describe('SettingsColumn, hidden from music (panels.md: Hide from music)', () => {
+  it('says nothing is hidden, and how it syncs', () => {
+    render(SettingsColumn, {
+      settings: SETTINGS,
+      screens: SCREENS,
+      onCommand: vi.fn(),
+      onDone: vi.fn(),
+    })
+    const section = within(screen.getByRole('region', { name: 'Hidden from music' }))
+    expect(section.getByRole('status')).toHaveTextContent('Syncing with your private GitHub gist…')
+    expect(section.getByText(/Nothing is hidden/u)).toBeInTheDocument()
+  })
+
+  it('lists what is hidden by title and kind, each shown again on asking', async () => {
+    const onCommand = vi.fn()
+    render(SettingsColumn, {
+      settings: SETTINGS,
+      screens: SCREENS,
+      hidden: {
+        playlists: [{ id: 'VLPL1', title: 'Gym' }],
+        videos: [{ id: 'abcdefghijk', title: 'Nemo' }],
+        sync: 'synced',
+        syncDetail: null,
+      },
+      onCommand,
+      onDone: vi.fn(),
+    })
+    const list = within(screen.getByRole('list', { name: 'Hidden from music' }))
+    expect(
+      list.getAllByRole('listitem').map((row) => row.textContent?.replaceAll(/\s+/gu, ' ').trim()),
+    ).toEqual(['Gym Playlist Show again', 'Nemo Song or video Show again'])
+    await userEvent.click(list.getByRole('button', { name: 'Show Nemo again' }))
+    expect(onCommand).toHaveBeenCalledWith({ type: 'show-item', kind: 'video', id: 'abcdefghijk' })
+    expect(screen.getByText('Synced with your private GitHub gist.')).toBeInTheDocument()
+  })
+})
+
 describe('SettingsColumn', () => {
   it('opens with its heading focused, and closes with Done', async () => {
     const { onDone } = setup()

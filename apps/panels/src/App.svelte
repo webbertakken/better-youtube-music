@@ -99,6 +99,7 @@
         pins={connection.pins}
         settings={connection.settings}
         screens={connection.screens}
+        hidden={connection.hidden}
         onCommand={run}
         bind:searchShown
       />

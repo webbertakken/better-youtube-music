@@ -459,6 +459,23 @@ describe('WallPanel, names (panels.md: Names)', () => {
     expect(loadCollection).not.toHaveBeenCalled()
   })
 
+  it('opens a library artist by name with their pin', async () => {
+    named({
+      library: {
+        ...LIBRARY,
+        albums: [ALBUM_ROW],
+        artists: [collection('artist', 'X9', { browseId: 'MPLAUCX9' })],
+      },
+      pins: [collection('artist', 'X9', { browseId: 'MPLAUCX9' })],
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Albums' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open Nightwish' }))
+    expect(screen.getByRole('button', { name: 'Pin Nightwish' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
   it('opens an album named in a track row, its header filled from its page', async () => {
     named()
     await userEvent.click(screen.getByRole('button', { name: 'Albums' }))
@@ -484,5 +501,77 @@ describe('WallPanel, names (panels.md: Names)', () => {
     expect(screen.queryByRole('region', { name: 'YouTube Music' })).toBeNull()
     expect(screen.getByRole('heading', { level: 2, name: 'Nightwish' })).toBeInTheDocument()
     expect(box).toHaveValue('Song')
+  })
+})
+
+describe('WallPanel, hidden from music (panels.md: Hide from music)', () => {
+  const HIDDEN = {
+    playlists: [{ id: 'VLPL1', title: 'playlist PL1' }],
+    videos: [{ id: 'h5nDeMvPJZE', title: 'Nemo' }],
+    sync: 'synced' as const,
+    syncDetail: null,
+  }
+
+  it('leaves hidden playlists out of Browse, Pinned and the search, and hidden songs out of its answer', async () => {
+    const onCommand = vi.fn()
+    render(WallPanel, {
+      player: IDLE_PLAYER,
+      queue: QUEUE,
+      library: LIBRARY,
+      pins: [collection('playlist', 'PL1'), collection('playlist', 'LM')],
+      settings: { ...SETTINGS, separateColumns: false },
+      screens: SCREENS,
+      hidden: HIDDEN,
+      onCommand,
+      search: async () => ({
+        ok: true as const,
+        value: {
+          ...FOUND,
+          tracks: [
+            ...FOUND.tracks,
+            {
+              ...(FOUND.tracks[0] as (typeof FOUND.tracks)[number]),
+              videoId: 'other1',
+              title: 'Wish',
+            },
+          ],
+          collections: [collection('playlist', 'PL1')],
+        },
+      }),
+    })
+    expect(
+      within(screen.getByRole('list', { name: 'Playlists' })).getAllByRole('listitem'),
+    ).toHaveLength(1)
+    const box = screen.getByRole('searchbox', {
+      name: 'Search your library, pins, the queue and YouTube Music',
+    })
+    await userEvent.type(box, 'wi')
+    const found = within(await screen.findByRole('region', { name: 'YouTube Music' }))
+    await found.findByRole('button', { name: 'Play Wish by Nightwish' })
+    expect(found.queryByRole('button', { name: 'Play Nemo by Nightwish' })).toBeNull()
+    expect(found.queryByRole('button', { name: /playlist PL1/u })).toBeNull()
+    await userEvent.click(found.getByRole('button', { name: 'Hide Wish from music' }))
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'hide-item',
+      kind: 'video',
+      id: 'other1',
+      title: 'Wish',
+    })
+    expect(screen.getByRole('region', { name: 'YouTube Music' })).toBeInTheDocument()
+  })
+
+  it('lists what is hidden in Settings', async () => {
+    render(WallPanel, {
+      player: IDLE_PLAYER,
+      queue: QUEUE,
+      library: LIBRARY,
+      pins: [],
+      settings: SETTINGS,
+      screens: SCREENS,
+      hidden: HIDDEN,
+      onCommand: vi.fn(),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByRole('button', { name: 'Show Nemo again' })).toBeInTheDocument()
   })
 })

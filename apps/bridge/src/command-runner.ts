@@ -17,6 +17,7 @@ import {
 } from './commands.ts'
 import type { CinemaPanel } from './cinema-panel.ts'
 import type { CollectionReader } from './collection-reader.ts'
+import type { HiddenStore } from './hidden-store.ts'
 import type { PearLink } from './pear-link.ts'
 import type { PageFailure, PearPage } from './pear-page.ts'
 import { MAX_PINS, pin, unpin } from './pins.ts'
@@ -47,6 +48,7 @@ export type CommandRunnerOptions = {
   readonly settings: Pick<SettingsStore, 'save'>
   readonly restorer: RestoreRunner
   readonly cinema: Pick<CinemaPanel, 'toggle' | 'hide'>
+  readonly hidden: Pick<HiddenStore, 'change'>
   readonly log: Log
 }
 
@@ -70,6 +72,7 @@ export const createCommandRunner = ({
   settings,
   restorer,
   cinema,
+  hidden,
   log,
 }: CommandRunnerOptions) => {
   /** A navigation to play, as a click does; the queue is re-read once YouTube Music has loaded it. */
@@ -153,6 +156,13 @@ export const createCommandRunner = ({
         void restorer.request()
         return { ok: true }
       }
+      // Shown at once; the gist follows in the background (architecture.md: hidden).
+      case 'hide-item':
+        void hidden.change({ op: 'hide', kind: command.kind, id: command.id, title: command.title })
+        return { ok: true }
+      case 'show-item':
+        void hidden.change({ op: 'show', kind: command.kind, id: command.id })
+        return { ok: true }
       case 'toggle-panel':
         return cinema.toggle()
       case 'hide-panel':

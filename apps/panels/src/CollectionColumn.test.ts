@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import CollectionColumn from './CollectionColumn.svelte'
+import { HIDDEN_IDS } from './lib/hidden-context.ts'
 import type { ApiResult } from './lib/bridge-api.ts'
 import { SONG, collection, contents, track } from './test-data.ts'
 
@@ -167,5 +168,75 @@ describe('CollectionColumn', () => {
       }),
     })
     expect(await screen.findByText('Nothing in Nobody can be played.')).toBeInTheDocument()
+  })
+})
+
+const hiddenContext = (playlists: string[], videos: string[]) =>
+  new Map([[HIDDEN_IDS, () => ({ playlists: new Set(playlists), videos: new Set(videos) })]])
+
+describe('CollectionColumn, hidden from music (panels.md: Hide from music)', () => {
+  const PLAYLIST = collection('playlist', 'PL1', { title: 'Mixed', subtitle: 'Playlist • Webber' })
+
+  const renderPlaylist = (playlists: string[], videos: string[], selected = PLAYLIST) => {
+    const onCommand = vi.fn()
+    render(CollectionColumn, {
+      props: {
+        song: null,
+        selected,
+        pinned: false,
+        library: LOADING_LIBRARY,
+        pins: [],
+        onCommand,
+        onSelect: vi.fn(),
+        load: async () => ({
+          ok: true,
+          value: contents(selected.browseId, [
+            track('v1', { title: 'Song' }),
+            track('v2', { title: 'Vlog' }),
+          ]),
+        }),
+      },
+      context: hiddenContext(playlists, videos),
+    })
+    return onCommand
+  }
+
+  it('leaves hidden songs out, counting them, and hides another from its row', async () => {
+    const onCommand = renderPlaylist([], ['v2'])
+    const songs = await screen.findByRole('list', { name: 'Songs in Mixed' })
+    expect(within(songs).getAllByRole('button', { name: /^Play/u })).toHaveLength(1)
+    expect(within(songs).getByText('1 hidden')).toBeInTheDocument()
+    await userEvent.click(within(songs).getByRole('button', { name: 'Hide Song from music' }))
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'hide-item',
+      kind: 'video',
+      id: 'v1',
+      title: 'Song',
+    })
+  })
+
+  it('hides a playlist from its header, and shows a hidden one again', async () => {
+    const onCommand = renderPlaylist([], [])
+    await userEvent.click(screen.getByRole('button', { name: 'Hide Mixed from music' }))
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'hide-item',
+      kind: 'playlist',
+      id: 'VLPL1',
+      title: 'Mixed',
+    })
+  })
+
+  it('shows a hidden playlist again from its header', async () => {
+    const onCommand = renderPlaylist(['VLPL1'], [])
+    const toggle = screen.getByRole('button', { name: 'Hide Mixed from music' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(toggle).toHaveTextContent('Hidden')
+    await userEvent.click(toggle)
+    expect(onCommand).toHaveBeenCalledWith({ type: 'show-item', kind: 'playlist', id: 'VLPL1' })
+  })
+
+  it('offers no hiding for an album as a whole', () => {
+    renderPlaylist([], [], ALBUM)
+    expect(screen.queryByRole('button', { name: 'Hide Oceanborn from music' })).toBeNull()
   })
 })

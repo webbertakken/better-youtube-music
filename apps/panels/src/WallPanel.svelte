@@ -1,15 +1,17 @@
 <script lang="ts">
-  import type {
-    ArtistPage,
-    Collection,
-    CollectionContents,
-    Command,
-    Library,
-    Player,
-    Queue,
-    Screen,
-    SearchResults,
-    Settings,
+  import {
+    type ArtistPage,
+    type Collection,
+    type CollectionContents,
+    type Command,
+    type Hidden,
+    type Library,
+    NOTHING_HIDDEN,
+    type Player,
+    type Queue,
+    type Screen,
+    type SearchResults,
+    type Settings,
   } from '@better-youtube-music/contracts'
   import BrowseColumn from './BrowseColumn.svelte'
   import ContentsBar from './ContentsBar.svelte'
@@ -31,6 +33,8 @@
   } from './lib/bridge-api.ts'
   import { toPick } from './lib/name-segments.ts'
   import { provideOpenName } from './lib/open-name.ts'
+  import { provideHiddenIds } from './lib/hidden-context.ts'
+  import { hiddenIdsOf, visibleLibrary } from './lib/hidden-view.ts'
 
   type Props = {
     player: Player
@@ -39,6 +43,8 @@
     pins: readonly Collection[]
     settings: Settings | null
     screens: readonly Screen[]
+    /** What is hidden from music, and how it syncs. */
+    hidden?: Hidden
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     loadArtist?: (browseId: string) => Promise<ApiResult<ArtistPage>>
@@ -50,16 +56,23 @@
   let {
     player,
     queue,
-    library,
-    pins,
+    library: wholeLibrary,
+    pins: allPins,
     settings,
     screens,
+    hidden = NOTHING_HIDDEN,
     onCommand,
     loadCollection = fetchCollection,
     loadArtist = fetchArtist,
     search = searchYouTubeMusic,
     searchShown = $bindable(false),
   }: Props = $props()
+
+  /** What is hidden from music leaves every list (panels.md: Hide from music). */
+  const hiddenIds = $derived(hiddenIdsOf(hidden))
+  provideHiddenIds(() => hiddenIds)
+  const library = $derived(visibleLibrary(wholeLibrary, hiddenIds))
+  const pins = $derived(allPins.filter((each) => !hiddenIds.playlists.has(each.browseId)))
 
   let selected = $state<Collection | null>(null)
   let settingsOpen = $state(false)
@@ -93,7 +106,7 @@
   /** "Play next" keeps the results open; playing a song is a pick. */
   const commandFromResults = (command: Command): void => {
     onCommand(command)
-    if (command.type !== 'enqueue') resultsOpen = false
+    if (command.type !== 'enqueue' && command.type !== 'hide-item') resultsOpen = false
   }
   /** The song's words in place of its info; stays as songs change. */
   let lyricsShown = $state(false)
@@ -151,7 +164,7 @@
       />
       <div class="body">
     {#if settingsOpen}
-      <SettingsColumn {settings} {screens} {onCommand} onDone={() => (settingsOpen = false)} />
+      <SettingsColumn {settings} {screens} {hidden} {onCommand} onDone={() => (settingsOpen = false)} />
     {:else}
       <CollectionColumn
         {selected}

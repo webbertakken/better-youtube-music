@@ -1,5 +1,6 @@
 import type { Command, ScreenArea, Settings } from '@better-youtube-music/contracts'
 import { type HttpMethod, collectionKindOf, isVideoId } from '@better-youtube-music/pear'
+import { MAX_HIDDEN_TITLE, isHiddenId } from './hidden.ts'
 
 export type CommandParse =
   | { readonly ok: true; readonly command: Command }
@@ -118,6 +119,17 @@ export const parseCommand = (body: unknown): CommandParse => {
         ? { ok: true, command: { type, settings: settings as Settings } }
         : rejected('set-settings.settings is not an object')
     }
+    case 'hide-item':
+    case 'show-item': {
+      const { kind, id, title } = body
+      if (kind !== 'playlist' && kind !== 'video')
+        return rejected(`${type}.kind must be playlist or video`)
+      if (!isHiddenId(kind, id)) return rejected(`${type}.id is not a ${kind}`)
+      if (type === 'show-item') return { ok: true, command: { type, kind, id } }
+      return typeof title === 'string' && title.length <= MAX_HIDDEN_TITLE
+        ? { ok: true, command: { type, kind, id, title } }
+        : rejected('hide-item.title must be a title')
+    }
     default:
       return rejected(`unknown command ${type}`)
   }
@@ -137,6 +149,8 @@ export type WallCommand = Extract<
       | 'set-settings'
       | 'toggle-panel'
       | 'hide-panel'
+      | 'hide-item'
+      | 'show-item'
   }
 >
 export type PearCommand = Exclude<Command, WallCommand>
@@ -151,6 +165,8 @@ const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'set-settings',
   'toggle-panel',
   'hide-panel',
+  'hide-item',
+  'show-item',
 ])
 
 export const isWallCommand = (command: Command): command is WallCommand =>

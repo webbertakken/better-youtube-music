@@ -133,7 +133,8 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   read the gist, apply the change and write it back, so changes from elsewhere are kept. A failed sync keeps the
   change and tries again on the next read (`hidden.synced`, `hidden.sync.failed`). The token is
   `~/.secrets/github-gist-api-token` (the gist scope only); without it hiding works on this machine alone
-  (`hidden.sync.off`). The gist is found by its description, else created, private. `hidden` is on `/ws`.
+  (`hidden.sync.off`). The gist is found by its description, else created, private. `hidden` is on `/ws`;
+  `hide-item` and `show-item` carry the changes.
 - Runs `better-youtube-music restore` one at a time: requests made while one runs are served by one more run after
   it (`restore.started`, `restore.done`, `restore.failed`).
 - In Cinema, holds the Panel's place over the Player (`apps/bridge/src/cinema-panel.ts`): it reads the pointer every

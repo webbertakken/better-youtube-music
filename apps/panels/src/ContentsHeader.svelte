@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EyeOff from '@lucide/svelte/icons/eye-off'
   import Pin from '@lucide/svelte/icons/pin'
   import Play from '@lucide/svelte/icons/play'
   import Byline from './Byline.svelte'
@@ -12,9 +13,11 @@
     onPlay: () => void
     /** The pin toggle; null when it cannot be pinned (an artist's page). */
     pin: { readonly pinned: boolean; readonly onToggle: () => void } | null
+    /** Hides it from music; null when it cannot be hidden (an album, an artist). */
+    hide?: { readonly hidden: boolean; readonly onToggle: () => void } | null
   }
 
-  let { header, summary, onPlay, pin }: Props = $props()
+  let { header, summary, onPlay, pin, hide = null }: Props = $props()
 </script>
 
 <header>
@@ -40,6 +43,18 @@
         >
           <Pin size={18} aria-hidden="true" />
           {`${pin.pinned ? 'Pinned' : 'Pin'}`}
+        </button>
+      {/if}
+      {#if hide !== null}
+        <button
+          class="pin"
+          class:on={hide.hidden}
+          aria-pressed={hide.hidden}
+          aria-label={`Hide ${header.title} from music`}
+          onclick={hide.onToggle}
+        >
+          <EyeOff size={18} aria-hidden="true" />
+          {`${hide.hidden ? 'Hidden' : 'Hide from music'}`}
         </button>
       {/if}
     </div>

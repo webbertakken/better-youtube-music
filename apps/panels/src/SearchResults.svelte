@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EyeOff from '@lucide/svelte/icons/eye-off'
   import ListEnd from '@lucide/svelte/icons/list-end'
   import type { Collection, Command, Library, Queue, SearchResults } from '@better-youtube-music/contracts'
   import Byline from './Byline.svelte'
@@ -6,6 +7,7 @@
   import type { ApiResult } from './lib/bridge-api.ts'
   import { type SortOrder, filterCollections, matchesQuery, sortCollections } from './lib/library-view.ts'
   import { upcomingItems } from './lib/queue-view.ts'
+  import { hiddenIdsHere } from './lib/hidden-context.ts'
 
   type Props = {
     query: string
@@ -56,7 +58,20 @@
     }
   })
 
-  const answer = $derived(found?.term === term ? found.result : null)
+  const hiddenIds = hiddenIdsHere()
+  /** YouTube Music's answer without what is hidden from music (panels.md: Hide from music). */
+  const answer = $derived.by(() => {
+    const result = found?.term === term ? found.result : null
+    if (!result?.ok) return result
+    const ids = hiddenIds()
+    return {
+      ok: true as const,
+      value: {
+        collections: result.value.collections.filter((each) => !ids.playlists.has(each.browseId)),
+        tracks: result.value.tracks.filter((each) => !ids.videos.has(each.videoId)),
+      },
+    }
+  })
 </script>
 
 <div class="results">
@@ -148,6 +163,14 @@
             >
               <ListEnd size={18} aria-hidden="true" />
             </button>
+            <button
+              class="next hide"
+              aria-label={`Hide ${track.title} from music`}
+              onclick={() =>
+                onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })}
+            >
+              <EyeOff size={18} aria-hidden="true" />
+            </button>
           </li>
         {/each}
       </ul>
@@ -215,7 +238,7 @@
   }
 
   .with-action {
-    padding-right: 48px;
+    padding-right: 88px;
   }
 
   .song:hover {
@@ -274,6 +297,10 @@
     color: var(--ink-muted);
     opacity: 0;
     transition: opacity 160ms var(--ease-out);
+  }
+
+  .hide {
+    right: calc(var(--space-2) + 40px);
   }
 
   li:hover .next,

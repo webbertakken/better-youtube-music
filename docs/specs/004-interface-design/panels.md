@@ -193,12 +193,15 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - A song or video: an eye-off button on its row in a collection, an artist's songs and the search results, shown on
   hover or focus ("Hide {title} from music"), as the queue's remove button is (default).
 - Hidden playlists leave Browse, Pinned, the search and an artist's playlists; hidden songs and videos leave
-  collections, an artist's songs and the search. A list with any hidden ends with "{n} hidden" (default).
+  collections, an artist's songs and the search. A collection's or an artist's songs end with "{n} hidden" when
+  any are (default).
 - Play still plays a list as YouTube Music holds it, hidden songs too: hiding is how the panel shows, not what
   YouTube Music plays (default).
-- Settings, "Hidden": every hidden playlist and song by its title, each with "Show again", and how they sync:
-  "Synced with your private GitHub gist", "Not synced yet: {reason}", or "Kept on this machine only: no GitHub
-  token" (default).
+- Settings, "Hidden from music": how they sync ("Synced with your private GitHub gist.", "Syncing with your
+  private GitHub gist…", "Not synced yet: {reason}. It tries again within 5 minutes.", "Kept on this machine only:
+  no GitHub token in ~/.secrets/github-gist-api-token."), then every hidden playlist and song by its title and
+  kind, each with "Show again"; with none: "Nothing is hidden. Hide a playlist from its header, or a song from its
+  row." (default).
 
 ## Settings
 

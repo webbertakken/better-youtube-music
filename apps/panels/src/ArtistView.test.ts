@@ -9,6 +9,7 @@ import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import CollectionColumn from './CollectionColumn.svelte'
+import { HIDDEN_IDS } from './lib/hidden-context.ts'
 import type { ApiResult } from './lib/bridge-api.ts'
 import { collection, contents, track } from './test-data.ts'
 
@@ -134,6 +135,37 @@ describe('an artist page (panels.md: Artist page)', () => {
     expect(within(songs).getByText('9')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
     expect(within(songs).getAllByRole('listitem')).toHaveLength(7)
+  })
+
+  it('leaves hidden songs out of their songs, counting them, and hides another (panels.md: Hide from music)', async () => {
+    const onCommand = vi.fn()
+    render(CollectionColumn, {
+      props: {
+        song: null,
+        selected: ARTIST,
+        pinned: false,
+        library: LOADING_LIBRARY,
+        pins: [],
+        onCommand,
+        onSelect: vi.fn(),
+        loadArtist: async () => ({ ok: true, value: PAGE }),
+        loadPlaylists: async () => ({ ok: true, value: { browseIds: [], read: 0, total: 0 } }),
+      },
+      context: new Map([
+        [HIDDEN_IDS, () => ({ playlists: new Set<string>(), videos: new Set(['s0', 's1']) })],
+      ]),
+    })
+    const songs = await screen.findByRole('list', { name: 'Top songs of Nightwish' })
+    expect(within(songs).getAllByRole('listitem')[0]).toHaveTextContent('Song 2')
+    expect(screen.getByText('2 hidden')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    await userEvent.click(within(songs).getByRole('button', { name: 'Hide Song 2 from music' }))
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'hide-item',
+      kind: 'video',
+      id: 's2',
+      title: 'Song 2',
+    })
   })
 
   it('plays all their songs, or a song within them', async () => {

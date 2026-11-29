@@ -5,6 +5,7 @@ import type { CinemaOutcome } from './cinema-panel.ts'
 import type { CollectionRead } from './collection-reader.ts'
 import { QUEUE_SETTLE_MS, createCommandRunner } from './command-runner.ts'
 import type { PageResult, PearPage } from './pear-page.ts'
+import type { HiddenChange } from './hidden.ts'
 import { MAX_PINS } from './pins.ts'
 import type { SettingsSave } from './settings-store.ts'
 import { defaultSettings } from '@better-youtube-music/layout'
@@ -56,6 +57,7 @@ const setup = (
   const logs: string[] = []
   const saved: unknown[] = []
   const restores: string[] = []
+  const changes: HiddenChange[] = []
   const client: PearClient = {
     call: async (method, path, body) => {
       calls.push(`${method} ${path} ${JSON.stringify(body ?? null)}`)
@@ -109,6 +111,7 @@ const setup = (
       },
     },
     restorer: { request: async () => void restores.push('restore') },
+    hidden: { change: async (change) => void changes.push(change) },
     cinema: {
       toggle: async () => {
         panel.push('toggle')
@@ -121,8 +124,37 @@ const setup = (
     },
     log: (event) => logs.push(event),
   })
-  return { runner, calls, scripts, refreshed, logs, state, shown, read, saved, restores, panel }
+  return {
+    runner,
+    calls,
+    scripts,
+    refreshed,
+    logs,
+    state,
+    shown,
+    read,
+    saved,
+    restores,
+    panel,
+    changes,
+  }
 }
+
+describe('createCommandRunner, hiding', () => {
+  it('hides and shows through the hidden store, answering at once (architecture.md: hidden)', async () => {
+    const { runner, changes } = setup()
+    expect(
+      await runner.run({ type: 'hide-item', kind: 'playlist', id: 'VLPL1', title: 'Gym' }),
+    ).toEqual({ ok: true })
+    expect(await runner.run({ type: 'show-item', kind: 'playlist', id: 'VLPL1' })).toEqual({
+      ok: true,
+    })
+    expect(changes).toEqual([
+      { op: 'hide', kind: 'playlist', id: 'VLPL1', title: 'Gym' },
+      { op: 'show', kind: 'playlist', id: 'VLPL1' },
+    ])
+  })
+})
 
 describe('createCommandRunner', () => {
   beforeEach(() => {

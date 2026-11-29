@@ -156,6 +156,7 @@ export type BridgeMessage =
   | { readonly type: 'settings'; readonly settings: Settings }
   | { readonly type: 'screens'; readonly screens: readonly Screen[] }
   | { readonly type: 'panel-visibility'; readonly visibility: PanelVisibility }
+  | { readonly type: 'hidden'; readonly hidden: Hidden }
 
 /** Outside Cinema the Panel always shows; in Cinema it is shown over the Player or hidden below it. */
 export type PanelVisibility = 'always' | 'shown' | 'hidden'
@@ -202,6 +203,14 @@ export type Command =
   | { readonly type: 'toggle-panel' }
   /** Cinema: the Panel's page hides it after a spell without use. */
   | { readonly type: 'hide-panel' }
+  /** Hides a playlist (by browse id) or a song or video (by video id) from music; `title` names it in Settings. */
+  | {
+      readonly type: 'hide-item'
+      readonly kind: HiddenKind
+      readonly id: string
+      readonly title: string
+    }
+  | { readonly type: 'show-item'; readonly kind: HiddenKind; readonly id: string }
 
 export const BRIDGE_PORT = 26539
 
@@ -341,4 +350,31 @@ export type ArtistPlaylists = {
   readonly browseIds: readonly string[]
   readonly read: number
   readonly total: number
+}
+
+/** What can be hidden from music: a playlist, or a song or video (docs/specs/004-interface-design/panels.md). */
+export type HiddenKind = 'playlist' | 'video'
+
+/** A hidden playlist (its browse id) or song or video (its video id), with the title Settings lists it by. */
+export type HiddenItem = { readonly id: string; readonly title: string }
+
+/**
+ * How what is hidden syncs with the operator's private GitHub gist. `synced`: the gist holds it. `syncing`: a change
+ * waits to be written. `failed`: the last sync failed (`syncDetail` says why), changes wait. `off`: no token.
+ */
+export type HiddenSync = 'synced' | 'syncing' | 'failed' | 'off'
+
+export type Hidden = {
+  readonly playlists: readonly HiddenItem[]
+  readonly videos: readonly HiddenItem[]
+  readonly sync: HiddenSync
+  readonly syncDetail: string | null
+}
+
+/** Before the bridge has read what is hidden. */
+export const NOTHING_HIDDEN: Hidden = {
+  playlists: [],
+  videos: [],
+  sync: 'syncing',
+  syncDetail: null,
 }

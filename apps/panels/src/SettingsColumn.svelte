@@ -1,6 +1,9 @@
 <script lang="ts">
   import {
     type Command,
+    type Hidden,
+    type HiddenKind,
+    NOTHING_HIDDEN,
     type LayoutMode,
     MULTI_SCREEN_MIN,
     type Screen,
@@ -14,16 +17,25 @@
   import Segmented from './Segmented.svelte'
   import Toggle from './Toggle.svelte'
   import { canTurnOff, roleOf, screenLabel, withRole } from './lib/settings-view.ts'
+  import { syncText } from './lib/hidden-view.ts'
 
   type Props = {
     /** Null until the bridge has said. */
     settings: Settings | null
     screens: readonly Screen[]
+    /** What is hidden from music, and how it syncs. */
+    hidden?: Hidden
     onCommand: (command: Command) => void
     onDone: () => void
   }
 
-  let { settings, screens, onCommand, onDone }: Props = $props()
+  let { settings, screens, hidden = NOTHING_HIDDEN, onCommand, onDone }: Props = $props()
+
+  const KIND_LABELS: Readonly<Record<HiddenKind, string>> = { playlist: 'Playlist', video: 'Song or video' }
+  const hiddenItems = $derived([
+    ...hidden.playlists.map((item) => ({ ...item, kind: 'playlist' as const })),
+    ...hidden.videos.map((item) => ({ ...item, kind: 'video' as const })),
+  ])
 
   const MODES: readonly LayoutMode[] = ['half-screen', 'whole-screen', 'multi-screen']
   const MODE_LABELS: Readonly<Record<LayoutMode, string>> = {
@@ -145,6 +157,32 @@
           onToggle={(separateColumns) => change({ ...current, separateColumns })}
         />
       </section>
+
+      <section aria-labelledby="hidden-heading">
+        <h3 id="hidden-heading">Hidden from music</h3>
+        <p class="hint" role="status">{`${syncText(hidden)}`}</p>
+        {#if hiddenItems.length === 0}
+          <p class="hint">Nothing is hidden. Hide a playlist from its header, or a song from its row.</p>
+        {:else}
+          <ul class="hidden-items" aria-label="Hidden from music">
+            {#each hiddenItems as item (`${item.kind}:${item.id}`)}
+              <li>
+                <span class="hidden-text">
+                  <span class="hidden-title">{`${item.title}`}</span>
+                  <span class="hint">{`${KIND_LABELS[item.kind]}`}</span>
+                </span>
+                <button
+                  class="show"
+                  aria-label={`Show ${item.title} again`}
+                  onclick={() => onCommand({ type: 'show-item', kind: item.kind, id: item.id })}
+                >
+                  Show again
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
     </div>
   {/if}
 </section>
@@ -263,6 +301,50 @@
 
 
 
+
+  .hidden-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hidden-items li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: 44px;
+  }
+
+  .hidden-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .hidden-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 550;
+  }
+
+  .show {
+    flex: none;
+    height: 36px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    font-weight: 600;
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .show:hover {
+    background: var(--surface);
+  }
 
   .screens {
     display: flex;
