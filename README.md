@@ -79,7 +79,7 @@ The specs are in [docs/](docs/README.md).
 | Platform       | Gets                                                                 |
 | -------------- | -------------------------------------------------------------------- |
 | Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M               |
-| Windows        | The core; layouts and Cinema once its window control ships (planned) |
+| Windows        | Layouts and Cinema's Panel on demand; a key for the Panel is to come |
 | macOS          | The core; windows placed by hand                                     |
 | Linux, Wayland | The core; windows placed by hand                                     |
 
@@ -112,6 +112,21 @@ In Cinema, `better-youtube-music panel` shows or hides the panel; bind it to Sup
 
 To sync what you hide, put a GitHub token with only the `gist` scope in `~/.secrets/github-gist-api-token`
 (mode 600). Without it, hiding works on this machine alone.
+
+### Windows
+
+Install [Pear Desktop](https://github.com/pear-devs/pear-desktop/releases) with its per-user installer, Google
+Chrome and [mise](https://mise.jdx.dev), then in PowerShell:
+
+```powershell
+git clone https://github.com/webbertakken/better-youtube-music.git
+cd better-youtube-music
+mise install; yarn install; yarn build
+.\bin\better-youtube-music.cmd restore
+```
+
+Pear's config goes to `%APPDATA%\YouTube Music`, Better YouTube Music's to `%APPDATA%\better-youtube-music`, the
+gist token to `%USERPROFILE%\.secrets\github-gist-api-token`.
 
 More in [docs/instructions/setup.md](docs/instructions/setup.md).
 

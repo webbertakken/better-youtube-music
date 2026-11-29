@@ -17,8 +17,17 @@
    gsettings set org.cinnamon.desktop.keybindings custom-list "['custom0', 'custom1']"
    ```
 
+## Windows
+
+1. Install Pear Desktop with its per-user installer (it lands in `%LOCALAPPDATA%\Programs\youtube-music`), Google
+   Chrome and mise; elsewhere, name them with `BETTER_YOUTUBE_MUSIC_PEAR` and `BETTER_YOUTUBE_MUSIC_CHROME`.
+2. In the clone: `mise install; yarn install; yarn build`.
+3. Quit Pear if it runs, then run `.\bin\better-youtube-music.cmd restore`; sign in to Google once in Pear's window.
+4. Run it again; every step logs `ok`. CI's "Restore (Windows)" job runs the same on a fresh machine.
+
 ## Gotchas
 
+- On a fresh profile, Pear's options start from its own defaults: a partial `options` would hide its window.
 - Pear rewrites `config.json` on exit: an edit made while it runs is lost, so restore refuses and says so.
 - `pm2 logs` are in `~/.pm2/logs/better-youtube-music-bridge-*.log`; restore output from the deck in
   `~/.local/state/better-youtube-music/`.

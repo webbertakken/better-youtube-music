@@ -18,7 +18,7 @@ Placing windows needs the platform's window control; without it, the operator pl
 | Platform       | Gets                                                                 |
 | -------------- | -------------------------------------------------------------------- |
 | Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M               |
-| Windows        | The core; layouts and Cinema once its window control ships (planned) |
+| Windows        | Layouts and Cinema's Panel on demand; a key for the Panel is to come |
 | macOS          | The core; windows placed by hand                                     |
 | Linux, Wayland | The core; windows placed by hand                                     |
 
