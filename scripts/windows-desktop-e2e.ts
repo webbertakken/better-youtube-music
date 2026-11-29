@@ -48,7 +48,7 @@ if (chrome === undefined) {
   check('chrome found', false)
   process.exit(1)
 }
-const page = `data:text/html,<title>${encodeURIComponent(PANEL_WINDOW_TITLE)}</title><body style="background:%23123">`
+const page = `data:text/html;charset=utf-8,<title>${encodeURIComponent(PANEL_WINDOW_TITLE)}</title><body style="background:%23123">`
 const browser = spawn(
   chrome,
   [
