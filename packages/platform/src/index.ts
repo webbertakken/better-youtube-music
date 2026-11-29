@@ -27,7 +27,8 @@ export type PlatformFolders = {
 export const osOf = (platform: string): Os =>
   platform === 'win32' || platform === 'darwin' ? platform : 'linux'
 
-const pathOf = (os: Os) => (os === 'win32' ? win32 : posix)
+/** The platform's own path flavour: what it joins with, whatever machine computes it. */
+export const pathOf = (os: Os) => (os === 'win32' ? win32 : posix)
 
 /** Pear's Electron `productName`: its `userData` folder in app data. */
 const PEAR_PRODUCT_NAME = 'YouTube Music'

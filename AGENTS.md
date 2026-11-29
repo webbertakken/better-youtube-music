@@ -5,7 +5,7 @@
 - Pear (YouTube Music desktop) is the engine; never edit its `config.json` while it runs: see `docs/specs/003-system-architecture/architecture.md`.
 - The bridge runs in PM2 as `better-youtube-music-bridge`; restarting it is pre-approved.
 - Every workspace is gated at 100% coverage; `yarn coverage` runs both gates.
-- Quality gates are local (`.husky/pre-commit`); add no GitHub workflows.
+- Quality gates run locally (`.husky/pre-commit`) and in CI (GitHub Actions).
 - Never print or log the Pear client id or a token.
 
 <!-- skeleton:begin -->

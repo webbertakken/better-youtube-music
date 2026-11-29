@@ -4,6 +4,7 @@ import {
   appFiles,
   commandLine,
   osOf,
+  pathOf,
   pearProcessProbe,
   platformFolders,
   programCandidates,
@@ -63,6 +64,13 @@ describe('osOf', () => {
       'linux',
       'linux',
     ])
+  })
+})
+
+describe('pathOf', () => {
+  it('joins with the platform’s own separator', () => {
+    expect(pathOf('win32').join('C:\\repo', 'assets')).toBe('C:\\repo\\assets')
+    expect(pathOf('linux').join('/repo', 'assets')).toBe('/repo/assets')
   })
 })
 

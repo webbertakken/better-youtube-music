@@ -1,5 +1,4 @@
 import type { Log } from '@better-youtube-music/log'
-import { join } from 'node:path'
 import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT, type ScreenArea } from '@better-youtube-music/contracts'
 import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
 import type { ControlledDesktop, Stacking, WindowRole } from '@better-youtube-music/desktop'
@@ -8,6 +7,7 @@ import {
   PROGRAM_VARIABLES,
   type Program,
   appFiles,
+  pathOf,
   pearProcessProbe,
   programCandidates,
 } from '@better-youtube-music/platform'
@@ -35,6 +35,7 @@ export const POLL_MS = 250
 /** The files `restore` reads and writes: the platform's, and the repository's own. */
 export const paths = (system: System) => {
   const files = appFiles(system.platform)
+  const { join } = pathOf(system.platform.os)
   return {
     clientId: files.clientId,
     chromeProfile: files.chromeProfile,
@@ -156,7 +157,7 @@ export const ensureBridgeStep = async (system: System): Promise<StepOutcome> => 
     status === undefined
       ? [
           'start',
-          join(system.repoRoot, 'apps', 'bridge', 'src', 'main.ts'),
+          pathOf(system.platform.os).join(system.repoRoot, 'apps', 'bridge', 'src', 'main.ts'),
           '--name',
           BRIDGE_PROCESS,
           '--cwd',
