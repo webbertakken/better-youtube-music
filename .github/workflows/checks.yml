@@ -37,3 +37,33 @@ jobs:
       - run: yarn test
       - name: Desktop adapter, end to end
         run: node scripts/windows-desktop-e2e.ts
+
+  restore-windows:
+    name: Restore (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      # Pear as its per-user installer lays it out: the release's app archive, checked against its digest.
+      PEAR_VERSION: 3.12.1
+      PEAR_SHA256: 06b3353621176b68bc9dc050828cb259e14fc81cb3d72b9689436dbf05d24c3e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
+      - run: yarn install --immutable
+      - name: Install Pear
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\pear.7z"
+          Invoke-WebRequest "https://github.com/pear-devs/pear-desktop/releases/download/v$env:PEAR_VERSION/youtube-music-$env:PEAR_VERSION-x64.nsis.7z" -OutFile $archive
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:PEAR_SHA256) { throw "Pear's archive is not the pinned one: $hash" }
+          7z x $archive "-o$env:LOCALAPPDATA\Programs\youtube-music" -y | Out-Null
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\youtube-music\YouTube Music.exe")) { throw 'no YouTube Music.exe' }
+      - name: Restore
+        run: node apps/wall/src/main.ts restore
+      - name: Restore again, which changes nothing
+        run: node apps/wall/src/main.ts restore
+      - name: Bridge log
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:USERPROFILE\.pm2\logs\better-youtube-music-bridge-*.log" -Tail 80 -ErrorAction Continue
