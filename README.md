@@ -126,6 +126,9 @@ mise install; yarn install; yarn build
 .\bin\better-youtube-music.cmd restore
 ```
 
+Windows is supported on a best-effort basis: CI runs `restore` and the Panel key on a fresh Windows runner, and
+issues from Windows users are welcome.
+
 Pear's config goes to `%APPDATA%\YouTube Music`, Better YouTube Music's to `%APPDATA%\better-youtube-music`, the
 gist token to `%USERPROFILE%\.secrets\github-gist-api-token`.
 
