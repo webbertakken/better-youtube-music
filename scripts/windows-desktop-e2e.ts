@@ -67,7 +67,16 @@ try {
     id = await desktop.findWindow('panel')
   }
   check('panel window found', id !== null, id)
-  if (id === null) throw new Error('no window')
+  if (id === null) {
+    // What the desktop holds instead: every visible top-level window, its title and its process.
+    const visible = win32
+      .topWindows()
+      .filter((hwnd) => win32.isVisible(hwnd))
+      .map((hwnd) => ({ hwnd, title: win32.title(hwnd), image: win32.processImage(hwnd) }))
+    console.log(`[e2e] visible windows ${JSON.stringify(visible)}`)
+    console.log(`[e2e] chrome ${chrome} exited ${String(browser.exitCode)}`)
+    throw new Error('no window')
+  }
   const hwnd = Number.parseInt(id, 16)
 
   await desktop.placeWindow(id, AREA)
