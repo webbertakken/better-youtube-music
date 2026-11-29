@@ -205,6 +205,8 @@ describe('createX11Desktop', () => {
     expect(desktop.isSameWindow('0x01', '0x1')).toBe(true)
     expect(await desktop.readPointer()).toEqual({ x: 1, y: 2 })
     expect(runs.at(-1)).toBe('xdotool getmouselocation --shell')
+    await desktop.lendFocus()
+    expect(runs.at(-1)).toBe('xdotool getmouselocation --shell')
     expect(runs).toContain('wmctrl -i -r 0x1 -b remove,above,below')
   })
 })

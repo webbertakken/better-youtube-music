@@ -38,6 +38,8 @@ export type Win32 = {
   readonly foreground: () => number
   readonly setForeground: (hwnd: number) => boolean
   readonly cursor: () => Point | null
+  /** `AllowSetForegroundWindow(ASFW_ANY)`: false when this process has no right to lend. */
+  readonly allowForegroundToAny: () => boolean
   /** Where a window stands (`GetWindowRect`); the end-to-end check reads placements back with it. */
   readonly windowRect: (hwnd: number) => ScreenArea | null
 }
@@ -131,5 +133,8 @@ export const createWindowsDesktop = (win32: Win32, log: Log): ControlledDesktop 
     },
     isSameWindow: (one, other) => hwndOf(one) === hwndOf(other),
     readPointer: async () => win32.cursor(),
+    lendFocus: async () => {
+      if (!win32.allowForegroundToAny()) log('desktop.focus.lend.refused', {})
+    },
   }
 }

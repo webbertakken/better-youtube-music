@@ -55,8 +55,8 @@ account; what you hide syncs to any machine through a private GitHub gist.
 
 - **Half screen** (default): the video above the panel, a 16:9 quarter each, on any side of any screen; an
   ultrawide is halved as its 16:9 area.
-- **Whole screen (Cinema)**: the video fills a screen, and the panel rises over its bottom half on Super+M or when
-  the pointer rests at the bottom edge, then steps back after a while.
+- **Whole screen (Cinema)**: the video fills a screen, and the panel rises over its bottom half on Super+M
+  (Ctrl+Alt+M on Windows) or when the pointer rests at the bottom edge, then steps back after a while.
 - **Multi-screen**: the video on one screen, the panel on another.
 
 The panel never takes your keyboard focus unless you ask it to.
@@ -76,12 +76,12 @@ The specs are in [docs/](docs/README.md).
 
 ## Platforms
 
-| Platform       | Gets                                                                 |
-| -------------- | -------------------------------------------------------------------- |
-| Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M               |
-| Windows        | Layouts and Cinema's Panel on demand; a key for the Panel is to come |
-| macOS          | The core; windows placed by hand                                     |
-| Linux, Wayland | The core; windows placed by hand                                     |
+| Platform       | Gets                                                   |
+| -------------- | ------------------------------------------------------ |
+| Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M |
+| Windows        | Everything, with Ctrl+Alt+M for the Panel              |
+| macOS          | The core; windows placed by hand                       |
+| Linux, Wayland | The core; windows placed by hand                       |
 
 The core is Pear, the bridge, the panel and `restore` starting what is missing; where windows are placed by hand,
 you move the video and the panel where you like.
@@ -108,7 +108,8 @@ better-youtube-music restore
 `restore` configures Pear (while it is stopped), starts it and the bridge, opens the panel and puts every window in
 its place. It is safe to run any time; bind it to a key. Sign in to Google once in Pear's window.
 
-In Cinema, `better-youtube-music panel` shows or hides the panel; bind it to Super+M.
+In Cinema, `better-youtube-music panel` shows or hides the panel; bind it to Super+M (on Windows, `restore` adds
+a Start-menu shortcut with Ctrl+Alt+M).
 
 To sync what you hide, put a GitHub token with only the `gist` scope in `~/.secrets/github-gist-api-token`
 (mode 600). Without it, hiding works on this machine alone.

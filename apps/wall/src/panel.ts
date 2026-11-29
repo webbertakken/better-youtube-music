@@ -17,6 +17,8 @@ const reasonOf = (status: number, text: string): string => {
 
 /** `better-youtube-music panel` (Super+M): the bridge shows the Cinema Panel with focus, or hides it. */
 export const togglePanel = async (system: System, log: Log): Promise<boolean> => {
+  // Started by the Panel key, this program may take the foreground; the bridge, which focuses the Panel, may not.
+  if (system.desktop.placement === 'automatic') await system.desktop.lendFocus()
   const answer = await system.post(`${BRIDGE_URL}/api/commands`, TOGGLE)
   if (answer === null) {
     log('panel failed', { detail: 'the bridge is not running: run better-youtube-music restore' })

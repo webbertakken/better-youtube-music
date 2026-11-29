@@ -34,17 +34,17 @@ the bridge keeps it in `<config>/settings.json` and `restore` places the windows
 ## Whole screen
 
 - Cinema (default): the Player fills the screen.
-  The Panel shows over the bottom half on demand: Super+M, or the pointer resting at the bottom edge (default).
+  The Panel shows over the bottom half on demand: the Panel key, or the pointer resting at the bottom edge (default).
   It hides after 8 s without use (default), never while its search results are open (default).
   Hidden, the Panel is stacked below the Player; shown, above it: no window is minimised, and showing by the
-  pointer gives it no focus, while Super+M does (default).
+  pointer gives it no focus, while the Panel key does (default).
   The pointer resting over the Panel counts as use (default).
-  `better-youtube-music panel` shows or hides it; Super+M runs it (a Cinnamon custom shortcut). No Stream Deck key.
+  `better-youtube-music panel` shows or hides it; the Panel key runs it (see wall.md). No Stream Deck key.
 - The bottom edge is the Player's lowest 2 px; resting is staying there 400 ms; the pointer leaves it before it
   shows the Panel again (default). The bridge reads the pointer every 150 ms while in Cinema, never moving it.
 - Use is a pointer move, a press, a key or a wheel in the Panel; the Panel's own page keeps the 8 s.
   The bridge refuses an idle hide while the pointer is over the Panel, and the page counts again (default).
-- Hiding a Panel that Super+M focused gives the focus back to the window that held it (default).
+- Hiding a Panel that the Panel key focused gives the focus back to the window that held it (default).
 - `restore` stacks the Panel below the Player (hidden); in Half screen and Multi-screen it stacks it as a normal
   window again (default).
 - Outside Cinema the Panel always shows: `panel` is refused with that reason (default).

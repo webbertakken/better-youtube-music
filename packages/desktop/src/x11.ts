@@ -124,4 +124,5 @@ export const createX11Desktop = (run: Run, host: string): ControlledDesktop => (
   focusWindow: (id) => raiseWindow(run, id),
   isSameWindow,
   readPointer: () => readPointer(run),
+  lendFocus: async () => undefined,
 })

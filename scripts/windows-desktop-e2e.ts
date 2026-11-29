@@ -3,11 +3,13 @@
  *
  *   node scripts/windows-desktop-e2e.ts          the checks
  *   node scripts/windows-desktop-e2e.ts --list   every visible window: its title and its process, then exit
+ *   node scripts/windows-desktop-e2e.ts --press-panel-key   presses Ctrl+Alt+M, as the operator would, then exit
  *
  * Opens a Chrome app window titled like the Panel, then finds, places, stacks, minimises and restores it through
  * `createWindowsDesktop`, reading each result back from user32. Every check prints `ok` or `FAILED`; any failure
  * exits 1. Chrome is closed at the end, whatever happened.
  */
+import koffi from 'koffi'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -45,6 +47,23 @@ const visibleWindows = () =>
     .topWindows()
     .filter((hwnd) => win32.isVisible(hwnd))
     .map((hwnd) => ({ hwnd, title: win32.title(hwnd), image: win32.processImage(hwnd) }))
+
+/** Ctrl+Alt+M down, then up: the Panel key, as a keyboard sends it (the app itself never sends keys). */
+const pressPanelKey = (): void => {
+  const keybdEvent = koffi
+    .load('user32.dll')
+    .func('void __stdcall keybd_event(uint8 key, uint8 scan, uint32 flags, uintptr extra)')
+  const KEY_UP = 0x2
+  const keys = [0x11, 0x12, 0x4d] // Ctrl, Alt, M
+  keys.forEach((key) => keybdEvent(key, 0, 0, 0))
+  keys.toReversed().forEach((key) => keybdEvent(key, 0, KEY_UP, 0))
+}
+
+if (process.argv.includes('--press-panel-key')) {
+  pressPanelKey()
+  console.log('[e2e] pressed Ctrl+Alt+M')
+  process.exit(0)
+}
 
 if (process.argv.includes('--list')) {
   visibleWindows().forEach((window) => console.log(`[e2e] window ${JSON.stringify(window)}`))

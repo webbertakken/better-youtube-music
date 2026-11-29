@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import { type ControlledDesktop, MANUAL_DESKTOP } from '@better-youtube-music/desktop'
 import { togglePanel } from './panel.ts'
 import type { System } from './system.ts'
 
-const withPost = (post: System['post']) => {
+const withPost = (post: System['post'], placement: 'automatic' | 'manual' = 'automatic') => {
   const logs: unknown[] = []
   const sent: unknown[] = []
+  const desktop =
+    placement === 'manual'
+      ? MANUAL_DESKTOP
+      : ({
+          placement: 'automatic',
+          lendFocus: async () => void sent.push('lend focus'),
+        } as Pick<ControlledDesktop, 'placement' | 'lendFocus'> as ControlledDesktop)
   const system = {
+    desktop,
     post: async (url: string, body: unknown) => {
       sent.push([url, body])
       return post(url, body)
     },
-  } as Pick<System, 'post'> as System
+  } as Pick<System, 'post' | 'desktop'> as System
   return {
     system,
     logs,
@@ -23,8 +32,17 @@ describe('togglePanel', () => {
   it('asks the bridge to show or hide the Cinema Panel', async () => {
     const { system, logs, sent, log } = withPost(async () => ({ status: 204, text: '' }))
     expect(await togglePanel(system, log)).toBe(true)
-    expect(sent).toEqual([['http://127.0.0.1:26539/api/commands', { type: 'toggle-panel' }]])
+    expect(sent).toEqual([
+      'lend focus',
+      ['http://127.0.0.1:26539/api/commands', { type: 'toggle-panel' }],
+    ])
     expect(logs).toEqual([['panel ok', { detail: 'toggled' }]])
+  })
+
+  it('lends no focus where windows are placed by hand, and lets the bridge refuse', async () => {
+    const { system, sent, log } = withPost(async () => ({ status: 409, text: '' }), 'manual')
+    expect(await togglePanel(system, log)).toBe(false)
+    expect(sent).toEqual([['http://127.0.0.1:26539/api/commands', { type: 'toggle-panel' }]])
   })
 
   it('passes on the bridge’s reason for a refusal', async () => {

@@ -39,7 +39,13 @@ The command exits non-zero when any step failed.
 
 `better-youtube-music panel` asks the bridge to show or hide the Cinema Panel (`toggle-panel`; see layouts.md).
 It logs `[wall] panel ok` or `[wall] panel failed` with the bridge's reason, and exits non-zero on a failure.
-Super+M runs it: a Cinnamon custom shortcut (see [setup.md](../../instructions/setup.md)).
+The Panel key runs it: Super+M on Linux, a Cinnamon custom shortcut (see [setup.md](../../instructions/setup.md));
+Ctrl+Alt+M on Windows, where Windows keeps Win+M ("minimise all") and every Windows-key shortcut for itself.
+On Windows, `restore` keeps a Start-menu shortcut, "Better YouTube Music panel", with that hotkey: it runs the
+launcher (`bin\better-youtube-music.cmd panel`) in a minimised window (step `shortcut`, detail `present` or
+`created`); a shortcut that differs is written again.
+Windows lets only the program that received the last key press take the foreground, so `panel` first lends that
+right to any program (`AllowSetForegroundWindow`), then asks the bridge; on Linux lending is nothing.
 
 ## Stream Deck
 

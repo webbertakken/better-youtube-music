@@ -15,12 +15,12 @@ What Better YouTube Music does, where it runs, and what it leaves out.
 The core runs on every platform: Pear, the bridge, the Panel and `restore` starting what is missing.
 Placing windows needs the platform's window control; without it, the operator places the windows by hand.
 
-| Platform       | Gets                                                                 |
-| -------------- | -------------------------------------------------------------------- |
-| Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M               |
-| Windows        | Layouts and Cinema's Panel on demand; a key for the Panel is to come |
-| macOS          | The core; windows placed by hand                                     |
-| Linux, Wayland | The core; windows placed by hand                                     |
+| Platform       | Gets                                                   |
+| -------------- | ------------------------------------------------------ |
+| Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M |
+| Windows        | Everything, with Ctrl+Alt+M for the Panel              |
+| macOS          | The core; windows placed by hand                       |
+| Linux, Wayland | The core; windows placed by hand                       |
 
 - "Placed by hand": `restore` starts Pear and the bridge and opens the Panel, and places nothing; Settings has no
   layouts; Cinema's Panel on demand and `panel` are not offered.

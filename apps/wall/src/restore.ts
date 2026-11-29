@@ -273,6 +273,28 @@ export const layoutStep = async (
     : { outcome: ok('layout', settings.mode), arrangement }
 }
 
+/**
+ * Windows: the Start-menu shortcut whose hotkey, Ctrl+Alt+M, runs `panel` (Win+M is Windows' own). The script
+ * writes it only when it differs, and says `present` or `created`.
+ */
+export const shortcutStep = async (system: System): Promise<StepOutcome> => {
+  const { join } = pathOf(system.platform.os)
+  const bin = join(system.repoRoot, 'bin')
+  const answer = await system.run('powershell', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-File',
+    join(bin, 'panel-shortcut.ps1'),
+    '-Launcher',
+    join(bin, 'better-youtube-music.cmd'),
+  ])
+  return answer.code === 0
+    ? ok('shortcut', answer.stdout.trim())
+    : failed('shortcut', `the Start-menu shortcut could not be written: ${answer.stderr.trim()}`)
+}
+
 /** How many panels the bridge has connected; null when it does not say. */
 const connectedPanels = async (system: System): Promise<number | null> => {
   const text = await system.getText(`${BRIDGE_URL}/api/health`)
@@ -305,6 +327,7 @@ export const restore = async (system: System, log: Log): Promise<boolean> => {
   record(await configurePearStep(system, clientId))
   const pear = record(await startPearStep(system))
   record(await ensureBridgeStep(system))
+  if (system.platform.os === 'win32') record(await shortcutStep(system))
 
   const { desktop } = system
   if (desktop.placement === 'manual') {

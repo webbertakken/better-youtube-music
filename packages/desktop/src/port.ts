@@ -44,6 +44,11 @@ export type ControlledDesktop = {
   readonly isSameWindow: (one: string, other: string) => boolean
   /** Where the pointer is; read only, never moved. Null when unknown. */
   readonly readPointer: () => Promise<Point | null>
+  /**
+   * Lends this program's right to take the foreground to any program, so the bridge can focus the Panel for a key
+   * this program was started by. Windows guards the foreground; X11 does not, so there it is nothing.
+   */
+  readonly lendFocus: () => Promise<void>
 }
 
 /** No window control: the operator places the windows by hand. */

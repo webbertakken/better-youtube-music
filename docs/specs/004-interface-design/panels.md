@@ -243,5 +243,6 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 - WCAG 2.2 AA contrast; visible focus rings; every control is a button or input with a label.
 - Keyboard: Space plays or pauses, ← and → seek 10 s, N next, P previous (outside text fields).
-- In Cinema, Super+M shows the Panel with focus and hides it again (see layouts.md).
+- In Cinema, the Panel key (Super+M; Ctrl+Alt+M on Windows) shows the Panel with focus and
+  hides it again (see layouts.md).
 - Reduced motion: no transitions.

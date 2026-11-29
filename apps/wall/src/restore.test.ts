@@ -16,6 +16,7 @@ import {
   isPearRunning,
   layoutStep,
   panelByHandStep,
+  shortcutStep,
   restore,
   roleStep,
   startPearStep,
@@ -612,5 +613,47 @@ describe('restore, windows placed by hand (wall.md, Restore)', () => {
     const system = byHand(null)
     system.files.delete('/usr/bin/google-chrome')
     expect(await panelByHandStep(system)).toMatchObject({ step: 'panel', ok: false })
+  })
+})
+
+/** A Windows machine whose every command answers `answer`. */
+const onWindows = (answer: { code: number; stdout: string; stderr: string }): Fake => {
+  const system = fake({ repoRoot: 'C:\\repo' })
+  system.platform = { os: 'win32', home: 'C:\\Users\\w', env: {} }
+  system.run = async (command, args) => {
+    system.runs.push([command, ...args].join(' '))
+    return answer
+  }
+  return system
+}
+
+describe('shortcutStep (wall.md, Panel)', () => {
+  it('keeps the Start-menu shortcut that runs the launcher with panel on Ctrl+Alt+M', async () => {
+    const system = onWindows({ code: 0, stdout: 'created\r\n', stderr: '' })
+    expect(await shortcutStep(system)).toEqual({ step: 'shortcut', ok: true, detail: 'created' })
+    expect(system.runs).toEqual([
+      'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\repo\\bin\\panel-shortcut.ps1 -Launcher C:\\repo\\bin\\better-youtube-music.cmd',
+    ])
+    const present = onWindows({ code: 0, stdout: 'present\r\n', stderr: '' })
+    expect((await shortcutStep(present)).detail).toBe('present')
+  })
+
+  it('fails with what PowerShell said', async () => {
+    const system = onWindows({ code: 1, stdout: '', stderr: 'Access denied\r\n' })
+    expect(await shortcutStep(system)).toEqual({
+      step: 'shortcut',
+      ok: false,
+      detail: 'the Start-menu shortcut could not be written: Access denied',
+    })
+  })
+
+  it('is a step of restore on Windows only', async () => {
+    const logs: string[] = []
+    await restore(fake({ pearRunning: false }), (event) => logs.push(event))
+    expect(logs.some((event) => event.startsWith('shortcut'))).toBe(false)
+    const windows = onWindows({ code: 0, stdout: 'present', stderr: '' })
+    const windowsLogs: string[] = []
+    await restore(windows, (event) => windowsLogs.push(event))
+    expect(windowsLogs).toContain('shortcut ok')
   })
 })

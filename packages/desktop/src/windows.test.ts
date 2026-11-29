@@ -110,6 +110,10 @@ const fakeWin32 = () => {
       return state.acceptFocus
     },
     cursor: () => state.cursor,
+    allowForegroundToAny: () => {
+      calls.push('allowForegroundToAny')
+      return state.acceptFocus
+    },
     windowRect: () => ({ x: 0, y: 0, width: 0, height: 0 }),
   }
   const logs: unknown[] = []
@@ -194,6 +198,15 @@ describe('createWindowsDesktop (architecture.md, Platforms: windows)', () => {
     expect(await desktop.activeWindow()).toBeNull()
   })
 
+  it('lends the right to take the foreground to any program, logging a refusal', async () => {
+    const { desktop, calls, state, logs } = fakeWin32()
+    await desktop.lendFocus()
+    expect(calls).toEqual(['allowForegroundToAny'])
+    state.acceptFocus = false
+    await desktop.lendFocus()
+    expect(logs).toEqual([['desktop.focus.lend.refused', {}]])
+  })
+
   it('compares ids by value, and reads the pointer', async () => {
     const { desktop, state } = fakeWin32()
     expect(desktop.isSameWindow('0x030', '0x30')).toBe(true)
@@ -221,6 +234,7 @@ const createEmpty = () => {
     foreground: () => 0,
     setForeground: () => false,
     cursor: () => null,
+    allowForegroundToAny: () => false,
     windowRect: () => null,
   }
   return { desktop: createWindowsDesktop(empty, () => undefined) }

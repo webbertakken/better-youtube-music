@@ -64,6 +64,21 @@ jobs:
       - name: Restore again through the launcher, which changes nothing
         shell: cmd
         run: bin\better-youtube-music.cmd restore
+      - name: The Panel key's shortcut
+        shell: pwsh
+        run: |
+          $path = Join-Path ([Environment]::GetFolderPath('Programs')) 'Better YouTube Music panel.lnk'
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+          "$($shortcut.TargetPath) $($shortcut.Arguments) $($shortcut.Hotkey)"
+          if ($shortcut.Hotkey -ne 'Alt+Ctrl+M') { throw 'the shortcut has no Ctrl+Alt+M' }
+      - name: Press the Panel key; the bridge answers outside Cinema
+        shell: pwsh
+        run: |
+          node scripts/windows-desktop-e2e.ts --press-panel-key
+          Start-Sleep -Seconds 8
+          $log = Get-Content "$env:USERPROFILE\.pm2\logs\better-youtube-music-bridge-out.log"
+          $log | Select-String 'panel\.' | Select-Object -Last 3
+          if (-not ($log | Select-String 'panel.refused reason="not cinema"')) { throw 'the Panel key never reached the bridge' }
       - name: Windows on the desktop
         if: always()
         run: node scripts/windows-desktop-e2e.ts --list

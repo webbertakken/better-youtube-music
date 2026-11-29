@@ -11,6 +11,8 @@ const GWL_EXSTYLE = -20
 const MONITORINFOF_PRIMARY = 0x1
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
+/** Any process: the program the Panel key started cannot know the bridge's. */
+const ASFW_ANY = 0xffffffff
 const TITLE_CHARS = 512
 const PATH_CHARS = 1024
 
@@ -72,6 +74,9 @@ export const loadWin32 = (): Win32 => {
   const GetForegroundWindow = user32.func('intptr __stdcall GetForegroundWindow()')
   const SetForegroundWindow = user32.func('bool __stdcall SetForegroundWindow(intptr hwnd)')
   const GetCursorPos = user32.func('bool __stdcall GetCursorPos(_Out_ POINT *point)')
+  const AllowSetForegroundWindow = user32.func(
+    'bool __stdcall AllowSetForegroundWindow(uint32 pid)',
+  )
   const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr hwnd, _Out_ RECT *rect)')
 
   // Physical pixels everywhere, as the monitors and Settings count them.
@@ -147,6 +152,7 @@ export const loadWin32 = (): Win32 => {
       const point = { x: 0, y: 0 }
       return GetCursorPos(point) ? { x: point.x, y: point.y } : null
     },
+    allowForegroundToAny: () => AllowSetForegroundWindow(ASFW_ANY) as boolean,
     windowRect: (hwnd) => {
       const rect = { left: 0, top: 0, right: 0, bottom: 0 }
       return GetWindowRect(hwnd, rect) ? areaOf(rect) : null
