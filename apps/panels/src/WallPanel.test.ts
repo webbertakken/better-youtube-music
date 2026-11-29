@@ -29,6 +29,21 @@ describe('WallPanel', () => {
     ).toEqual(['Browse', 'Playing now'])
   })
 
+  it('tells Settings when windows are placed by hand', async () => {
+    render(WallPanel, {
+      player: IDLE_PLAYER,
+      queue: QUEUE,
+      library: LIBRARY,
+      pins: [],
+      settings: SETTINGS,
+      screens: [],
+      placement: 'manual',
+      onCommand: vi.fn(),
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.getByText(/Windows are placed by hand on this platform/u)).toBeInTheDocument()
+  })
+
   it('opens Settings in place of the contents, and returns focus to the cog on Done', async () => {
     render(WallPanel, {
       player: IDLE_PLAYER,

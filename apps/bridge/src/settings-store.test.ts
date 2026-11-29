@@ -18,12 +18,12 @@ type Harness = {
   state: ReturnType<typeof createWallState>
   written: string[]
   logs: unknown[]
-  screens: Screen[]
+  screens: Screen[] | null
   failWrite: boolean
   store: ReturnType<typeof createSettingsStore>
 }
 
-const setup = (text: string | null, screens: Screen[] = DESK): Harness => {
+const setup = (text: string | null, screens: Screen[] | null = DESK): Harness => {
   const state = createWallState()
   const written: string[] = []
   const logs: unknown[] = []
@@ -40,7 +40,7 @@ const setup = (text: string | null, screens: Screen[] = DESK): Harness => {
         if (harness.failWrite) throw new Error('disk full')
         written.push(next)
       },
-      listScreens: async (): Promise<Screen[]> => harness.screens,
+      listScreens: async (): Promise<Screen[] | null> => harness.screens,
       log: (event, fields) => logs.push(fields === undefined ? [event] : [event, fields]),
     }),
   }
@@ -139,5 +139,26 @@ describe('createSettingsStore', () => {
       error: 'the settings could not be saved',
     })
     expect(harness.logs).toContainEqual(['settings.save.failed', { detail: 'Error: disk full' }])
+  })
+})
+
+describe('createSettingsStore, with the screens unknown (windows placed by hand)', () => {
+  it('keeps the stored layout as stored, and saves a change of columns', async () => {
+    const stored: Settings = {
+      ...WHOLE,
+      wholeScreen: { screen: 'HDMI-9', style: 'cinema' },
+      multiScreen: { roles: { 'HDMI-9': 'player' } },
+    }
+    const { store, state, logs, written } = setup(settingsText(stored), null)
+    await store.load()
+    await store.refreshScreens()
+    expect(state.screens()).toEqual([])
+    expect(state.settings()).toEqual(stored)
+    expect(await store.save({ ...stored, separateColumns: false })).toEqual({ ok: true })
+    expect(written).toEqual([settingsText({ ...stored, separateColumns: false })])
+    expect(logs).toEqual([
+      ['settings.loaded', { mode: 'whole-screen' }],
+      ['settings.saved', { mode: 'whole-screen' }],
+    ])
   })
 })

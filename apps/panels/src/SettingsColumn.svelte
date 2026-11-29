@@ -5,6 +5,7 @@
     type HiddenKind,
     NOTHING_HIDDEN,
     type LayoutMode,
+    type Placement,
     MULTI_SCREEN_MIN,
     type Screen,
     type ScreenRole,
@@ -24,11 +25,13 @@
     screens: readonly Screen[]
     /** What is hidden from music, and how it syncs. */
     hidden?: Hidden
+    /** `manual`: the platform cannot place windows, so there are no layouts to pick. */
+    placement?: Placement
     onCommand: (command: Command) => void
     onDone: () => void
   }
 
-  let { settings, screens, hidden = NOTHING_HIDDEN, onCommand, onDone }: Props = $props()
+  let { settings, screens, hidden = NOTHING_HIDDEN, placement = 'automatic', onCommand, onDone }: Props = $props()
 
   const KIND_LABELS: Readonly<Record<HiddenKind, string>> = { playlist: 'Playlist', video: 'Song or video' }
   const hiddenItems = $derived([
@@ -75,6 +78,9 @@
     <div class="body">
       <section aria-labelledby="layout-heading">
         <h3 id="layout-heading">Layout</h3>
+        {#if placement === 'manual'}
+          <p class="hint">Windows are placed by hand on this platform: move the video and the panel where you like.</p>
+        {:else}
         <Segmented
           label="Layout"
           options={MODES}
@@ -135,6 +141,7 @@
               </li>
             {/each}
           </ul>
+        {/if}
         {/if}
       </section>
 

@@ -159,6 +159,10 @@ export type BridgeMessage =
   | { readonly type: 'screens'; readonly screens: readonly Screen[] }
   | { readonly type: 'panel-visibility'; readonly visibility: PanelVisibility }
   | { readonly type: 'hidden'; readonly hidden: Hidden }
+  | { readonly type: 'placement'; readonly placement: Placement }
+
+/** Whether the platform places the windows (`automatic`) or leaves them to the operator (`manual`). */
+export type Placement = 'automatic' | 'manual'
 
 /** Outside Cinema the Panel always shows; in Cinema it is shown over the Player or hidden below it. */
 export type PanelVisibility = 'always' | 'shown' | 'hidden'
@@ -169,7 +173,7 @@ export const CINEMA_IDLE_MS = 8_000
 /** The Panel's window title: how `restore` and the bridge find its window. */
 export const PANEL_WINDOW_TITLE = 'Better YouTube Music · Queue'
 
-/** A rectangle on the X11 screen, in pixels: where a panel asks Pear's window to stand. */
+/** A rectangle on the desktop, in pixels: where a window stands (a panel asks Pear's window to stand there). */
 export type ScreenArea = {
   readonly x: number
   readonly y: number
@@ -238,7 +242,7 @@ export type WholeScreenStyle = 'cinema'
 
 export type ScreenRole = 'player' | 'panel' | 'off'
 
-/** A connected monitor, as `xrandr --listmonitors` names it. */
+/** A connected monitor, as the desktop names it (on X11, `xrandr --listmonitors`). */
 export type Screen = {
   readonly name: string
   readonly x: number

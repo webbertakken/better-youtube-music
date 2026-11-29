@@ -204,3 +204,23 @@ describe('resolveSettingsText', () => {
     })
   })
 })
+
+describe('resolveSettings with the screens unknown (architecture.md, Platforms: manual)', () => {
+  it('keeps the stored layout as stored, checking only its shape', () => {
+    const stored: Settings = {
+      ...DEFAULTS,
+      mode: 'multi-screen',
+      halfScreen: { ...DEFAULTS.halfScreen, screen: 'HDMI-9' },
+      multiScreen: { roles: { 'HDMI-9': 'player' } },
+      separateColumns: false,
+    }
+    expect(resolveSettings(stored, null)).toEqual({ settings: stored, problems: [] })
+    expect(resolveSettings({ ...stored, halfScreen: { screen: 3 } }, null).problems).toEqual([
+      { part: 'halfScreen', reason: 'screen is not a screen name' },
+    ])
+  })
+
+  it('takes the defaults without screens when nothing is stored', () => {
+    expect(resolveSettingsText(null, null).settings).toEqual(defaultSettings([]))
+  })
+})

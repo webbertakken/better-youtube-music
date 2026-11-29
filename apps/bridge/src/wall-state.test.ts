@@ -41,6 +41,7 @@ describe('createWallState', () => {
       { type: 'screens', screens: [] },
       { type: 'panel-visibility', visibility: 'always' },
       { type: 'hidden', hidden: NOTHING_HIDDEN },
+      { type: 'placement', placement: 'automatic' },
     ])
   })
 
@@ -65,6 +66,8 @@ describe('createWallState', () => {
     state.setPanelVisibility('always')
     state.setPanelVisibility('hidden')
     state.setHidden({ ...NOTHING_HIDDEN, sync: 'off' })
+    state.setPlacement('automatic')
+    state.setPlacement('manual')
     unsubscribe()
     state.setPear('offline')
 
@@ -78,7 +81,9 @@ describe('createWallState', () => {
       'screens',
       'panel-visibility',
       'hidden',
+      'placement',
     ])
+    expect(state.placement()).toBe('manual')
     expect(state.hidden().sync).toBe('off')
     expect(state.panelVisibility()).toBe('hidden')
     expect(state.settings().separateColumns).toBe(false)

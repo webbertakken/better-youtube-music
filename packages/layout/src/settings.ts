@@ -17,6 +17,9 @@ export type SettingsPart = 'file' | keyof Settings
 
 export type SettingsProblem = { readonly part: SettingsPart; readonly reason: string }
 
+/** The connected screens, or null when the platform cannot tell (windows placed by hand). */
+export type KnownScreens = readonly Screen[] | null
+
 export type ResolvedSettings = {
   readonly settings: Settings
   readonly problems: readonly SettingsProblem[]
@@ -53,13 +56,16 @@ const stage = (screens: readonly Screen[]): Record<string, ScreenRole> => {
     : { [player]: 'player', [panel.name]: 'panel' }
 }
 
-export const defaultSettings = (screens: readonly Screen[]): Settings => ({
-  mode: 'half-screen',
-  halfScreen: { screen: homeScreen(screens), side: 'left', order: 'player-first', place: 'left' },
-  wholeScreen: { screen: homeScreen(screens), style: 'cinema' },
-  multiScreen: { roles: stage(screens) },
-  separateColumns: true,
-})
+export const defaultSettings = (screens: KnownScreens): Settings => {
+  const known = screens ?? []
+  return {
+    mode: 'half-screen',
+    halfScreen: { screen: homeScreen(known), side: 'left', order: 'player-first', place: 'left' },
+    wholeScreen: { screen: homeScreen(known), style: 'cinema' },
+    multiScreen: { roles: stage(known) },
+    separateColumns: true,
+  }
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -71,17 +77,22 @@ type PartRead<T> =
 const read = <T>(value: T): PartRead<T> => ({ ok: true, value })
 const refuse = <T>(reason: string): PartRead<T> => ({ ok: false, reason })
 
-const isConnected = (screens: readonly Screen[], name: string): boolean =>
-  screens.some((each) => each.name === name)
+/** Unknown screens hold any name: nothing can be checked. */
+const isConnected = (screens: KnownScreens, name: string): boolean =>
+  screens === null || screens.some((each) => each.name === name)
 
-const readScreen = (screens: readonly Screen[], name: unknown): PartRead<string> => {
+/** Too few screens for Multi-screen; unknown screens are not too few. */
+const tooFewForMultiScreen = (screens: KnownScreens): boolean =>
+  screens !== null && screens.length < MULTI_SCREEN_MIN
+
+const readScreen = (screens: KnownScreens, name: unknown): PartRead<string> => {
   if (typeof name !== 'string') return refuse('screen is not a screen name')
   return isConnected(screens, name) ? read(name) : refuse(`${name} is not connected`)
 }
 
 const readHalfScreen = (
   value: unknown,
-  screens: readonly Screen[],
+  screens: KnownScreens,
 ): PartRead<Settings['halfScreen']> => {
   if (!isRecord(value)) return refuse('not an object')
   const screen = readScreen(screens, value['screen'])
@@ -103,7 +114,7 @@ const readHalfScreen = (
 
 const readWholeScreen = (
   value: unknown,
-  screens: readonly Screen[],
+  screens: KnownScreens,
 ): PartRead<Settings['wholeScreen']> => {
   if (!isRecord(value)) return refuse('not an object')
   const screen = readScreen(screens, value['screen'])
@@ -116,7 +127,7 @@ const readWholeScreen = (
 
 const readMultiScreen = (
   value: unknown,
-  screens: readonly Screen[],
+  screens: KnownScreens,
 ): PartRead<Settings['multiScreen']> => {
   if (!isRecord(value)) return refuse('not an object')
   const roles = value['roles']
@@ -128,8 +139,8 @@ const readMultiScreen = (
     if (!isConnected(screens, name)) return refuse(`${name} is not connected`)
     if (role !== 'off') kept[name] = role as ScreenRole
   }
-  // With one screen there is no Multi-screen to complete: the mode falls back instead.
-  if (screens.length < MULTI_SCREEN_MIN) return read({ roles: kept })
+  // With one screen there is no Multi-screen to complete: the mode falls back instead. Unknown screens: as stored.
+  if (screens === null || tooFewForMultiScreen(screens)) return read({ roles: kept })
   const held = Object.values(kept)
   for (const role of ['player', 'panel'] as const) {
     const count = held.filter((each) => each === role).length
@@ -142,9 +153,9 @@ const readMultiScreen = (
 const readSwitch = (value: unknown): PartRead<boolean> =>
   typeof value === 'boolean' ? read(value) : refuse('not on or off')
 
-const readMode = (value: unknown, screens: readonly Screen[]): PartRead<LayoutMode> => {
+const readMode = (value: unknown, screens: KnownScreens): PartRead<LayoutMode> => {
   if (!MODES.includes(value as LayoutMode)) return refuse('unknown mode')
-  return value === 'multi-screen' && screens.length < MULTI_SCREEN_MIN
+  return value === 'multi-screen' && tooFewForMultiScreen(screens)
     ? refuse('multi-screen needs two screens')
     : read(value as LayoutMode)
 }
@@ -153,7 +164,7 @@ const readMode = (value: unknown, screens: readonly Screen[]): PartRead<LayoutMo
  * Stored settings checked against the connected screens. A part that is missing or wrong falls back to its default
  * alone; each wrong part is a problem. Nothing stored (`undefined`) is the defaults, without problems.
  */
-export const resolveSettings = (value: unknown, screens: readonly Screen[]): ResolvedSettings => {
+export const resolveSettings = (value: unknown, screens: KnownScreens): ResolvedSettings => {
   const defaults = defaultSettings(screens)
   if (value === undefined) return { settings: defaults, problems: [] }
   if (!isRecord(value))
@@ -177,7 +188,7 @@ export const resolveSettings = (value: unknown, screens: readonly Screen[]): Res
 /** The settings file's text resolved: no file is the defaults; text that is not JSON is a `file` problem. */
 export const resolveSettingsText = (
   text: string | null,
-  screens: readonly Screen[],
+  screens: KnownScreens,
 ): ResolvedSettings => {
   if (text === null) return resolveSettings(undefined, screens)
   try {

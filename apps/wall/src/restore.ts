@@ -1,28 +1,16 @@
 import type { Log } from '@better-youtube-music/log'
 import { join } from 'node:path'
-import {
-  BRIDGE_PORT,
-  PANEL_WINDOW_TITLE,
-  PEAR_DEVTOOLS_PORT,
-} from '@better-youtube-music/contracts'
+import { BRIDGE_PORT, PEAR_DEVTOOLS_PORT, type ScreenArea } from '@better-youtube-music/contracts'
 import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
+import type { ControlledDesktop, Stacking, WindowRole } from '@better-youtube-music/desktop'
+import { type Arrangement, arrange, resolveSettingsText } from '@better-youtube-music/layout'
 import {
-  type Rect,
-  type Stacking,
-  type WindowInfo,
-  isMinimised,
-  isPearWindow,
-  listWindows,
-  placeWindow,
-  stackWindow,
-  unminimiseWindow,
-} from '@better-youtube-music/desktop'
-import {
-  type Arrangement,
-  arrange,
-  parseScreens,
-  resolveSettingsText,
-} from '@better-youtube-music/layout'
+  PROGRAM_VARIABLES,
+  type Program,
+  appFiles,
+  pearProcessProbe,
+  programCandidates,
+} from '@better-youtube-music/platform'
 import type { System } from './system.ts'
 
 export type StepOutcome = { readonly step: string; readonly ok: boolean; readonly detail: string }
@@ -35,7 +23,6 @@ export const PEAR_ARGS = [
   `--remote-debugging-port=${PEAR_DEVTOOLS_PORT}`,
   '--remote-debugging-address=127.0.0.1',
 ]
-const PEAR_PROCESS = 'youtube-music'
 const CLIENT_ID_BYTES = 24
 const SECRET_BYTES = 32
 const PRIVATE_FILE = 0o600
@@ -45,20 +32,29 @@ export const PEAR_START_TIMEOUT_MS = 30_000
 /** A new Chrome window appears within a few seconds. */
 export const WINDOW_TIMEOUT_MS = 15_000
 export const POLL_MS = 250
-/** The windows `restore` places: Pear is the Player, the queue panel the Panel. */
-export type Role = 'player' | 'panel'
-
+/** The files `restore` reads and writes: the platform's, and the repository's own. */
 export const paths = (system: System) => {
-  const config = join(system.home, '.config', 'better-youtube-music')
+  const files = appFiles(system.platform)
   return {
-    clientId: join(config, 'pear-client-id'),
-    chromeProfile: join(config, 'chrome'),
-    settings: join(config, 'settings.json'),
-    pearConfig: join(system.home, '.config', 'YouTube Music', 'config.json'),
-    pearBinary: join(system.home, '.local', 'bin', 'pear-desktop'),
+    clientId: files.clientId,
+    chromeProfile: files.chromeProfile,
+    settings: files.settings,
+    pearConfig: files.pearConfigFile,
     theme: join(system.repoRoot, 'assets', 'cinema.css'),
     panelsIndex: join(system.repoRoot, 'apps', 'panels', 'dist', 'index.html'),
   }
+}
+
+/** The first of the program's candidates that exists, or what was looked for. */
+export const findProgram = async (
+  system: System,
+  program: Program,
+): Promise<{ readonly found: string } | { readonly missing: string }> => {
+  const candidates = programCandidates(system.platform, program)
+  for (const candidate of candidates)
+    if (await system.exists(candidate)) return { found: candidate }
+  const where = candidates.length === 0 ? 'nowhere to look' : `not at ${candidates.join(', ')}`
+  return { missing: `${where}: install it, or set ${PROGRAM_VARIABLES[program]} to its program` }
 }
 
 const ok = (step: string, detail: string): StepOutcome => ({ step, ok: true, detail })
@@ -76,8 +72,10 @@ const waitFor = async (
   return false
 }
 
-export const isPearRunning = async (system: System): Promise<boolean> =>
-  (await system.run('pgrep', ['-x', PEAR_PROCESS])).code === 0
+export const isPearRunning = async (system: System): Promise<boolean> => {
+  const probe = pearProcessProbe(system.platform.os)
+  return probe.isRunning(await system.run(probe.command, probe.args))
+}
 
 export const ensureClientId = async (
   system: System,
@@ -126,11 +124,10 @@ export const startPearStep = async (system: System): Promise<StepOutcome> => {
           'Pear runs without its DevTools port, so playlists are out of reach: quit Pear, then restore again',
         )
   }
-  const { pearBinary } = paths(system)
   if (!(await isPearRunning(system))) {
-    if (!(await system.exists(pearBinary)))
-      return failed('pear', `${pearBinary} is missing: run ~/install.sh`)
-    system.spawnDetached(pearBinary, PEAR_ARGS)
+    const pear = await findProgram(system, 'pear')
+    if ('missing' in pear) return failed('pear', `Pear is ${pear.missing}`)
+    system.spawnDetached(pear.found, PEAR_ARGS)
   }
   return (await waitFor(system, PEAR_START_TIMEOUT_MS, pearUp))
     ? ok('pear', 'started')
@@ -180,56 +177,56 @@ export const ensureBridgeStep = async (system: System): Promise<StepOutcome> => 
     : failed('bridge', `the bridge did not answer; see ~/.pm2/logs/${BRIDGE_PROCESS}-error.log`)
 }
 
-const windowsOf = (system: System): Promise<WindowInfo[]> =>
-  listWindows(system.run, system.hostname)
-
-export const findRoleWindow = (windows: readonly WindowInfo[], role: Role): WindowInfo | null =>
-  windows.find((window) =>
-    role === 'player' ? isPearWindow(window) : window.title.endsWith(PANEL_WINDOW_TITLE),
-  ) ?? null
-
-/** Opens the Panel: the queue page in a Chrome app window of its own profile. */
-const launchPanel = (system: System, rect: Rect): void => {
+/**
+ * Opens the Panel: the queue page in a Chrome app window of its own profile, at `area` when the platform places
+ * windows. Answers why it could not.
+ */
+const launchPanel = async (system: System, area: ScreenArea | null): Promise<string | null> => {
+  const chrome = await findProgram(system, 'chrome')
+  if ('missing' in chrome) return `Chrome is ${chrome.missing}`
   const files = paths(system)
-  system.spawnDetached('google-chrome', [
+  system.spawnDetached(chrome.found, [
     `--user-data-dir=${files.chromeProfile}`,
     '--class=better-youtube-music',
     '--no-first-run',
     '--no-default-browser-check',
-    `--window-position=${rect.x},${rect.y}`,
-    `--window-size=${rect.width},${rect.height}`,
+    ...(area === null
+      ? []
+      : [`--window-position=${area.x},${area.y}`, `--window-size=${area.width},${area.height}`]),
     `--app=${BRIDGE_URL}/#/queue`,
   ])
+  return null
 }
-
-const place = (system: System, window: WindowInfo, rect: Rect): Promise<void> =>
-  placeWindow(system.run, window.id, rect)
 
 /** Places a role's window, opening it when missing, then stacks it: the Cinema Panel waits below the Player. */
 export const roleStep = async (
   system: System,
-  role: Role,
-  rect: Rect,
+  desktop: ControlledDesktop,
+  role: WindowRole,
+  area: ScreenArea,
   stacking: Stacking = 'normal',
 ): Promise<StepOutcome> => {
-  let window = findRoleWindow(await windowsOf(system), role)
+  let window = await desktop.findWindow(role)
   if (window === null) {
     // Pear is started by its own step; its window maps a moment after its API answers.
-    if (role === 'panel') launchPanel(system, rect)
+    if (role === 'panel') {
+      const problem = await launchPanel(system, area)
+      if (problem !== null) return failed(role, problem)
+    }
     const appeared = await waitFor(system, WINDOW_TIMEOUT_MS, async () => {
-      window = findRoleWindow(await windowsOf(system), role)
+      window = await desktop.findWindow(role)
       return window !== null
     })
     if (!appeared || window === null)
       return failed(role, `no window appeared within ${WINDOW_TIMEOUT_MS / 1000} s`)
   }
-  await place(system, window, rect)
+  await desktop.placeWindow(window, area)
   // A minimised window keeps its place unseen: bring it back (the focus returns at once).
-  const minimised = await isMinimised(system.run, window.id)
-  if (minimised) await unminimiseWindow(system.run, window.id)
-  await stackWindow(system.run, window.id, stacking)
+  const minimised = await desktop.isMinimised(window)
+  if (minimised) await desktop.unminimiseWindow(window)
+  await desktop.stackWindow(window, stacking)
   const notes = [
-    `placed at ${rect.width}×${rect.height}+${rect.x}+${rect.y}`,
+    `placed at ${area.width}×${area.height}+${area.x}+${area.y}`,
     ...(minimised ? ['unminimised'] : []),
     ...(stacking === 'normal' ? [] : [`stacked ${stacking}`]),
   ]
@@ -239,9 +236,10 @@ export const roleStep = async (
 /** The operator's settings against the connected screens; each part that falls back is logged. */
 export const layoutStep = async (
   system: System,
+  desktop: ControlledDesktop,
   log: Log,
 ): Promise<{ outcome: StepOutcome; arrangement: Arrangement | null }> => {
-  const screens = parseScreens((await system.run('xrandr', ['--listmonitors'])).stdout)
+  const screens = await desktop.listScreens()
   const { settings, problems } = resolveSettingsText(
     await system.readText(paths(system).settings),
     screens,
@@ -254,6 +252,24 @@ export const layoutStep = async (
         arrangement,
       }
     : { outcome: ok('layout', settings.mode), arrangement }
+}
+
+/** How many panels the bridge has connected; null when it does not say. */
+const connectedPanels = async (system: System): Promise<number | null> => {
+  const text = await system.getText(`${BRIDGE_URL}/api/health`)
+  try {
+    const { panels } = JSON.parse(text ?? '') as { panels?: unknown }
+    return typeof panels === 'number' ? panels : null
+  } catch {
+    return null
+  }
+}
+
+/** Where windows are placed by hand: the Panel is opened when none is connected, and nothing is placed. */
+export const panelByHandStep = async (system: System): Promise<StepOutcome> => {
+  if (((await connectedPanels(system)) ?? 0) > 0) return ok('panel', 'open, placed by hand')
+  const problem = await launchPanel(system, null)
+  return problem === null ? ok('panel', 'opened, placed by hand') : failed('panel', problem)
 }
 
 /** Brings the wall to its state from whatever state it is in. Every step runs; any failure fails the whole. */
@@ -271,22 +287,29 @@ export const restore = async (system: System, log: Log): Promise<boolean> => {
   const pear = record(await startPearStep(system))
   record(await ensureBridgeStep(system))
 
-  const { outcome: layout, arrangement } = await layoutStep(system, log)
-  record(layout)
-  if (arrangement !== null) {
-    record(
-      pear.ok
-        ? await roleStep(system, 'player', arrangement.player)
-        : failed('player', 'skipped: Pear is not running'),
-    )
-    record(
-      await roleStep(
-        system,
-        'panel',
-        arrangement.panel,
-        arrangement.panelOnDemand ? 'below' : 'normal',
-      ),
-    )
+  const { desktop } = system
+  if (desktop.placement === 'manual') {
+    record(ok('layout', 'placed by hand'))
+    record(await panelByHandStep(system))
+  } else {
+    const { outcome: layout, arrangement } = await layoutStep(system, desktop, log)
+    record(layout)
+    if (arrangement !== null) {
+      record(
+        pear.ok
+          ? await roleStep(system, desktop, 'player', arrangement.player)
+          : failed('player', 'skipped: Pear is not running'),
+      )
+      record(
+        await roleStep(
+          system,
+          desktop,
+          'panel',
+          arrangement.panel,
+          arrangement.panelOnDemand ? 'below' : 'normal',
+        ),
+      )
+    }
   }
 
   const failures = outcomes.filter((each) => !each.ok).length

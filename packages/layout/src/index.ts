@@ -1,7 +1,7 @@
 export { type Arrangement, arrange, halfScreenArea, quarter } from './arrangement.ts'
-export { parseScreens } from './screens.ts'
 export {
   DEFAULT_SCREEN,
+  type KnownScreens,
   type ResolvedSettings,
   type SettingsPart,
   type SettingsProblem,

@@ -1,16 +1,5 @@
-import { PANEL_WINDOW_TITLE } from '@better-youtube-music/contracts'
-import {
-  type Point,
-  type Rect,
-  type Run,
-  isSameWindow,
-  listWindows,
-  raiseWindow,
-  readActiveWindow,
-  readPointer,
-  readStacking,
-  stackWindow,
-} from '@better-youtube-music/desktop'
+import type { ScreenArea } from '@better-youtube-music/contracts'
+import type { Desktop, Point } from '@better-youtube-music/desktop'
 import { type Arrangement, arrange } from '@better-youtube-music/layout'
 import type { Log } from '@better-youtube-music/log'
 import type { WallState } from './wall-state.ts'
@@ -21,7 +10,7 @@ export const POINTER_POLL_MS = 150
 export const EDGE_BAND_PX = 2
 /** Staying on the edge this long is resting there, not passing by. */
 export const EDGE_REST_MS = 400
-/** X11 is the truth: `restore` and the window manager restack the Panel behind the bridge's back. */
+/** The desktop is the truth: `restore` and the window manager restack the Panel behind the bridge's back. */
 export const VISIBILITY_SYNC_MS = 2_000
 
 export type CinemaOutcome =
@@ -29,8 +18,7 @@ export type CinemaOutcome =
   | { readonly ok: false; readonly status: number; readonly error: string }
 
 export type CinemaPanelOptions = {
-  readonly run: Run
-  readonly host: string
+  readonly desktop: Desktop
   readonly state: WallState
   readonly log: Log
 }
@@ -63,19 +51,41 @@ const POINTER_OVER: CinemaOutcome = {
   status: 409,
   error: 'The pointer is over the Panel',
 }
+const PLACED_BY_HAND: CinemaOutcome = {
+  ok: false,
+  status: 409,
+  error: 'Windows are placed by hand on this platform',
+}
 const DONE: CinemaOutcome = { ok: true }
 
-const inside = ({ x, y }: Point, rect: Rect): boolean =>
-  x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
+const inside = ({ x, y }: Point, area: ScreenArea): boolean =>
+  x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
 
-const onBottomEdge = (point: Point, player: Rect): boolean =>
+const onBottomEdge = (point: Point, player: ScreenArea): boolean =>
   inside(point, { ...player, y: player.y + player.height - EDGE_BAND_PX, height: EDGE_BAND_PX })
+
+/** Where windows are placed by hand there is no Panel on demand: it always shows, and asking is refused. */
+const manualCinemaPanel = (state: WallState, log: Log): CinemaPanel => {
+  const refuse = async (): Promise<CinemaOutcome> => {
+    log('panel.refused', { reason: 'placed by hand' })
+    return PLACED_BY_HAND
+  }
+  return {
+    toggle: refuse,
+    hide: refuse,
+    tick: async () => undefined,
+    sync: async () => state.setPanelVisibility('always'),
+    start: () => undefined,
+    stop: () => undefined,
+  }
+}
 
 /**
  * The Cinema Panel: stacked below the full-screen Player while hidden, above it while shown. No window is
  * minimised, and the Panel takes focus only when Super+M asks; the focus goes back when it hides.
  */
-export const createCinemaPanel = ({ run, host, state, log }: CinemaPanelOptions): CinemaPanel => {
+export const createCinemaPanel = ({ desktop, state, log }: CinemaPanelOptions): CinemaPanel => {
+  if (desktop.placement === 'manual') return manualCinemaPanel(state, log)
   let focusOwner: string | null = null
   let restingSince: number | null = null
   let armed = true
@@ -87,29 +97,27 @@ export const createCinemaPanel = ({ run, host, state, log }: CinemaPanelOptions)
     return arrangement?.panelOnDemand === true ? arrangement : null
   }
 
-  const panelWindow = async (): Promise<string | null> =>
-    (await listWindows(run, host)).find((window) => window.title.endsWith(PANEL_WINDOW_TITLE))
-      ?.id ?? null
+  const panelWindow = (): Promise<string | null> => desktop.findWindow('panel')
 
   const show = async (panel: string, by: 'shortcut' | 'pointer'): Promise<void> => {
     const focus = by === 'shortcut'
     if (focus) {
-      const active = await readActiveWindow(run)
-      focusOwner = active !== null && !isSameWindow(active, panel) ? active : null
+      const active = await desktop.activeWindow()
+      focusOwner = active !== null && !desktop.isSameWindow(active, panel) ? active : null
     }
-    await stackWindow(run, panel, 'above')
-    if (focus) await raiseWindow(run, panel)
+    await desktop.stackWindow(panel, 'above')
+    if (focus) await desktop.focusWindow(panel)
     state.setPanelVisibility('shown')
     log('panel.shown', { by, focus })
   }
 
   const hideWindow = async (panel: string, by: 'shortcut' | 'idle'): Promise<void> => {
-    await stackWindow(run, panel, 'below')
+    await desktop.stackWindow(panel, 'below')
     const owner = focusOwner
     focusOwner = null
-    const active = await readActiveWindow(run)
-    const focusReturned = owner !== null && active !== null && isSameWindow(active, panel)
-    if (focusReturned) await raiseWindow(run, owner)
+    const active = await desktop.activeWindow()
+    const focusReturned = owner !== null && active !== null && desktop.isSameWindow(active, panel)
+    if (focusReturned) await desktop.focusWindow(owner)
     state.setPanelVisibility('hidden')
     log('panel.hidden', { by, focusReturned })
   }
@@ -123,7 +131,7 @@ export const createCinemaPanel = ({ run, host, state, log }: CinemaPanelOptions)
     if (cinema() === null) return refuse(OUTSIDE_CINEMA, 'not cinema')
     const panel = await panelWindow()
     if (panel === null) return refuse(NO_WINDOW, 'no window')
-    if ((await readStacking(run, panel)) === 'above') await hideWindow(panel, 'shortcut')
+    if ((await desktop.readStacking(panel)) === 'above') await hideWindow(panel, 'shortcut')
     else await show(panel, 'shortcut')
     return DONE
   }
@@ -133,8 +141,8 @@ export const createCinemaPanel = ({ run, host, state, log }: CinemaPanelOptions)
     if (arrangement === null) return refuse(OUTSIDE_CINEMA, 'not cinema')
     const panel = await panelWindow()
     if (panel === null) return refuse(NO_WINDOW, 'no window')
-    if ((await readStacking(run, panel)) !== 'above') return DONE
-    const pointer = await readPointer(run)
+    if ((await desktop.readStacking(panel)) !== 'above') return DONE
+    const pointer = await desktop.readPointer()
     if (pointer !== null && inside(pointer, arrangement.panel))
       return refuse(POINTER_OVER, 'pointer over the panel')
     await hideWindow(panel, 'idle')
@@ -144,11 +152,11 @@ export const createCinemaPanel = ({ run, host, state, log }: CinemaPanelOptions)
   const restEnded = async (): Promise<void> => {
     const panel = await panelWindow()
     if (panel === null) return log('panel.window.missing')
-    if ((await readStacking(run, panel)) !== 'above') await show(panel, 'pointer')
+    if ((await desktop.readStacking(panel)) !== 'above') await show(panel, 'pointer')
   }
 
   const readEdge = async (arrangement: Arrangement, now: number): Promise<void> => {
-    const pointer = await readPointer(run)
+    const pointer = await desktop.readPointer()
     if (pointer === null || !onBottomEdge(pointer, arrangement.player)) {
       restingSince = null
       armed = true
@@ -176,7 +184,7 @@ export const createCinemaPanel = ({ run, host, state, log }: CinemaPanelOptions)
   const sync = async (): Promise<void> => {
     if (cinema() === null) return state.setPanelVisibility('always')
     const panel = await panelWindow()
-    const shown = panel !== null && (await readStacking(run, panel)) === 'above'
+    const shown = panel !== null && (await desktop.readStacking(panel)) === 'above'
     state.setPanelVisibility(shown ? 'shown' : 'hidden')
   }
 

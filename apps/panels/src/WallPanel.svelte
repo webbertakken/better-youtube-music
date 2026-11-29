@@ -12,6 +12,7 @@
     type Screen,
     type SearchResults,
     type Settings,
+    type Placement,
   } from '@better-youtube-music/contracts'
   import BrowseColumn from './BrowseColumn.svelte'
   import ContentsBar from './ContentsBar.svelte'
@@ -45,6 +46,8 @@
     screens: readonly Screen[]
     /** What is hidden from music, and how it syncs. */
     hidden?: Hidden
+    /** `manual`: windows are placed by hand, so Settings offers no layouts. */
+    placement?: Placement
     onCommand: (command: Command) => void
     loadCollection?: (browseId: string) => Promise<ApiResult<CollectionContents>>
     loadArtist?: (browseId: string) => Promise<ApiResult<ArtistPage>>
@@ -61,6 +64,7 @@
     settings,
     screens,
     hidden = NOTHING_HIDDEN,
+    placement = 'automatic',
     onCommand,
     loadCollection = fetchCollection,
     loadArtist = fetchArtist,
@@ -164,7 +168,7 @@
       />
       <div class="body">
     {#if settingsOpen}
-      <SettingsColumn {settings} {screens} {hidden} {onCommand} onDone={() => (settingsOpen = false)} />
+      <SettingsColumn {settings} {screens} {hidden} {placement} {onCommand} onDone={() => (settingsOpen = false)} />
     {:else}
       <CollectionColumn
         {selected}

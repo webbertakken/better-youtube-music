@@ -10,6 +10,7 @@
     "@better-youtube-music/desktop": "workspace:*",
     "@better-youtube-music/layout": "workspace:*",
     "@better-youtube-music/log": "workspace:*",
-    "@better-youtube-music/pear": "workspace:*"
+    "@better-youtube-music/pear": "workspace:*",
+    "@better-youtube-music/platform": "workspace:*"
   }
 }

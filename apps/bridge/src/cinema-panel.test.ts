@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Run } from '@better-youtube-music/desktop'
+import { MANUAL_DESKTOP, type Run, createX11Desktop } from '@better-youtube-music/desktop'
 import { defaultSettings } from '@better-youtube-music/layout'
 import {
   EDGE_REST_MS,
@@ -60,8 +60,7 @@ const setup = (mode: 'whole-screen' | 'half-screen' = 'whole-screen') => {
   state.setSettings({ ...defaultSettings([DP_2]), mode })
   const logs: unknown[] = []
   const cinema = createCinemaPanel({
-    run,
-    host: 'host',
+    desktop: createX11Desktop(run, 'host'),
     state,
     log: (event, fields) => logs.push([event, fields]),
   })
@@ -280,5 +279,34 @@ describe('cinema panel, visibility', () => {
     const before = x.runs.length
     await vi.advanceTimersByTimeAsync(VISIBILITY_SYNC_MS * 2)
     expect(x.runs).toHaveLength(before)
+  })
+})
+
+describe('cinema panel, where windows are placed by hand', () => {
+  it('refuses to show or hide, reads nothing, and says the Panel always shows', async () => {
+    const state = createWallState()
+    state.setPanelVisibility('hidden')
+    const logs: unknown[] = []
+    const cinema = createCinemaPanel({
+      desktop: MANUAL_DESKTOP,
+      state,
+      log: (event, fields) => logs.push([event, fields]),
+    })
+    const refused = {
+      ok: false,
+      status: 409,
+      error: 'Windows are placed by hand on this platform',
+    }
+    expect(await cinema.toggle()).toEqual(refused)
+    expect(await cinema.hide()).toEqual(refused)
+    await cinema.tick(0)
+    cinema.start()
+    cinema.stop()
+    await cinema.sync()
+    expect(state.panelVisibility()).toBe('always')
+    expect(logs).toEqual([
+      ['panel.refused', { reason: 'placed by hand' }],
+      ['panel.refused', { reason: 'placed by hand' }],
+    ])
   })
 })

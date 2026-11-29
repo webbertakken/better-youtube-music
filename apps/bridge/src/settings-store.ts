@@ -1,5 +1,5 @@
 import type { Screen } from '@better-youtube-music/contracts'
-import { resolveSettings, settingsText } from '@better-youtube-music/layout'
+import { type KnownScreens, resolveSettings, settingsText } from '@better-youtube-music/layout'
 import type { Log } from '@better-youtube-music/log'
 import type { WallState } from './wall-state.ts'
 
@@ -12,7 +12,8 @@ export type SettingsStoreOptions = {
   readonly readFile: () => Promise<string | null>
   /** Writes the settings file whole (atomically, mode 600). */
   readonly writeFile: (text: string) => Promise<void>
-  readonly listScreens: () => Promise<Screen[]>
+  /** The connected screens; null when the platform cannot tell (windows placed by hand). */
+  readonly listScreens: () => Promise<Screen[] | null>
   readonly log: Log
 }
 
@@ -43,9 +44,12 @@ export const createSettingsStore = ({
   log,
 }: SettingsStoreOptions): SettingsStore => {
   let stored: unknown
+  let screensUnknown = false
+
+  const knownScreens = (): KnownScreens => (screensUnknown ? null : state.screens())
 
   const apply = (): void => {
-    const { settings, problems } = resolveSettings(stored, state.screens())
+    const { settings, problems } = resolveSettings(stored, knownScreens())
     problems.forEach((problem) => log('settings.invalid', problem))
     state.setSettings(settings)
   }
@@ -53,6 +57,10 @@ export const createSettingsStore = ({
   /** Answers whether the screens changed. */
   const readScreens = async (): Promise<boolean> => {
     const screens = await listScreens()
+    if (screens === null) {
+      screensUnknown = true
+      return false
+    }
     const changed = JSON.stringify(screens) !== JSON.stringify(state.screens())
     if (changed) {
       log('screens.changed', { screens: screens.map((each) => each.name).join(' ') })
@@ -75,7 +83,7 @@ export const createSettingsStore = ({
     },
     save: async (value) => {
       await readScreens()
-      const { settings, problems } = resolveSettings(value, state.screens())
+      const { settings, problems } = resolveSettings(value, knownScreens())
       const [problem] = problems
       if (problem !== undefined) {
         log('settings.refused', problem)

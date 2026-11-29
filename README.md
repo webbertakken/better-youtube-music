@@ -1,6 +1,6 @@
 # Better YouTube Music
 
-A calm, glanceable wall for YouTube Music on Linux: the music video edge to edge, and one panel beside it to
+A calm, glanceable wall for YouTube Music: the music video edge to edge, and one panel beside it to
 browse, queue, read about what plays and sing along.
 
 It keeps all of YouTube Music (Premium, mixes, radio, your library) and changes only how it is shown.
@@ -74,9 +74,23 @@ The panel never takes your keyboard focus unless you ask it to.
 
 The specs are in [docs/](docs/README.md).
 
+## Platforms
+
+| Platform       | Gets                                                                 |
+| -------------- | -------------------------------------------------------------------- |
+| Linux, X11     | Everything: layouts, Cinema's Panel on demand, Super+M               |
+| Windows        | The core; layouts and Cinema once its window control ships (planned) |
+| macOS          | The core; windows placed by hand                                     |
+| Linux, Wayland | The core; windows placed by hand                                     |
+
+The core is Pear, the bridge, the panel and `restore` starting what is missing; where windows are placed by hand,
+you move the video and the panel where you like.
+Pear and Chrome are found where their installers put them; `BETTER_YOUTUBE_MUSIC_PEAR` and
+`BETTER_YOUTUBE_MUSIC_CHROME` name them outright.
+
 ## Requirements
 
-- Linux on X11 (built on Linux Mint, Cinnamon), with `wmctrl`, `xdotool`, `xprop` and `xrandr`
+- Linux on X11 for everything (built on Linux Mint, Cinnamon), with `wmctrl`, `xdotool`, `xprop` and `xrandr`
 - [Pear Desktop](https://github.com/pear-devs/pear-desktop), as `~/.local/bin/pear-desktop`
 - Google Chrome
 - [mise](https://mise.jdx.dev) (Node, Yarn and PM2 come from `mise.toml`)

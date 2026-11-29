@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Run } from '@better-youtube-music/desktop'
+import { MANUAL_DESKTOP, type Run, createX11Desktop } from '@better-youtube-music/desktop'
 import { createPearWindow } from './pear-window.ts'
 
 const desktop = (listing: string) => {
@@ -18,7 +18,7 @@ describe('createPearWindow', () => {
     const { run, runs } = desktop(
       '0x07  0 com.github.th-ch.youtube-music.com.github.th-ch.youtube-music  host Sign in',
     )
-    expect(await createPearWindow(run, 'host').showAt(AREA)).toBe(true)
+    expect(await createPearWindow(createX11Desktop(run, 'host')).showAt(AREA)).toBe(true)
     expect(runs.slice(1)).toEqual([
       'wmctrl -i -r 0x07 -b remove,maximized_vert,maximized_horz',
       'wmctrl -i -r 0x07 -b remove,fullscreen',
@@ -30,7 +30,11 @@ describe('createPearWindow', () => {
 
   it('says when Pear has no window', async () => {
     const { run, runs } = desktop('0x08  0 mpv.mpv  host A video')
-    expect(await createPearWindow(run, 'host').showAt(AREA)).toBe(false)
+    expect(await createPearWindow(createX11Desktop(run, 'host')).showAt(AREA)).toBe(false)
     expect(runs).toEqual(['wmctrl -lx'])
+  })
+
+  it('leaves Pear’s window alone where windows are placed by hand', async () => {
+    expect(await createPearWindow(MANUAL_DESKTOP).showAt(AREA)).toBe(false)
   })
 })

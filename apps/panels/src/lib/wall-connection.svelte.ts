@@ -8,6 +8,7 @@ import {
   NOTHING_HIDDEN,
   type PanelVisibility,
   type PearStatus,
+  type Placement,
   type Player,
   type Queue,
   type Screen,
@@ -49,6 +50,8 @@ export class WallConnection {
   screens = $state<readonly Screen[]>([])
   panelVisibility = $state<PanelVisibility>('always')
   hidden = $state<Hidden>(NOTHING_HIDDEN)
+  /** Whether the platform places the windows; `automatic` until the bridge says otherwise. */
+  placement = $state<Placement>('automatic')
 
   readonly #url: string
   readonly #open: (url: string) => PanelSocket
@@ -102,6 +105,7 @@ export class WallConnection {
     else if (message?.type === 'screens') this.screens = message.screens
     else if (message?.type === 'panel-visibility') this.panelVisibility = message.visibility
     else if (message?.type === 'hidden') this.hidden = message.hidden
+    else if (message?.type === 'placement') this.placement = message.placement
   }
 }
 

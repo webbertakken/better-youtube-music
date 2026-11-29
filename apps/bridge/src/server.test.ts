@@ -392,7 +392,10 @@ describe('bridge search', () => {
 
 describe('bridge routing', () => {
   it('answers health, and 404 for unknown API routes', async () => {
-    expect(await (await fetch(`${harness.base}/api/health`)).json()).toEqual({ ok: true })
+    expect(await (await fetch(`${harness.base}/api/health`)).json()).toEqual({
+      ok: true,
+      panels: 0,
+    })
     expect((await fetch(`${harness.base}/api/nope`)).status).toBe(404)
   })
 
@@ -460,6 +463,17 @@ describe('bridge without built panels', () => {
 const open = (url: string, headers: Record<string, string> = {}) => new WebSocket(url, { headers })
 
 describe('bridge socket', () => {
+  it('counts the connected panels in health, as restore asks when windows are placed by hand', async () => {
+    const health = async (): Promise<unknown> => (await fetch(`${harness.base}/api/health`)).json()
+    const panel = open(`ws://${harness.host}/ws`)
+    await new Promise((resolve) => panel.once('open', resolve))
+    expect(await health()).toEqual({ ok: true, panels: 1 })
+    panel.close()
+    await new Promise((resolve) => panel.once('close', resolve))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(await health()).toEqual({ ok: true, panels: 0 })
+  })
+
   it('sends a snapshot, then every change, until the panel leaves', async () => {
     const panel = open(`ws://${harness.host}/ws`)
     const heard: BridgeMessage[] = []
@@ -478,6 +492,7 @@ describe('bridge socket', () => {
       'screens',
       'panel-visibility',
       'hidden',
+      'placement',
       'pear',
     ])
     panel.close()

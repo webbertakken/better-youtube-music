@@ -1,11 +1,10 @@
-import type { LayoutMode, Screen, Settings } from '@better-youtube-music/contracts'
-import type { Rect } from '@better-youtube-music/desktop'
+import type { LayoutMode, Screen, ScreenArea, Settings } from '@better-youtube-music/contracts'
 
 /** Where `restore` puts each role. */
 export type Arrangement = {
   readonly mode: LayoutMode
-  readonly player: Rect
-  readonly panel: Rect
+  readonly player: ScreenArea
+  readonly panel: ScreenArea
   /** Cinema: the Panel stands over the Player only when called. */
   readonly panelOnDemand: boolean
 }
@@ -32,7 +31,7 @@ const halfScreenCells = ({ side, order }: HalfScreen): { player: Cell; panel: Ce
 }
 
 /** A quarter of the screen; the odd pixel goes to the right column and the bottom row. */
-export const quarter = (screen: Rect, { column, row }: Cell): Rect => {
+export const quarter = (screen: ScreenArea, { column, row }: Cell): ScreenArea => {
   const leftWidth = Math.floor(screen.width / 2)
   const topHeight = Math.floor(screen.height / 2)
   return {
@@ -54,7 +53,7 @@ const PLACE_SHARE: Readonly<Record<HalfScreen['place'], number>> = {
  * The part of a screen Half screen halves: a screen wider than 16:9 (an ultrawide) as its 16:9 area at full height;
  * 5120×1440 is halved as one 2560×1440 screen. Left and Right stand at their own edge; Top and Bottom at the place.
  */
-export const halfScreenArea = (screen: Rect, { side, place }: HalfScreen): Rect => {
+export const halfScreenArea = (screen: ScreenArea, { side, place }: HalfScreen): ScreenArea => {
   const width = Math.round(screen.height / WIDESCREEN)
   if (screen.width <= width) return screen
   const at = side === 'left' ? 'left' : side === 'right' ? 'right' : place
@@ -62,14 +61,14 @@ export const halfScreenArea = (screen: Rect, { side, place }: HalfScreen): Rect 
 }
 
 /** The bottom half of a screen; the odd pixel goes to it. */
-const bottomHalf = (screen: Rect): Rect => {
+const bottomHalf = (screen: ScreenArea): ScreenArea => {
   const topHeight = Math.floor(screen.height / 2)
   return { ...screen, y: screen.y + topHeight, height: screen.height - topHeight }
 }
 
-const area = ({ x, y, width, height }: Screen): Rect => ({ x, y, width, height })
+const area = ({ x, y, width, height }: Screen): ScreenArea => ({ x, y, width, height })
 
-const named = (screens: readonly Screen[], name: string | undefined): Rect | null => {
+const named = (screens: readonly Screen[], name: string | undefined): ScreenArea | null => {
   const found = screens.find((each) => each.name === name)
   return found === undefined ? null : area(found)
 }

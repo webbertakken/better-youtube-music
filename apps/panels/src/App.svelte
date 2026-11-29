@@ -100,6 +100,7 @@
         settings={connection.settings}
         screens={connection.screens}
         hidden={connection.hidden}
+        placement={connection.placement}
         onCommand={run}
         bind:searchShown
       />

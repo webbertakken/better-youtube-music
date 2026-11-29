@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createX11Desktop,
   isPearWindow,
   listWindows,
   parseWindows,
@@ -12,8 +13,8 @@ import {
   readStacking,
   unminimiseWindow,
   stackWindow,
-  type Run,
-} from './index.ts'
+} from './x11.ts'
+import type { Run } from './port.ts'
 
 const recorder = (stdout = '') => {
   const runs: string[] = []
@@ -165,5 +166,45 @@ describe('unminimiseWindow', () => {
       return { code: 1, stdout: '', stderr: '' }
     }, '0x1')
     expect(nobody).toEqual(['xdotool getactivewindow', 'wmctrl -i -a 0x1'])
+  })
+})
+
+describe('createX11Desktop', () => {
+  const LISTING = [
+    '0x09800003  0 com.github.th-ch.youtube-music.com.github.th-ch.youtube-music  host Song | YouTube Music',
+    '0x0a000001  0 better-youtube-music.Google-chrome  host Better YouTube Music · Queue',
+  ].join('\n')
+
+  it('finds the Player by its class and the Panel by its title, or neither', async () => {
+    const desktop = createX11Desktop(recorder(LISTING).run, 'host')
+    expect(desktop.placement).toBe('automatic')
+    expect(await desktop.findWindow('player')).toBe('0x09800003')
+    expect(await desktop.findWindow('panel')).toBe('0x0a000001')
+    const empty = createX11Desktop(recorder('').run, 'host')
+    expect(await empty.findWindow('player')).toBeNull()
+  })
+
+  it('lists the screens xrandr names', async () => {
+    const { run, runs } = recorder(' 0: +*DP-2 2560/597x1440/336+0+0  DP-2\n')
+    expect(await createX11Desktop(run, 'host').listScreens()).toEqual([
+      { name: 'DP-2', x: 0, y: 0, width: 2560, height: 1440, primary: true },
+    ])
+    expect(runs).toEqual(['xrandr --listmonitors'])
+  })
+
+  it('carries every other call to wmctrl, xprop and xdotool', async () => {
+    const { run, runs } = recorder('_NET_WM_STATE(ATOM) = _NET_WM_STATE_HIDDEN\nX=1\nY=2\n')
+    const desktop = createX11Desktop(run, 'host')
+    await desktop.placeWindow('0x1', { x: 0, y: 0, width: 10, height: 10 })
+    await desktop.stackWindow('0x1', 'normal')
+    expect(await desktop.readStacking('0x1')).toBe('normal')
+    expect(await desktop.isMinimised('0x1')).toBe(true)
+    await desktop.unminimiseWindow('0x1')
+    expect(await desktop.activeWindow()).toBeNull()
+    await desktop.focusWindow('0x1')
+    expect(desktop.isSameWindow('0x01', '0x1')).toBe(true)
+    expect(await desktop.readPointer()).toEqual({ x: 1, y: 2 })
+    expect(runs.at(-1)).toBe('xdotool getmouselocation --shell')
+    expect(runs).toContain('wmctrl -i -r 0x1 -b remove,above,below')
   })
 })

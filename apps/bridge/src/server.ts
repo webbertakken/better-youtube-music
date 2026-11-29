@@ -236,7 +236,9 @@ export const createBridgeServer = ({
     }
     const url = new URL(targetOf(request), 'http://bridge')
     const route = `${request.method} ${url.pathname}`
-    if (route === 'GET /api/health') return json(response, 200, { ok: true })
+    // How many panels are connected: where windows are placed by hand, restore opens the Panel only when none is.
+    if (route === 'GET /api/health')
+      return json(response, 200, { ok: true, panels: sockets.clients.size })
     if (route === 'POST /api/commands') {
       if (!isSameOrigin(request)) return json(response, 403, { error: 'cross-origin' })
       return void handleCommand(request, response)

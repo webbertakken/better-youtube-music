@@ -8,6 +8,7 @@ import {
   NOTHING_HIDDEN,
   type PanelVisibility,
   type PearStatus,
+  type Placement,
   type Player,
   type Queue,
   type Screen,
@@ -29,6 +30,7 @@ export type WallState = {
   readonly screens: () => readonly Screen[]
   readonly panelVisibility: () => PanelVisibility
   readonly hidden: () => Hidden
+  readonly placement: () => Placement
   readonly setPear: (pear: PearStatus) => void
   readonly setPlayer: (player: Player) => void
   readonly setQueue: (queue: Queue) => void
@@ -38,6 +40,8 @@ export type WallState = {
   readonly setScreens: (screens: readonly Screen[]) => void
   readonly setPanelVisibility: (visibility: PanelVisibility) => void
   readonly setHidden: (hidden: Hidden) => void
+  /** Set once at start, from the desktop adapter the bridge took. */
+  readonly setPlacement: (placement: Placement) => void
 }
 
 /** One slice of state that emits its message when its value really changed. */
@@ -91,6 +95,11 @@ export const createWallState = (): WallState => {
   )
 
   const hidden = slice<Hidden>(NOTHING_HIDDEN, (value) => ({ type: 'hidden', hidden: value }), emit)
+  const placement = slice<Placement>(
+    'automatic',
+    (value) => ({ type: 'placement', placement: value }),
+    emit,
+  )
 
   return {
     snapshot: () => [
@@ -103,6 +112,7 @@ export const createWallState = (): WallState => {
       screens.message(),
       panelVisibility.message(),
       hidden.message(),
+      placement.message(),
     ],
     subscribe: (listener) => {
       listeners.add(listener)
@@ -116,6 +126,7 @@ export const createWallState = (): WallState => {
     screens: screens.get,
     panelVisibility: panelVisibility.get,
     hidden: hidden.get,
+    placement: placement.get,
     setPear: pear.set,
     setPlayer: player.set,
     setQueue: queue.set,
@@ -125,5 +136,6 @@ export const createWallState = (): WallState => {
     setScreens: screens.set,
     setPanelVisibility: panelVisibility.set,
     setHidden: hidden.set,
+    setPlacement: placement.set,
   }
 }

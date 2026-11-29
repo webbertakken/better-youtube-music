@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import {
+  type ControlledDesktop,
+  MANUAL_DESKTOP,
+  createX11Desktop,
+} from '@better-youtube-music/desktop'
 import { defaultSettings, settingsText } from '@better-youtube-music/layout'
 import {
   BRIDGE_PROCESS,
@@ -7,8 +12,10 @@ import {
   configurePearStep,
   ensureBridgeStep,
   ensureClientId,
-  findRoleWindow,
+  findProgram,
+  isPearRunning,
   layoutStep,
+  panelByHandStep,
   restore,
   roleStep,
   startPearStep,
@@ -38,14 +45,16 @@ type Fake = { -readonly [K in keyof System]: System[K] } & {
 
 const fake = (overrides: Partial<Fake> = {}): Fake => {
   const system: Fake = {
-    home: '/home/w',
-    hostname: 'host',
+    platform: { os: 'linux', home: '/home/w', env: { PATH: '/usr/bin' } },
+    // Through `system.run` as it stands when called: a test may swap it.
+    desktop: createX11Desktop((command, args) => system.run(command, args), 'host'),
     nodePath: '/bin/node',
     repoRoot: '/repo',
     files: new Map([
       ['/home/w/.config/better-youtube-music/pear-client-id', 'better-youtube-music-id\n'],
       ['/repo/apps/panels/dist/index.html', '<html>'],
       ['/home/w/.local/bin/pear-desktop', 'bin'],
+      ['/usr/bin/google-chrome', 'bin'],
     ]),
     modes: new Map(),
     runs: [],
@@ -59,7 +68,7 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     failCommand: new Map(),
     slept: 0,
     onSpawn: (command, args) => {
-      if (command === 'google-chrome') {
+      if (command.endsWith('google-chrome')) {
         const tile = String(args.at(-1)).split('#/')[1]
         system.windows.push(
           `0x0${tile?.length}  0 better-youtube-music.Google-chrome  host Better YouTube Music · Queue`,
@@ -103,11 +112,15 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
         : url.includes(':26541')
           ? system.devtoolsUp
           : system.bridgeUp,
+    getText: async () => null,
     post: async () => null,
     ...overrides,
   }
   return system
 }
+
+/** The fake's own X11 desktop, as `restore` takes it when the platform places windows. */
+const controlled = (system: Fake): ControlledDesktop => system.desktop as ControlledDesktop
 
 const TOP_LEFT = { x: 0, y: 0, width: 1280, height: 720 }
 const BOTTOM_LEFT = { x: 0, y: 720, width: 1280, height: 720 }
@@ -217,7 +230,8 @@ describe('startPearStep', () => {
     missing.files.delete('/home/w/.local/bin/pear-desktop')
     expect(await startPearStep(missing)).toMatchObject({
       ok: false,
-      detail: '/home/w/.local/bin/pear-desktop is missing: run ~/install.sh',
+      detail:
+        'Pear is not at /home/w/.local/bin/pear-desktop: install it, or set BETTER_YOUTUBE_MUSIC_PEAR to its program',
     })
     const silent = fake({ pearUp: false, pearRunning: true })
     expect(await startPearStep(silent)).toMatchObject({
@@ -287,27 +301,10 @@ describe('ensureBridgeStep', () => {
   })
 })
 
-describe('findRoleWindow', () => {
-  it('finds Pear by class and the rest by title', () => {
-    const windows = [
-      { id: '1', wmClass: 'com.github.th-ch.youtube-music.x', title: 'Song' },
-      { id: '2', wmClass: 'mpv.mpv', title: 'A video' },
-    ]
-    expect(findRoleWindow(windows, 'player')?.id).toBe('1')
-    expect(findRoleWindow(windows, 'panel')).toBeNull()
-    const panel = {
-      id: '3',
-      wmClass: 'better-youtube-music.Google-chrome',
-      title: 'Better YouTube Music · Queue',
-    }
-    expect(findRoleWindow([...windows, panel], 'panel')?.id).toBe('3')
-  })
-})
-
 describe('roleStep', () => {
   it('places an existing window: unmaximised, undecorated, exact', async () => {
     const system = fake()
-    expect(await roleStep(system, 'player', TOP_LEFT)).toMatchObject({
+    expect(await roleStep(system, controlled(system), 'player', TOP_LEFT)).toMatchObject({
       ok: true,
       detail: 'placed at 1280×720+0+0',
     })
@@ -329,7 +326,7 @@ describe('roleStep', () => {
       stderr: '',
     })
     system.failCommand.set('xdotool', { code: 0, stdout: '44040195\n', stderr: '' })
-    expect(await roleStep(system, 'player', TOP_LEFT)).toMatchObject({
+    expect(await roleStep(system, controlled(system), 'player', TOP_LEFT)).toMatchObject({
       ok: true,
       detail: 'placed at 1280×720+0+0, unminimised',
     })
@@ -340,7 +337,7 @@ describe('roleStep', () => {
 
   it('stacks a window below or above the others, and says so', async () => {
     const system = fake()
-    expect(await roleStep(system, 'player', TOP_LEFT, 'below')).toMatchObject({
+    expect(await roleStep(system, controlled(system), 'player', TOP_LEFT, 'below')).toMatchObject({
       ok: true,
       detail: 'placed at 1280×720+0+0, stacked below',
     })
@@ -355,19 +352,21 @@ describe('roleStep', () => {
     system.sleep = async () => {
       system.windows = [PEAR_WINDOW]
     }
-    expect(await roleStep(system, 'player', TOP_LEFT)).toMatchObject({ ok: true })
+    expect(await roleStep(system, controlled(system), 'player', TOP_LEFT)).toMatchObject({
+      ok: true,
+    })
     expect(system.spawned).toEqual([])
   })
 
   it('opens a missing panel as a Chrome app window from its own profile, then places it', async () => {
     const system = fake()
-    expect(await roleStep(system, 'panel', BOTTOM_LEFT)).toMatchObject({
+    expect(await roleStep(system, controlled(system), 'panel', BOTTOM_LEFT)).toMatchObject({
       ok: true,
       detail: 'placed at 1280×720+0+720',
     })
     expect(system.spawned).toEqual([
       [
-        'google-chrome',
+        '/usr/bin/google-chrome',
         '--user-data-dir=/home/w/.config/better-youtube-music/chrome',
         '--class=better-youtube-music',
         '--no-first-run',
@@ -380,12 +379,13 @@ describe('roleStep', () => {
   })
 
   it('fails when Pear has no window, or a launched window never appears', async () => {
-    expect(await roleStep(fake({ windows: [] }), 'player', TOP_LEFT)).toMatchObject({
+    const windowless = fake({ windows: [] })
+    expect(await roleStep(windowless, controlled(windowless), 'player', TOP_LEFT)).toMatchObject({
       ok: false,
       detail: 'no window appeared within 15 s',
     })
     const silent = fake({ onSpawn: () => undefined })
-    expect(await roleStep(silent, 'panel', BOTTOM_LEFT)).toMatchObject({
+    expect(await roleStep(silent, controlled(silent), 'panel', BOTTOM_LEFT)).toMatchObject({
       ok: false,
       detail: 'no window appeared within 15 s',
     })
@@ -485,7 +485,7 @@ describe('layoutStep', () => {
       JSON.stringify({ mode: 'whole-screen', separateColumns: 'yes' }),
     )
     const logs: unknown[] = []
-    const { outcome, arrangement } = await layoutStep(system, (event, fields) =>
+    const { outcome, arrangement } = await layoutStep(system, controlled(system), (event, fields) =>
       logs.push([event, fields]),
     )
     expect(outcome).toEqual({ step: 'layout', ok: true, detail: 'whole-screen' })
@@ -494,5 +494,105 @@ describe('layoutStep', () => {
       'settings.invalid',
       { part: 'separateColumns', reason: 'not on or off' },
     ])
+  })
+})
+
+describe('findProgram (architecture.md, Platforms: Programs)', () => {
+  it('takes the first candidate that exists, or says where it looked and which variable names it', async () => {
+    expect(await findProgram(fake(), 'chrome')).toEqual({ found: '/usr/bin/google-chrome' })
+    const named = fake()
+    named.platform = { ...named.platform, env: { BETTER_YOUTUBE_MUSIC_CHROME: '/opt/chrome' } }
+    expect(await findProgram(named, 'chrome')).toEqual({
+      missing: 'not at /opt/chrome: install it, or set BETTER_YOUTUBE_MUSIC_CHROME to its program',
+    })
+    const pathless = fake()
+    pathless.platform = { ...pathless.platform, env: {} }
+    expect(await findProgram(pathless, 'chrome')).toEqual({
+      missing: 'nowhere to look: install it, or set BETTER_YOUTUBE_MUSIC_CHROME to its program',
+    })
+  })
+})
+
+describe('isPearRunning', () => {
+  it('asks the platform’s process list', async () => {
+    const windows = fake()
+    windows.platform = { os: 'win32', home: 'C:\\Users\\w', env: {} }
+    windows.run = async (command) => ({
+      code: 0,
+      stdout: command === 'tasklist' ? '"YouTube Music.exe","4242"' : '',
+      stderr: '',
+    })
+    expect(await isPearRunning(windows)).toBe(true)
+    expect(await isPearRunning(fake({ pearRunning: false }))).toBe(false)
+  })
+})
+
+describe('roleStep, without Chrome', () => {
+  it('fails the Panel and says how to name Chrome', async () => {
+    const system = fake()
+    system.files.delete('/usr/bin/google-chrome')
+    expect(await roleStep(system, controlled(system), 'panel', BOTTOM_LEFT)).toEqual({
+      step: 'panel',
+      ok: false,
+      detail:
+        'Chrome is not at /usr/bin/google-chrome: install it, or set BETTER_YOUTUBE_MUSIC_CHROME to its program',
+    })
+    expect(system.spawned).toEqual([])
+  })
+})
+
+/** A machine whose windows are placed by hand, its bridge answering health with `health`. */
+const byHand = (health: string | null): Fake => {
+  // Pear stopped but answering: the moment after it was configured and started.
+  const system = fake({ desktop: MANUAL_DESKTOP, windows: [], pearRunning: false })
+  system.getText = async () => health
+  return system
+}
+
+describe('restore, windows placed by hand (wall.md, Restore)', () => {
+  it('opens the Panel when no Panel is connected, placing nothing', async () => {
+    const system = byHand('{"ok":true,"panels":0}')
+    const logs: unknown[] = []
+    expect(await restore(system, (event, fields) => logs.push([event, fields]))).toBe(true)
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        ['layout ok', { detail: 'placed by hand' }],
+        ['panel ok', { detail: 'opened, placed by hand' }],
+      ]),
+    )
+    expect(system.spawned).toEqual([
+      [
+        '/usr/bin/google-chrome',
+        '--user-data-dir=/home/w/.config/better-youtube-music/chrome',
+        '--class=better-youtube-music',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--app=http://127.0.0.1:26539/#/queue',
+      ],
+    ])
+    expect(system.runs.some((line) => /^(wmctrl|xprop|xrandr|xdotool)/u.test(line))).toBe(false)
+  })
+
+  it('leaves an open Panel alone', async () => {
+    const system = byHand('{"ok":true,"panels":1}')
+    expect(await panelByHandStep(system)).toEqual({
+      step: 'panel',
+      ok: true,
+      detail: 'open, placed by hand',
+    })
+    expect(system.spawned).toEqual([])
+  })
+
+  it('opens the Panel when the bridge does not say how many are connected', async () => {
+    for (const health of [null, 'not json', '{"ok":true}']) {
+      const system = byHand(health)
+      expect((await panelByHandStep(system)).detail).toBe('opened, placed by hand')
+    }
+  })
+
+  it('fails the Panel without Chrome', async () => {
+    const system = byHand(null)
+    system.files.delete('/usr/bin/google-chrome')
+    expect(await panelByHandStep(system)).toMatchObject({ step: 'panel', ok: false })
   })
 })

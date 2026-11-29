@@ -1,3 +1,6 @@
+import type { Desktop } from '@better-youtube-music/desktop'
+import type { PlatformContext } from '@better-youtube-music/platform'
+
 /** Everything the wall command does to the machine, behind one seam so the steps can be tested. */
 export type CommandResult = {
   readonly code: number
@@ -6,8 +9,10 @@ export type CommandResult = {
 }
 
 export type System = {
-  readonly home: string
-  readonly hostname: string
+  /** The operating system, home folder and environment: the folders and programs follow from them. */
+  readonly platform: PlatformContext
+  /** The platform's window control, or none (windows placed by hand). */
+  readonly desktop: Desktop
   /** The node binary running this command: PM2 runs the bridge with the same one. */
   readonly nodePath: string
   readonly repoRoot: string
@@ -22,6 +27,8 @@ export type System = {
   readonly sleep: (ms: number) => Promise<void>
   /** Whether a GET of the url answers at all (any status). */
   readonly answers: (url: string) => Promise<boolean>
+  /** GETs the url's text; null when nothing answers. */
+  readonly getText: (url: string) => Promise<string | null>
   /** POSTs a JSON body; the status and text of the answer, or null when nothing answers. */
   readonly post: (
     url: string,

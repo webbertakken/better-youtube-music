@@ -60,6 +60,30 @@ describe('SettingsColumn', () => {
     expect(onDone).toHaveBeenCalled()
   })
 
+  it('says windows are placed by hand where the platform cannot place them, keeping the columns', async () => {
+    const onCommand = vi.fn()
+    render(SettingsColumn, {
+      settings: SETTINGS,
+      screens: [],
+      placement: 'manual',
+      onCommand,
+      onDone: vi.fn(),
+    })
+    const layout = within(screen.getByRole('region', { name: 'Layout' }))
+    expect(
+      layout.getByText(
+        'Windows are placed by hand on this platform: move the video and the panel where you like.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
+    expect(screen.queryByText('Where')).toBeNull()
+    await userEvent.click(screen.getByRole('switch', { name: 'Separate columns' }))
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'set-settings',
+      settings: { ...SETTINGS, separateColumns: !SETTINGS.separateColumns },
+    })
+  })
+
   it('waits for the bridge before showing any control', () => {
     setup(null)
     expect(screen.getByRole('status')).toHaveTextContent('Loading settings…')
