@@ -1,6 +1,6 @@
 import type { Hidden, Library, Track } from '@better-youtube-music/contracts'
 
-/** What is hidden from music, by id (panels.md: Hide from music). */
+/** What is hidden from music, by id (panels.md: Hide). */
 export type HiddenIds = {
   readonly playlists: ReadonlySet<string>
   readonly videos: ReadonlySet<string>

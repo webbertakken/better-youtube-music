@@ -6,10 +6,33 @@ import { nameLinks } from './name-links.ts'
 /** A playlist answers about 100 tracks a page: at most 2,000 tracks are read. */
 export const MAX_COLLECTION_PAGES = 20
 
+/** What a collection's "Start mix" plays: YouTube Music's radio of it. */
+export type MixEndpoint = { readonly playlistId: string; readonly params: string }
+
 export type ParsedCollection = {
   readonly contents: CollectionContents
   /** The list a Play starts, and that a track plays within; null when the page names none. */
   readonly playlistId: string | null
+  /** The header menu's "Start mix"; null when it offers none. */
+  readonly mix: MixEndpoint | null
+}
+
+/** Mix params as YouTube Music writes them: url-encoded base64. */
+const MIX_PARAMS = /^[\w%=-]{1,128}$/u
+const MIX_ICON = 'MIX'
+
+export const isMixEndpoint = (value: unknown): value is MixEndpoint =>
+  isPlaylistId(at(value, 'playlistId')) && MIX_PARAMS.test(asString(at(value, 'params')) ?? '')
+
+/** The header menu's item with the mix icon, whatever its words say in the account's language. */
+const mixOf = (header: Json): MixEndpoint | null => {
+  const item = findAll(header, 'menuNavigationItemRenderer').find(
+    (each) => at(each, 'icon', 'iconType') === MIX_ICON,
+  )
+  const endpoint = at(item, 'navigationEndpoint', 'watchPlaylistEndpoint')
+  return isMixEndpoint(endpoint)
+    ? { playlistId: endpoint.playlistId, params: endpoint.params }
+    : null
 }
 
 const flexLine = (row: Json, column: number): Json =>
@@ -117,10 +140,12 @@ export const parseCollection = (browseId: string, pages: readonly Json[]): Parse
       thumbnailUrl: lastThumbnailUrl(
         at(header, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail'),
       ),
+      hasMix: mixOf(header) !== null,
       summary: summaryOf(header) ?? songCount(tracks.length),
       tracks,
     },
     playlistId: playlistIdOf(browseId) ?? headerPlaylistId(pages[0]) ?? listed,
+    mix: mixOf(header),
   }
 }
 

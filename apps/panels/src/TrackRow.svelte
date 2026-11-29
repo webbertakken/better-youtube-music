@@ -8,7 +8,7 @@
     /** Shown in place of the artwork when the track has none (an album's rows). */
     position: number
     onPlay: () => void
-    /** Hides it from music (panels.md: Hide from music). */
+    /** Hides it from music (panels.md: Hide). */
     onHide: () => void
   }
 
@@ -29,7 +29,7 @@
     <span class="subtitle"><Byline text={track.subtitle} links={track.links} /></span>
   </span>
   <span class="duration numeric">{`${track.durationText}`}</span>
-  <button class="hide" aria-label={`Hide ${track.title} from music`} onclick={onHide}>
+  <button class="hide" aria-label={`Hide ${track.title}`} onclick={onHide}>
     <EyeOff size={18} aria-hidden="true" />
   </button>
 </li>

@@ -27,7 +27,7 @@ const TRACK = (videoId: string) => ({
   durationText: '1:00',
   thumbnailUrl: null,
 })
-const HEADER = { title: '', subtitle: '', links: [], thumbnailUrl: null }
+const HEADER = { title: '', subtitle: '', links: [], thumbnailUrl: null, hasMix: true }
 const ALBUM: Extract<CollectionRead, { ok: true }> = {
   ok: true,
   value: {
@@ -38,6 +38,7 @@ const ALBUM: Extract<CollectionRead, { ok: true }> = {
       tracks: [TRACK('v1'), TRACK('v2')],
     },
     playlistId: 'OLAK5uy_P1',
+    mix: { playlistId: 'RDAMPLOLAK5uy_P1', params: 'wAEB' },
   },
 }
 
@@ -290,6 +291,7 @@ describe('createCommandRunner', () => {
         value: {
           contents: { ...HEADER, browseId: 'MPLAUCX1', summary: '0 songs', tracks: [] },
           playlistId: null,
+          mix: null,
         },
       },
     })
@@ -321,6 +323,24 @@ describe('createCommandRunner', () => {
     })
     await unlisted.runner.run({ type: 'play-track', browseId: 'MPLAUCX1', videoId: 'v2' })
     expect(unlisted.scripts[0]).toContain('{"videoId":"v2"}')
+  })
+
+  it('starts a collection’s mix as its Start mix does, or says it has none (panels.md: Contents)', async () => {
+    const { runner, scripts } = setup()
+    expect(await runner.run({ type: 'play-mix', browseId: 'MPREb_X1' })).toEqual({ ok: true })
+    expect(scripts[0]).toContain(
+      'watchPlaylistEndpoint: {"playlistId":"RDAMPLOLAK5uy_P1","params":"wAEB"}',
+    )
+    const none = setup({ collection: { ok: true, value: { ...ALBUM.value, mix: null } } })
+    expect(await none.runner.run({ type: 'play-mix', browseId: 'MPREb_X1' })).toEqual({
+      ok: false,
+      status: 404,
+      error: 'YouTube Music offers no mix of that collection',
+    })
+    const down = setup({ collection: { ok: false, reason: 'timeout', detail: 'slow' } })
+    expect(await down.runner.run({ type: 'play-mix', browseId: 'MPREb_X1' })).toMatchObject({
+      status: 503,
+    })
   })
 
   it('plays a song found in a search on its own, so YouTube Music’s radio follows', async () => {

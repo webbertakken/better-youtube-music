@@ -43,7 +43,7 @@ describe('parseCommand', () => {
       type: 'remove-queue-item',
       index: 3,
     })
-    for (const type of ['play-collection', 'pin-collection', 'unpin-collection']) {
+    for (const type of ['play-collection', 'play-mix', 'pin-collection', 'unpin-collection']) {
       expect(ok({ type, browseId: 'MPREb_X0003' })).toEqual({ type, browseId: 'MPREb_X0003' })
     }
     expect(ok({ type: 'play-song', videoId: 'h5nDeMvPJZE' })).toEqual({
@@ -166,7 +166,7 @@ describe('toPearCall', () => {
   })
 })
 
-describe('parseCommand, hiding (panels.md: Hide from music)', () => {
+describe('parseCommand, hiding (panels.md: Hide)', () => {
   it('accepts hiding a playlist or a video by its id, with its title', () => {
     expect(
       parseCommand({ type: 'hide-item', kind: 'playlist', id: 'VLPL1', title: 'Gym', x: 1 }),
@@ -206,6 +206,7 @@ describe('isWallCommand', () => {
   it('knows the commands the page or the bridge carries out', () => {
     expect(isWallCommand({ type: 'sign-in' })).toBe(true)
     expect(isWallCommand({ type: 'play-collection', browseId: 'VLLM' })).toBe(true)
+    expect(isWallCommand({ type: 'play-mix', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'play-track', browseId: 'VLLM', videoId: 'v' })).toBe(true)
     expect(isWallCommand({ type: 'pin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'unpin-collection', browseId: 'VLLM' })).toBe(true)

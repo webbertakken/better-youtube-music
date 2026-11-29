@@ -40,12 +40,14 @@ export const createArtistReader = ({
   collections,
   log,
 }: ArtistReaderOptions): ArtistReader => {
-  /** All their songs; a failure leaves the songs out rather than the page. */
-  const readSongs = async (browseId: string): Promise<readonly Track[]> => {
+  /** All their songs, and whether YouTube Music mixes them; a failure leaves both out rather than the page. */
+  const readSongs = async (
+    browseId: string,
+  ): Promise<{ readonly songs: readonly Track[]; readonly hasMix: boolean }> => {
     const read = await collections.read(browseId)
-    if (read.ok) return read.value.contents.tracks
+    if (read.ok) return { songs: read.value.contents.tracks, hasMix: read.value.mix !== null }
     log('artist.songs.failed', { browseId, reason: read.reason, detail: read.detail })
-    return []
+    return { songs: [], hasMix: false }
   }
 
   /** The discography's pages, else the Albums shelf's own tiles; a failing page ends the reading. */
@@ -89,10 +91,14 @@ export const createArtistReader = ({
         reason: 'unavailable',
         detail: 'YouTube Music has no page for that artist',
       }
-    const [songs, albums] = await Promise.all([readSongs(browseId), readAlbums(browseId, shelves)])
+    const [{ songs, hasMix }, albums] = await Promise.all([
+      readSongs(browseId),
+      readAlbums(browseId, shelves),
+    ])
     const artist: ArtistPage = {
       about: shelves.about,
       songs,
+      hasMix,
       albums: newestFirst(albums),
       related: shelves.related,
     }

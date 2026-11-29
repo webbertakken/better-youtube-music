@@ -131,6 +131,7 @@
   {header}
   summary={null}
   onPlay={() => onCommand({ type: 'play-collection', browseId: playId })}
+  onMix={page?.hasMix === true ? () => onCommand({ type: 'play-mix', browseId: pageId }) : null}
   {pin}
 />
 

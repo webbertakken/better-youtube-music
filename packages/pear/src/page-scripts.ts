@@ -5,6 +5,7 @@
 
 import { type DiscographyBrowse, isDiscographyBrowse } from './artist.ts'
 import { collectionKindOf, isPlaylistId, isVideoId } from './collection-ids.ts'
+import { type MixEndpoint, isMixEndpoint } from './collection.ts'
 import { LIBRARY_BROWSE_IDS } from './library.ts'
 
 /**
@@ -92,6 +93,22 @@ export const playScript = (target: WatchTarget): string => {
     bubbles: true,
     composed: true,
     detail: { endpoint: { watchEndpoint: ${JSON.stringify(watchEndpoint)} } },
+  }))
+  return true
+})()`
+}
+
+/** Starts YouTube Music's mix of a collection, as its "Start mix" does. Only a validated list and params go in. */
+export const mixScript = (mix: MixEndpoint): string => {
+  if (!isMixEndpoint(mix)) throw new Error(`not a mix: ${JSON.stringify(mix)}`)
+  const watchPlaylistEndpoint = { playlistId: mix.playlistId, params: mix.params }
+  return `(() => {
+  const app = document.querySelector('ytmusic-app')
+  if (!app) return false
+  app.dispatchEvent(new CustomEvent('yt-navigate', {
+    bubbles: true,
+    composed: true,
+    detail: { endpoint: { watchPlaylistEndpoint: ${JSON.stringify(watchPlaylistEndpoint)} } },
   }))
   return true
 })()`

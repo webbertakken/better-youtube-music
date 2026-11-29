@@ -92,6 +92,7 @@ export const parseCommand = (body: unknown): CommandParse => {
         : rejected('sign-in.area is not a screen area')
     }
     case 'play-collection':
+    case 'play-mix':
     case 'pin-collection':
     case 'unpin-collection': {
       const browseId = body['browseId']
@@ -142,6 +143,7 @@ export type WallCommand = Extract<
     type:
       | 'sign-in'
       | 'play-collection'
+      | 'play-mix'
       | 'play-track'
       | 'play-song'
       | 'pin-collection'
@@ -158,6 +160,7 @@ export type PearCommand = Exclude<Command, WallCommand>
 const WALL_COMMANDS: ReadonlySet<string> = new Set([
   'sign-in',
   'play-collection',
+  'play-mix',
   'play-track',
   'play-song',
   'pin-collection',

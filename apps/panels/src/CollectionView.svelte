@@ -61,6 +61,9 @@
   {header}
   {summary}
   onPlay={() => onCommand({ type: 'play-collection', browseId: selected.browseId })}
+  onMix={contents?.hasMix === true
+    ? () => onCommand({ type: 'play-mix', browseId: selected.browseId })
+    : null}
   {hide}
   pin={{
     pinned,

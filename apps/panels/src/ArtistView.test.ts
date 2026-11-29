@@ -53,6 +53,7 @@ const PAGE: ArtistPage = {
       links: [{ text: 'Oceanborn', browseId: 'MPREb_X9' }],
     }),
   ),
+  hasMix: true,
   albums: [
     collection('album', 'X2', { title: 'Yesterwynde', subtitle: '2024' }),
     collection('album', 'X3', { title: 'Oceanborn', subtitle: '1998' }),
@@ -137,7 +138,7 @@ describe('an artist page (panels.md: Artist page)', () => {
     expect(within(songs).getAllByRole('listitem')).toHaveLength(7)
   })
 
-  it('leaves hidden songs out of their songs, counting them, and hides another (panels.md: Hide from music)', async () => {
+  it('leaves hidden songs out of their songs, counting them, and hides another (panels.md: Hide)', async () => {
     const onCommand = vi.fn()
     render(CollectionColumn, {
       props: {
@@ -159,7 +160,7 @@ describe('an artist page (panels.md: Artist page)', () => {
     expect(within(songs).getAllByRole('listitem')[0]).toHaveTextContent('Song 2')
     expect(screen.getByText('2 hidden')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
-    await userEvent.click(within(songs).getByRole('button', { name: 'Hide Song 2 from music' }))
+    await userEvent.click(within(songs).getByRole('button', { name: 'Hide Song 2' }))
     expect(onCommand).toHaveBeenCalledWith({
       type: 'hide-item',
       kind: 'video',
@@ -174,6 +175,8 @@ describe('an artist page (panels.md: Artist page)', () => {
     expect(onCommand).toHaveBeenCalledWith({ type: 'play-track', browseId: 'UCX1', videoId: 's2' })
     await userEvent.click(screen.getByRole('button', { name: 'Play Nightwish' }))
     expect(onCommand).toHaveBeenCalledWith({ type: 'play-collection', browseId: 'UCX1' })
+    await userEvent.click(screen.getByRole('button', { name: 'Mix of Nightwish' }))
+    expect(onCommand).toHaveBeenCalledWith({ type: 'play-mix', browseId: 'UCX1' })
   })
 
   it('tells about them, and the artists fans might also like', async () => {

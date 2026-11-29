@@ -43,6 +43,11 @@ describe('parseCollection on real pages', () => {
       thumbnailUrl: expect.stringMatching(/^https:\/\/example\.invalid\/art\//u),
     })
     expect(playlistId).toBe('PLP0237')
+    expect(parseCollection('VLPLP0237', pages.slice(0, 1)).mix).toEqual({
+      playlistId: 'RDAMPLP0695',
+      params: 'params-77',
+    })
+    expect(contents.hasMix).toBe(true)
     expect(contents).toMatchObject({
       title: 'Text T0706',
       subtitle: 'Playlist • Text T0707 • 2024',
@@ -85,7 +90,8 @@ describe('parseCollection on real pages', () => {
   })
 
   it('reads an album’s header as a library row words it, its artist linked (panels.md: Names)', async () => {
-    const { contents } = parseCollection('MPREb_X0003', await fixture('album'))
+    const { contents, mix } = parseCollection('MPREb_X0003', await fixture('album'))
+    expect(mix).toEqual({ playlistId: 'RDAMPLP0863', params: 'params-118' })
     expect(contents).toMatchObject({
       title: 'Text T0002',
       subtitle: 'Album • Text T0002 • 2008',
@@ -128,8 +134,13 @@ describe('parseCollection on real pages', () => {
     expect(artistSongsBrowseId((await fixture('album'))[0])).toBeNull()
   })
 
-  it('counts one song in the singular', async () => {
-    const { contents, playlistId } = parseCollection('MPLAUCX0137', await fixture('library-artist'))
+  it('counts one song in the singular, and offers no mix of the library’s songs', async () => {
+    const { contents, playlistId, mix } = parseCollection(
+      'MPLAUCX0137',
+      await fixture('library-artist'),
+    )
+    expect(mix).toBeNull()
+    expect(contents.hasMix).toBe(false)
     expect(contents.summary).toBe('1 song')
     expect(playlistId).toBe('P0874')
   })
@@ -139,6 +150,17 @@ const header = (...runs: string[]) => ({
   musicResponsiveHeaderRenderer: { secondSubtitle: { runs: runs.map((text) => ({ text })) } },
 })
 const summaryOf = (page: unknown) => parseCollection('VLPL1', [page]).contents.summary
+
+const menu = (playlistId: string, params: string) => ({
+  musicResponsiveHeaderRenderer: {
+    menu: {
+      menuNavigationItemRenderer: {
+        icon: { iconType: 'MIX' },
+        navigationEndpoint: { watchPlaylistEndpoint: { playlistId, params } },
+      },
+    },
+  },
+})
 
 describe('parseCollection', () => {
   it('skips rows without a video (unavailable songs) and plays a playlist by its own id', () => {
@@ -152,6 +174,7 @@ describe('parseCollection', () => {
       subtitle: '',
       links: [],
       thumbnailUrl: null,
+      hasMix: false,
       summary: '1 song',
       tracks: [
         {
@@ -173,6 +196,18 @@ describe('parseCollection', () => {
     )
     expect(summaryOf(header('1 song'))).toBe('1 song')
     expect(summaryOf(header('38 views'))).toBe('0 songs')
+  })
+
+  it('offers no mix whose list or params could carry anything else', () => {
+    expect(parseCollection('VLPL1', [menu('RDAMPLPL1', 'wAEB')]).mix).toEqual({
+      playlistId: 'RDAMPLPL1',
+      params: 'wAEB',
+    })
+    expect(parseCollection('VLPL1', [menu('RD"x', 'wAEB')]).mix).toBeNull()
+    expect(
+      parseCollection('VLPL1', [menu('RDAMPLPL1', undefined as unknown as string)]).mix,
+    ).toBeNull()
+    expect(parseCollection('VLPL1', [menu('RDAMPLPL1', 'a"); evil()')]).mix).toBeNull()
   })
 
   it('has no list to play when no track names a valid one', () => {

@@ -2,6 +2,7 @@
   import EyeOff from '@lucide/svelte/icons/eye-off'
   import Pin from '@lucide/svelte/icons/pin'
   import Play from '@lucide/svelte/icons/play'
+  import Radio from '@lucide/svelte/icons/radio'
   import Byline from './Byline.svelte'
   import CollectionArt from './CollectionArt.svelte'
   import type { CollectionHeader } from './lib/collection-header.ts'
@@ -11,13 +12,15 @@
     /** YouTube Music's summary ("42 tracks • 2 hours"); null leaves it out. */
     summary: string | null
     onPlay: () => void
+    /** Starts YouTube Music's mix of it; null when it offers none. */
+    onMix?: (() => void) | null
     /** The pin toggle; null when it cannot be pinned (an artist's page). */
     pin: { readonly pinned: boolean; readonly onToggle: () => void } | null
     /** Hides it from music; null when it cannot be hidden (an album, an artist). */
     hide?: { readonly hidden: boolean; readonly onToggle: () => void } | null
   }
 
-  let { header, summary, onPlay, pin, hide = null }: Props = $props()
+  let { header, summary, onPlay, onMix = null, pin, hide = null }: Props = $props()
 </script>
 
 <header>
@@ -33,6 +36,12 @@
         <Play size={18} aria-hidden="true" />
         Play
       </button>
+      {#if onMix !== null}
+        <button class="pin" aria-label={`Mix of ${header.title}`} onclick={onMix}>
+          <Radio size={18} aria-hidden="true" />
+          Mix
+        </button>
+      {/if}
       {#if pin !== null}
         <button
           class="pin"
@@ -50,11 +59,11 @@
           class="pin"
           class:on={hide.hidden}
           aria-pressed={hide.hidden}
-          aria-label={`Hide ${header.title} from music`}
+          aria-label={`Hide ${header.title}`}
           onclick={hide.onToggle}
         >
           <EyeOff size={18} aria-hidden="true" />
-          {`${hide.hidden ? 'Hidden' : 'Hide from music'}`}
+          {`${hide.hidden ? 'Hidden' : 'Hide'}`}
         </button>
       {/if}
     </div>
@@ -111,8 +120,10 @@
     text-overflow: ellipsis;
   }
 
+  /* A narrow column (four columns) wraps them rather than cut one off. */
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-2);
   }

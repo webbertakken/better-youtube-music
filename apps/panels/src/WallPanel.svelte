@@ -68,7 +68,7 @@
     searchShown = $bindable(false),
   }: Props = $props()
 
-  /** What is hidden from music leaves every list (panels.md: Hide from music). */
+  /** What is hidden from music leaves every list (panels.md: Hide). */
   const hiddenIds = $derived(hiddenIdsOf(hidden))
   provideHiddenIds(() => hiddenIds)
   const library = $derived(visibleLibrary(wholeLibrary, hiddenIds))

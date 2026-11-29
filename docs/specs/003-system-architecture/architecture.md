@@ -116,9 +116,10 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   and artists of the song playing (and its album and length, to LRCLIB). Nothing about the account.
 - Answers `GET /api/search?q=` with YouTube Music's songs and videos and its artists, albums and playlists
   (`SearchResults`); profiles, podcasts and episodes are left out.
-- Carries `play-collection`, `play-track` and `play-song` (a search's song, alone) through the page:
+- Carries `play-collection`, `play-track`, `play-song` (a search's song, alone) and `play-mix` through the page:
   a playlist plays by its own id, an album or an artist by the list its page names; a track plays within that list,
-  and only a track the collection holds.
+  and only a track the collection holds; a mix is the collection header menu's item with the mix icon ("Start mix",
+  a `watchPlaylistEndpoint`), found by its icon whatever the account's language.
 - Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
 - Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/better-youtube-music/pins.json` (mode 600,
   at most 24), refreshed from the library's titles; a pin in the playlist-only format (`playlistId`) loads as one.

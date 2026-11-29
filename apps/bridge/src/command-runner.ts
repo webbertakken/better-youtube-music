@@ -3,6 +3,7 @@ import {
   type PearClient,
   SIGN_IN_SCRIPT,
   type WatchTarget,
+  mixScript,
   playScript,
   playlistIdOf,
 } from '@better-youtube-music/pear'
@@ -76,13 +77,27 @@ export const createCommandRunner = ({
   log,
 }: CommandRunnerOptions) => {
   /** A navigation to play, as a click does; the queue is re-read once YouTube Music has loaded it. */
-  const startPlaying = async (target: WatchTarget): Promise<CommandOutcome> => {
-    const result = await page.evaluate(playScript(target))
+  /** Runs a script that navigates to a watch page, as a click does; the queue is read once it settles. */
+  const navigate = async (script: string): Promise<CommandOutcome> => {
+    const result = await page.evaluate(script)
     if (!result.ok) return pageFailure(result)
     if (result.value !== true)
       return { ok: false, status: 503, error: 'YouTube Music’s page is not ready' }
     setTimeout(() => void link.refreshQueue(), QUEUE_SETTLE_MS)
     return { ok: true }
+  }
+
+  const startPlaying = (target: WatchTarget): Promise<CommandOutcome> =>
+    navigate(playScript(target))
+
+  /** YouTube Music's own mix of a collection: its header's "Start mix" (panels.md: Contents). */
+  const playMix = async (browseId: string): Promise<CommandOutcome> => {
+    const read = await collections.read(browseId)
+    if (!read.ok) return pageFailure(read)
+    const { mix } = read.value
+    return mix === null
+      ? { ok: false, status: 404, error: 'YouTube Music offers no mix of that collection' }
+      : navigate(mixScript(mix))
   }
 
   /** A playlist plays by its own id; an album or an artist by the list its page names, or its first song. */
@@ -136,6 +151,8 @@ export const createCommandRunner = ({
         return playTrack(command.browseId, command.videoId)
       case 'play-song':
         return startPlaying({ videoId: command.videoId })
+      case 'play-mix':
+        return playMix(command.browseId)
       case 'pin-collection': {
         const { playlists, artists, albums } = state.library()
         const collection = [...playlists, ...artists, ...albums].find(

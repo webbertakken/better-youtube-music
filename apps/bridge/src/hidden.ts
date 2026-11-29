@@ -1,7 +1,7 @@
 import type { HiddenItem, HiddenKind } from '@better-youtube-music/contracts'
 import { collectionKindOf, isVideoId } from '@better-youtube-music/pear'
 
-/** What is hidden from music, as the gist and the mirror hold it (panels.md: Hide from music). */
+/** What is hidden from music, as the gist and the mirror hold it (panels.md: Hide). */
 export type HiddenSet = {
   readonly playlists: readonly HiddenItem[]
   readonly videos: readonly HiddenItem[]

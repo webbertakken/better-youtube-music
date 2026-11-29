@@ -400,6 +400,7 @@ describe('WallPanel, names (panels.md: Names)', () => {
       thumbnailUrl: null,
     },
     songs: [],
+    hasMix: false,
     albums: [],
     related: [],
   }
@@ -504,7 +505,7 @@ describe('WallPanel, names (panels.md: Names)', () => {
   })
 })
 
-describe('WallPanel, hidden from music (panels.md: Hide from music)', () => {
+describe('WallPanel, hidden from music (panels.md: Hide)', () => {
   const HIDDEN = {
     playlists: [{ id: 'VLPL1', title: 'playlist PL1' }],
     videos: [{ id: 'h5nDeMvPJZE', title: 'Nemo' }],
@@ -550,7 +551,7 @@ describe('WallPanel, hidden from music (panels.md: Hide from music)', () => {
     await found.findByRole('button', { name: 'Play Wish by Nightwish' })
     expect(found.queryByRole('button', { name: 'Play Nemo by Nightwish' })).toBeNull()
     expect(found.queryByRole('button', { name: /playlist PL1/u })).toBeNull()
-    await userEvent.click(found.getByRole('button', { name: 'Hide Wish from music' }))
+    await userEvent.click(found.getByRole('button', { name: 'Hide Wish' }))
     expect(onCommand).toHaveBeenCalledWith({
       type: 'hide-item',
       kind: 'video',

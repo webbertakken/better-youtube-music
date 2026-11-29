@@ -13,7 +13,7 @@ import {
 const GYM = { id: 'VLPL1', title: 'Gym' }
 const NEMO = { id: 'abcdefghijk', title: 'Nemo' }
 
-describe('applyChange (panels.md: Hide from music)', () => {
+describe('applyChange (panels.md: Hide)', () => {
   it('hides once, at the end, taking a newer title; shows again by id', () => {
     const one = applyChange(EMPTY_HIDDEN, { op: 'hide', kind: 'playlist', ...GYM })
     const again = applyChange(one, { op: 'hide', kind: 'playlist', id: 'VLPL1', title: 'Gym 2' })

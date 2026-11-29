@@ -81,6 +81,7 @@ export const contents = (
   subtitle: '',
   links: [],
   thumbnailUrl: null,
+  hasMix: false,
   summary: `${tracks.length} songs`,
   tracks,
   ...overrides,

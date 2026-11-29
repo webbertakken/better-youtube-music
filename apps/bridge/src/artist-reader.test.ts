@@ -13,6 +13,7 @@ const CONTENTS: CollectionContents = {
   subtitle: '',
   links: [],
   thumbnailUrl: null,
+  hasMix: true,
   summary: '1 song',
   tracks: [
     {
@@ -25,7 +26,10 @@ const CONTENTS: CollectionContents = {
     },
   ],
 }
-const SONGS: CollectionRead = { ok: true, value: { contents: CONTENTS, playlistId: 'P1' } }
+const SONGS: CollectionRead = {
+  ok: true,
+  value: { contents: CONTENTS, playlistId: 'P1', mix: { playlistId: 'RDAMPLP1', params: 'wAEB' } },
+}
 
 /** Answers the artist's page, then the discography's pages in turn, by what each script asks. */
 const real = (script: string): PageResult => {
@@ -69,6 +73,7 @@ describe('createArtistReader', () => {
     const read = await reader.read('UCX0021')
     expect(read.ok && read.value.about.audience).toBe('4.69m monthly audience')
     expect(read.ok && read.value.songs).toEqual(CONTENTS.tracks)
+    expect(read.ok && read.value.hasMix).toBe(true)
     expect(read.ok && read.value.albums.map((each) => each.subtitle)).toEqual([
       '2026',
       '2026',
@@ -96,6 +101,7 @@ describe('createArtistReader', () => {
     )
     const read = await reader.read('UCX0021')
     expect(read.ok && read.value.songs).toEqual([])
+    expect(read.ok && read.value.hasMix).toBe(false)
     expect(read.ok && read.value.albums).toHaveLength(4)
     expect(logs.map((each) => each.event)).toEqual([
       'artist.songs.failed',

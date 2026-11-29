@@ -17,7 +17,7 @@ const HIDDEN: Hidden = {
 }
 
 describe('hiddenIdsOf', () => {
-  it('collects what is hidden by id (panels.md: Hide from music)', () => {
+  it('collects what is hidden by id (panels.md: Hide)', () => {
     const ids = hiddenIdsOf(HIDDEN)
     expect([...ids.playlists]).toEqual(['VLP1'])
     expect([...ids.videos]).toEqual(['v2'])

@@ -15,7 +15,7 @@ const setup = (settings: Settings | null = SETTINGS, screens = SCREENS) => {
 
 const roleGroup = (name: string) => within(screen.getByRole('group', { name: `Role of ${name}` }))
 
-describe('SettingsColumn, hidden from music (panels.md: Hide from music)', () => {
+describe('SettingsColumn, hidden from music (panels.md: Hide)', () => {
   it('says nothing is hidden, and how it syncs', () => {
     render(SettingsColumn, {
       settings: SETTINGS,
@@ -23,7 +23,7 @@ describe('SettingsColumn, hidden from music (panels.md: Hide from music)', () =>
       onCommand: vi.fn(),
       onDone: vi.fn(),
     })
-    const section = within(screen.getByRole('region', { name: 'Hidden from music' }))
+    const section = within(screen.getByRole('region', { name: 'Hidden' }))
     expect(section.getByRole('status')).toHaveTextContent('Syncing with your private GitHub gist…')
     expect(section.getByText(/Nothing is hidden/u)).toBeInTheDocument()
   })
@@ -42,7 +42,7 @@ describe('SettingsColumn, hidden from music (panels.md: Hide from music)', () =>
       onCommand,
       onDone: vi.fn(),
     })
-    const list = within(screen.getByRole('list', { name: 'Hidden from music' }))
+    const list = within(screen.getByRole('list', { name: 'Hidden' }))
     expect(
       list.getAllByRole('listitem').map((row) => row.textContent?.replaceAll(/\s+/gu, ' ').trim()),
     ).toEqual(['Gym Playlist Show again', 'Nemo Song or video Show again'])

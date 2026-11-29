@@ -9,6 +9,7 @@ import {
   continuationScript,
   discographyScript,
   lyricsScript,
+  mixScript,
   nextScript,
   playScript,
 } from './page-scripts.ts'
@@ -132,6 +133,29 @@ describe('discographyScript', () => {
     expect(() => discographyScript({ browseId: 'MPADUCX1', params: 'p"); evil()' })).toThrow(
       'not a discography',
     )
+  })
+})
+
+describe('mixScript', () => {
+  it('starts a collection’s mix as its Start mix does', async () => {
+    const page = fakePage()
+    expect(await page.run(mixScript({ playlistId: 'RDAMPLPL1', params: 'wAEB' }))).toBe(true)
+    expect(page.events).toEqual([
+      {
+        type: 'yt-navigate',
+        bubbles: true,
+        detail: {
+          endpoint: { watchPlaylistEndpoint: { playlistId: 'RDAMPLPL1', params: 'wAEB' } },
+        },
+      },
+    ])
+    expect(
+      await fakePage({ app: false }).run(mixScript({ playlistId: 'RDAMPLPL1', params: 'wAEB' })),
+    ).toBe(false)
+  })
+
+  it('refuses anything else, so nothing else is ever spliced in', () => {
+    expect(() => mixScript({ playlistId: 'x"); evil()', params: 'wAEB' })).toThrow('not a mix')
   })
 })
 

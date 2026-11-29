@@ -10,6 +10,7 @@ const CONTENTS: CollectionContents = {
   subtitle: 'Album • Nightwish • 1998',
   links: [{ text: 'Nightwish', browseId: 'UCX1' }],
   thumbnailUrl: 'https://lh3.googleusercontent.com/cover',
+  hasMix: false,
   summary: '10 songs',
   tracks: [],
 }

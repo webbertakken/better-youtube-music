@@ -144,7 +144,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   names linked ("Album • Nightwish • 1998"), when it has one. The listed artwork stays; a pick opened by name has
   none, so it takes the page's.
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
-  left out when the subtitle already says it; Play (the whole collection) and a pin toggle ("Pin", "Pinned");
+  left out when the subtitle already says it; Play (the whole collection), Mix (YouTube Music's own mix of it, what its
+  "Start mix" plays; left out when it offers none) and a pin toggle ("Pin", "Pinned");
   a close button in the Contents header line, before the cog ("Close {title}"), clears the pick, so "Playing now"
   shows again. The header line shows a close button only while there is a pick or the lyrics to close.
 - The tracks as rows: artwork, or the track's position when it has none (an album); title,
@@ -161,7 +162,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 
 - Every artist opens as their page: a name, a search result, a related artist (`UC…`), and an artist in the library
   (`MPLAUC…`, the same artist: `MPLA` and their `UC…` id). A library artist stays marked in Browse.
-- The header: their picture (round), their name, their monthly audience, Play, and the pin toggle when the library
+- The header: their picture (round), their name, their monthly audience, Play, Mix (their songs' mix), and the pin
+  toggle when the library
   holds the artist (the pin is the library's artist). Play plays the library's songs by them on Mine, else all their
   songs (as above).
 - Below the header, a switch of three, in this order: Mine, All, About. It opens on Mine when the library holds
@@ -185,19 +187,19 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   what the library holds); "YouTube Music tells nothing about {name}." for an empty All or About.
   Only the latest pick is shown, whatever answers first; the switch returns to its default on every pick.
 
-### Hide from music
+### Hide
 
 - YouTube mixes its own playlists and videos into YouTube Music's (liked videos land in Liked music); YouTube Music
   has no way to hide them that leaves YouTube as it is, so the panel hides them itself.
-- A playlist: "Hide from music" in its header, beside Pin; once hidden, "Hidden", which shows it again.
+- A playlist: "Hide" in its header, after Pin ("Hide {title}"); once hidden, "Hidden", which shows it again.
 - A song or video: an eye-off button on its row in a collection, an artist's songs and the search results, shown on
-  hover or focus ("Hide {title} from music"), as the queue's remove button is (default).
+  hover or focus ("Hide {title}"), as the queue's remove button is (default).
 - Hidden playlists leave Browse, Pinned, the search and an artist's playlists; hidden songs and videos leave
   collections, an artist's songs and the search. A collection's or an artist's songs end with "{n} hidden" when
   any are (default).
 - Play still plays a list as YouTube Music holds it, hidden songs too: hiding is how the panel shows, not what
   YouTube Music plays (default).
-- Settings, "Hidden from music": how they sync ("Synced with your private GitHub gist.", "Syncing with your
+- Settings, "Hidden": how they sync ("Synced with your private GitHub gist.", "Syncing with your
   private GitHub gist…", "Not synced yet: {reason}. It tries again within 5 minutes.", "Kept on this machine only:
   no GitHub token in ~/.secrets/github-gist-api-token."), then every hidden playlist and song by its title and
   kind, each with "Show again"; with none: "Nothing is hidden. Hide a playlist from its header, or a song from its

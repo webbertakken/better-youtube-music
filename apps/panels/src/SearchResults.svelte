@@ -59,7 +59,7 @@
   })
 
   const hiddenIds = hiddenIdsHere()
-  /** YouTube Music's answer without what is hidden from music (panels.md: Hide from music). */
+  /** YouTube Music's answer without what is hidden from music (panels.md: Hide). */
   const answer = $derived.by(() => {
     const result = found?.term === term ? found.result : null
     if (!result?.ok) return result
@@ -165,7 +165,7 @@
             </button>
             <button
               class="next hide"
-              aria-label={`Hide ${track.title} from music`}
+              aria-label={`Hide ${track.title}`}
               onclick={() =>
                 onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })}
             >

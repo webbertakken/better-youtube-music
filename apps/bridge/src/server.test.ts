@@ -201,6 +201,7 @@ describe('bridge collection', () => {
     subtitle: 'Album • Band • 2008',
     links: [{ text: 'Band', browseId: 'UCX1' }],
     thumbnailUrl: null,
+    hasMix: false,
     summary: '1 song',
     tracks: [
       {
@@ -217,7 +218,7 @@ describe('bridge collection', () => {
   it('answers a collection’s contents, never its list id', async () => {
     harness.collectionReads.set('MPREb_X1', {
       ok: true,
-      value: { contents: CONTENTS, playlistId: 'OLAK5uy_P1' },
+      value: { contents: CONTENTS, playlistId: 'OLAK5uy_P1', mix: null },
     })
     const response = await fetch(`${harness.base}/api/collection?browseId=MPREb_X1`)
     expect(response.status).toBe(200)
@@ -246,6 +247,7 @@ describe('bridge artist', () => {
       thumbnailUrl: null,
     },
     songs: [],
+    hasMix: false,
     albums: [],
     related: [],
   }

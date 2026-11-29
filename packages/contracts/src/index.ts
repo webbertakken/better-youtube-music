@@ -101,6 +101,8 @@ export type CollectionContents = {
   readonly subtitle: string
   readonly links: readonly NameLink[]
   readonly thumbnailUrl: string | null
+  /** Whether YouTube Music offers a mix (its radio) of it: `play-mix` starts it. */
+  readonly hasMix: boolean
   /** Its size as YouTube Music words it: "93 tracks • 6 hours", "9 songs • 52 minutes", "5 songs". */
   readonly summary: string
   readonly tracks: readonly Track[]
@@ -196,6 +198,8 @@ export type Command =
   | { readonly type: 'play-collection'; readonly browseId: string }
   | { readonly type: 'play-track'; readonly browseId: string; readonly videoId: string }
   | { readonly type: 'play-song'; readonly videoId: string }
+  /** YouTube Music's own mix of a collection, as its "Start mix" plays it. */
+  | { readonly type: 'play-mix'; readonly browseId: string }
   | { readonly type: 'pin-collection'; readonly browseId: string }
   | { readonly type: 'unpin-collection'; readonly browseId: string }
   | { readonly type: 'set-settings'; readonly settings: Settings }
@@ -338,6 +342,8 @@ export type ArtistPage = {
   readonly about: ArtistAbout
   /** All their songs, most played first, as the collection read of the artist answers them. */
   readonly songs: readonly Track[]
+  /** Whether YouTube Music offers a mix of their songs: `play-mix` of the artist starts it. */
+  readonly hasMix: boolean
   readonly albums: readonly Collection[]
   readonly related: readonly Collection[]
 }

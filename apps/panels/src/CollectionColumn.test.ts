@@ -174,7 +174,7 @@ describe('CollectionColumn', () => {
 const hiddenContext = (playlists: string[], videos: string[]) =>
   new Map([[HIDDEN_IDS, () => ({ playlists: new Set(playlists), videos: new Set(videos) })]])
 
-describe('CollectionColumn, hidden from music (panels.md: Hide from music)', () => {
+describe('CollectionColumn, hidden from music (panels.md: Hide)', () => {
   const PLAYLIST = collection('playlist', 'PL1', { title: 'Mixed', subtitle: 'Playlist • Webber' })
 
   const renderPlaylist = (playlists: string[], videos: string[], selected = PLAYLIST) => {
@@ -206,7 +206,7 @@ describe('CollectionColumn, hidden from music (panels.md: Hide from music)', () 
     const songs = await screen.findByRole('list', { name: 'Songs in Mixed' })
     expect(within(songs).getAllByRole('button', { name: /^Play/u })).toHaveLength(1)
     expect(within(songs).getByText('1 hidden')).toBeInTheDocument()
-    await userEvent.click(within(songs).getByRole('button', { name: 'Hide Song from music' }))
+    await userEvent.click(within(songs).getByRole('button', { name: 'Hide Song' }))
     expect(onCommand).toHaveBeenCalledWith({
       type: 'hide-item',
       kind: 'video',
@@ -217,7 +217,7 @@ describe('CollectionColumn, hidden from music (panels.md: Hide from music)', () 
 
   it('hides a playlist from its header, and shows a hidden one again', async () => {
     const onCommand = renderPlaylist([], [])
-    await userEvent.click(screen.getByRole('button', { name: 'Hide Mixed from music' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Hide Mixed' }))
     expect(onCommand).toHaveBeenCalledWith({
       type: 'hide-item',
       kind: 'playlist',
@@ -228,15 +228,37 @@ describe('CollectionColumn, hidden from music (panels.md: Hide from music)', () 
 
   it('shows a hidden playlist again from its header', async () => {
     const onCommand = renderPlaylist(['VLPL1'], [])
-    const toggle = screen.getByRole('button', { name: 'Hide Mixed from music' })
+    const toggle = screen.getByRole('button', { name: 'Hide Mixed' })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(toggle).toHaveTextContent('Hidden')
     await userEvent.click(toggle)
     expect(onCommand).toHaveBeenCalledWith({ type: 'show-item', kind: 'playlist', id: 'VLPL1' })
   })
 
+  it('starts YouTube Music’s mix of it, when it offers one (panels.md: Contents)', async () => {
+    const onCommand = vi.fn()
+    render(CollectionColumn, {
+      song: null,
+      selected: PLAYLIST,
+      pinned: false,
+      library: LOADING_LIBRARY,
+      pins: [],
+      onCommand,
+      onSelect: vi.fn(),
+      load: async () => ({ ok: true, value: contents('VLPL1', [track('v1')], { hasMix: true }) }),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Mix of Mixed' }))
+    expect(onCommand).toHaveBeenCalledWith({ type: 'play-mix', browseId: 'VLPL1' })
+  })
+
+  it('offers no mix where YouTube Music has none', async () => {
+    renderPlaylist([], [])
+    await screen.findByRole('list', { name: 'Songs in Mixed' })
+    expect(screen.queryByRole('button', { name: 'Mix of Mixed' })).toBeNull()
+  })
+
   it('offers no hiding for an album as a whole', () => {
     renderPlaylist([], [], ALBUM)
-    expect(screen.queryByRole('button', { name: 'Hide Oceanborn from music' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hide Oceanborn' })).toBeNull()
   })
 })

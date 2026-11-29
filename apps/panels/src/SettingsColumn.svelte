@@ -159,12 +159,12 @@
       </section>
 
       <section aria-labelledby="hidden-heading">
-        <h3 id="hidden-heading">Hidden from music</h3>
+        <h3 id="hidden-heading">Hidden</h3>
         <p class="hint" role="status">{`${syncText(hidden)}`}</p>
         {#if hiddenItems.length === 0}
           <p class="hint">Nothing is hidden. Hide a playlist from its header, or a song from its row.</p>
         {:else}
-          <ul class="hidden-items" aria-label="Hidden from music">
+          <ul class="hidden-items" aria-label="Hidden">
             {#each hiddenItems as item (`${item.kind}:${item.id}`)}
               <li>
                 <span class="hidden-text">

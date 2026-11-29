@@ -22,6 +22,7 @@ const holding = (...artists: string[]): CollectionRead => ({
       subtitle: '',
       links: [],
       thumbnailUrl: null,
+      hasMix: false,
       summary: '',
       tracks: artists.map((browseId, index) => ({
         videoId: `v${index}`,
@@ -36,6 +37,7 @@ const holding = (...artists: string[]): CollectionRead => ({
       })),
     },
     playlistId: null,
+    mix: null,
   },
 })
 
