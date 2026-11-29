@@ -356,6 +356,18 @@ describe('WallPanel, the Contents header line', () => {
     expect(screen.queryByRole('region', { name: 'Lyrics' })).toBeNull()
   })
 
+  it('keeps the close button at the right of the cog, and its place while there is nothing to close', async () => {
+    renderContents()
+    const header = button('Settings').closest('header') as HTMLElement
+    const last = (): Element => header.lastElementChild as Element
+    expect(last()).toHaveAttribute('aria-hidden', 'true')
+    expect(last()).toBeEmptyDOMElement()
+    expect(last().previousElementSibling).toBe(button('Settings'))
+    await userEvent.click(button('Lyrics'))
+    expect(last()).toBe(button('Close lyrics'))
+    expect(last().previousElementSibling).toBe(button('Settings'))
+  })
+
   it('closes a pick from the header line, and shows the lyrics over a pick or Settings', async () => {
     renderContents()
     await userEvent.click(

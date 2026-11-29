@@ -147,8 +147,10 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - A header: artwork, title, subtitle, and YouTube Music's summary ("42 tracks • 2 hours, 24 minutes"),
   left out when the subtitle already says it; Play (the whole collection), Mix (YouTube Music's own mix of it, what its
   "Start mix" plays; left out when it offers none) and a pin toggle ("Pin", "Pinned");
-  a close button in the Contents header line, before the cog ("Close {title}"), clears the pick, so "Playing now"
-  shows again. The header line shows a close button only while there is a pick or the lyrics to close.
+  a close button in the Contents header line ("Close {title}") clears the pick, so "Playing now" shows again.
+- The close button always stands at the right end of the header line, after the cog.
+  It shows only while there is a pick or the lyrics to close; otherwise an empty place of its size holds its spot,
+  so the search, Lyrics and the cog never shift (no layout shift).
 - The tracks as rows: artwork, or the track's position when it has none (an album); title,
   artist (or album for an artist's songs), duration. Pressing a row plays that track within the collection,
   so what follows is the rest of it.

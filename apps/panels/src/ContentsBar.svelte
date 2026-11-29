@@ -42,7 +42,7 @@
   })
 </script>
 
-<!-- The Contents column's header line: search everything, and Settings. -->
+<!-- The Contents column's header line: search everything, Lyrics, Settings, and closing what is open. -->
 <header class="bar">
   <label class="search">
     <Search size={18} aria-hidden="true" />
@@ -66,14 +66,17 @@
     <MicVocal size={18} aria-hidden="true" />
     Lyrics
   </button>
+  <button class="round cog" aria-label="Settings" aria-expanded={settingsOpen} bind:this={cog} onclick={onSettings}>
+    <Cog size={20} aria-hidden="true" />
+  </button>
+  <!-- The close button's place is kept while there is nothing to close: nothing in the line shifts. -->
   {#if closeLabel !== null}
     <button class="round" aria-label={closeLabel} onclick={onClose}>
       <X size={20} aria-hidden="true" />
     </button>
+  {:else}
+    <span class="close-place" aria-hidden="true"></span>
   {/if}
-  <button class="round cog" aria-label="Settings" aria-expanded={settingsOpen} bind:this={cog} onclick={onSettings}>
-    <Cog size={20} aria-hidden="true" />
-  </button>
 </header>
 
 <style>
@@ -165,6 +168,13 @@
     transition:
       background-color 160ms var(--ease-out),
       color 160ms var(--ease-out);
+  }
+
+  /* As wide as the close button it stands in for. */
+  .close-place {
+    flex: none;
+    width: 40px;
+    height: 40px;
   }
 
   .round:hover,
