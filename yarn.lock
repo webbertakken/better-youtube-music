@@ -146,6 +146,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@better-youtube-music/platform@workspace:packages/platform":
+  version: 0.0.0-use.local
+  resolution: "@better-youtube-music/platform@workspace:packages/platform"
+  languageName: unknown
+  linkType: soft
+
 "@better-youtube-music/wall@workspace:apps/wall":
   version: 0.0.0-use.local
   resolution: "@better-youtube-music/wall@workspace:apps/wall"
