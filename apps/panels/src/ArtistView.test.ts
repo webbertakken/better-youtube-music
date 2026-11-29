@@ -112,7 +112,24 @@ describe('an artist page (panels.md: Artist page)', () => {
     expect(views().getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('status')).toHaveTextContent('Opening Nightwish…')
     expect(await screen.findByText('5.54m monthly audience')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Pin Nightwish' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Pin Nightwish' }))
+  })
+
+  it('pins an artist the library does not hold, as their page shows them (panels.md: Browse)', async () => {
+    const { onCommand } = setup()
+    await screen.findByText('5.54m monthly audience')
+    await userEvent.click(screen.getByRole('button', { name: 'Pin Nightwish' }))
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'pin-collection',
+      collection: {
+        kind: 'artist',
+        browseId: 'UCX1',
+        title: 'Nightwish',
+        subtitle: '5.54m monthly audience',
+        links: [],
+        thumbnailUrl: 'https://lh3.googleusercontent.com/nightwish',
+      },
+    })
   })
 
   it('lists all their albums, then 7 top songs, the rest on Show more', async () => {
@@ -232,7 +249,7 @@ describe('an artist page (panels.md: Artist page)', () => {
   it('pins an unpinned library artist', async () => {
     const { onCommand } = setup({ library: LIBRARY })
     await userEvent.click(screen.getByRole('button', { name: 'Pin Nightwish' }))
-    expect(onCommand).toHaveBeenCalledWith({ type: 'pin-collection', browseId: 'MPLAUCX1' })
+    expect(onCommand).toHaveBeenCalledWith({ type: 'pin-collection', collection: LIBRARY_ARTIST })
   })
 
   it('lists saved playlists and albums of an artist whose songs the library does not hold', async () => {

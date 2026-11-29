@@ -184,10 +184,34 @@ describe('bridge commands', () => {
     expect(await down.json()).toEqual({ error: 'ECONNREFUSED', reason: 'offline' })
     const missing = await post(
       harness.base,
-      JSON.stringify({ type: 'pin-collection', browseId: 'VLPLnope' }),
+      JSON.stringify({ type: 'play-mix', browseId: 'VLPLnope' }),
     )
-    expect(missing.status).toBe(404)
-    expect(await missing.json()).toEqual({ error: 'that is not in the library' })
+    expect(missing.status).toBe(503)
+    harness.collectionReads.set('VLPLnomix', {
+      ok: true,
+      value: {
+        contents: {
+          browseId: 'VLPLnomix',
+          title: '',
+          subtitle: '',
+          links: [],
+          thumbnailUrl: null,
+          hasMix: false,
+          summary: '',
+          tracks: [],
+        },
+        playlistId: 'PLnomix',
+        mix: null,
+      },
+    })
+    const unmixed = await post(
+      harness.base,
+      JSON.stringify({ type: 'play-mix', browseId: 'VLPLnomix' }),
+    )
+    expect(unmixed.status).toBe(404)
+    expect(await unmixed.json()).toEqual({
+      error: 'YouTube Music offers no mix of that collection',
+    })
     harness.answers.set('/next', { ok: false, reason: 'http', status: 500, detail: 'boom' })
     expect((await post(harness.base, '{"type":"next"}')).status).toBe(502)
     expect(harness.logs).toContain('command.failed')

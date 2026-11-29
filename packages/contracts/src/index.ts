@@ -200,7 +200,8 @@ export type Command =
   | { readonly type: 'play-song'; readonly videoId: string }
   /** YouTube Music's own mix of a collection, as its "Start mix" plays it. */
   | { readonly type: 'play-mix'; readonly browseId: string }
-  | { readonly type: 'pin-collection'; readonly browseId: string }
+  /** Pins any playlist, artist or album, as it was listed; the library's own listing wins when it holds it. */
+  | { readonly type: 'pin-collection'; readonly collection: Collection }
   | { readonly type: 'unpin-collection'; readonly browseId: string }
   | { readonly type: 'set-settings'; readonly settings: Settings }
   /** Cinema: shows the Panel over the Player with focus, or hides it (`better-youtube-music panel`, Super+M). */

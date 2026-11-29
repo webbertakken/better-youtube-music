@@ -17,16 +17,23 @@ describe('parsePins', () => {
       pinned('VLPL1'),
       { browseId: 'VLx' },
       pinned('MPREb_X1'),
-      { ...pinned('MPLAUCX2'), thumbnailUrl: 'u' },
+      { ...pinned('MPLAUCX2'), thumbnailUrl: 'https://lh3.googleusercontent.com/u' },
       { ...pinned('VLPL3'), kind: 'album' },
       { ...pinned('UCX4'), kind: 'album' },
+      { ...pinned('VLPL5'), thumbnailUrl: 'javascript:alert(1)' },
+      { ...pinned('VLPL6'), title: 'x'.repeat(301) },
       null,
     ])
     expect(parsePins(text).map((each) => each.browseId)).toEqual(['VLPL1', 'MPREb_X1', 'MPLAUCX2'])
   })
 
   it('reads a pin of the playlist-only format as a playlist', () => {
-    const old = { playlistId: 'PL1', title: 'Metal', subtitle: 'Playlist', thumbnailUrl: 'u' }
+    const old = {
+      playlistId: 'PL1',
+      title: 'Metal',
+      subtitle: 'Playlist',
+      thumbnailUrl: 'https://lh3.googleusercontent.com/u',
+    }
     expect(parsePins(JSON.stringify([old, { ...old, playlistId: 'x"' }]))).toEqual([
       {
         kind: 'playlist',
@@ -34,7 +41,7 @@ describe('parsePins', () => {
         title: 'Metal',
         subtitle: 'Playlist',
         links: [],
-        thumbnailUrl: 'u',
+        thumbnailUrl: 'https://lh3.googleusercontent.com/u',
       },
     ])
   })

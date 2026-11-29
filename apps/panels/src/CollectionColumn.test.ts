@@ -97,7 +97,19 @@ describe('CollectionColumn', () => {
     expect(onCommand.mock.calls).toEqual([
       [{ type: 'play-track', browseId: 'MPREb_X1', videoId: 'v2' }],
       [{ type: 'play-collection', browseId: 'MPREb_X1' }],
-      [{ type: 'pin-collection', browseId: 'MPREb_X1' }],
+      [
+        {
+          type: 'pin-collection',
+          collection: {
+            kind: 'album',
+            browseId: 'MPREb_X1',
+            title: 'Oceanborn',
+            subtitle: 'Album • Nightwish • 1998',
+            links: [],
+            thumbnailUrl: 'https://lh3.googleusercontent.com/X1',
+          },
+        },
+      ],
       [{ type: 'unpin-collection', browseId: 'MPREb_X1' }],
     ])
   })

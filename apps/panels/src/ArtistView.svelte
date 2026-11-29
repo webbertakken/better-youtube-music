@@ -115,14 +115,18 @@
   })
   /** Mine plays the library's songs by them; elsewhere all their songs play. */
   const playId = $derived(view === 'mine' && mineArtistId !== null ? mineArtistId : pageId)
-  /** The pin is the library's artist: pins hold the library's collections. */
+  /** The library's artist when it holds them (their songs there), else their page, as the header shows it. */
   const pin = $derived.by(() => {
-    if (mineArtistId === null) return null
-    const browseId = mineArtistId
-    const pinned = pins.some((each) => each.browseId === browseId)
+    const collection = mine.artist ?? { ...header, browseId: pageId }
+    const pinned = pins.some((each) => each.browseId === collection.browseId)
     return {
       pinned,
-      onToggle: () => onCommand({ type: pinned ? 'unpin-collection' : 'pin-collection', browseId }),
+      onToggle: () =>
+        onCommand(
+          pinned
+            ? { type: 'unpin-collection', browseId: collection.browseId }
+            : { type: 'pin-collection', collection },
+        ),
     }
   })
 </script>

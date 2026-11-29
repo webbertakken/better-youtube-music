@@ -122,7 +122,9 @@ A loopback HTTP server on `127.0.0.1:26539`, run by PM2 as `better-youtube-music
   a `watchPlaylistEndpoint`), found by its icon whatever the account's language.
 - Logs `library.capped` or `collection.capped` when a page cap leaves pages unread.
 - Keeps the pins (playlists, artists and albums, by browse id) in `~/.config/better-youtube-music/pins.json` (mode 600,
-  at most 24), refreshed from the library's titles; a pin in the playlist-only format (`playlistId`) loads as one.
+  at most 24): `pin-collection` carries the collection as the panel listed it, validated as a stored pin is (its
+  kind agrees with its id, words at most 300 characters, artwork an https url); the library's own listing wins when it
+  holds it, and refreshes the pins' titles; a pin in the playlist-only format (`playlistId`) loads as one.
 - Keeps the operator's layout (`Settings`) in `~/.config/better-youtube-music/settings.json` (mode 600, written
   atomically), resolved against the connected screens (`xrandr --listmonitors`, read at start, every 30 s and before
   a change); both are on `/ws`. `set-settings` refuses a change that breaks a rule (400, with the reason), saves it

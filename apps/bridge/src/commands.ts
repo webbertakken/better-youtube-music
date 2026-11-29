@@ -1,6 +1,7 @@
 import type { Command, ScreenArea, Settings } from '@better-youtube-music/contracts'
 import { type HttpMethod, collectionKindOf, isVideoId } from '@better-youtube-music/pear'
 import { MAX_HIDDEN_TITLE, isHiddenId } from './hidden.ts'
+import { toPin } from './pins.ts'
 
 export type CommandParse =
   | { readonly ok: true; readonly command: Command }
@@ -91,9 +92,14 @@ export const parseCommand = (body: unknown): CommandParse => {
         ? { ok: true, command: { type, area } }
         : rejected('sign-in.area is not a screen area')
     }
+    case 'pin-collection': {
+      const collection = toPin(body['collection'])
+      return collection === null
+        ? rejected('pin-collection.collection is not a collection')
+        : { ok: true, command: { type, collection } }
+    }
     case 'play-collection':
     case 'play-mix':
-    case 'pin-collection':
     case 'unpin-collection': {
       const browseId = body['browseId']
       return collectionKindOf(browseId) === null

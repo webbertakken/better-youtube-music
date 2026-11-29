@@ -380,21 +380,25 @@ describe('createCommandRunner', () => {
   it('pins a playlist, an artist and an album from the library, once, and unpins', async () => {
     const { runner, state } = setup()
     for (const browseId of ['VLPL1', 'MPLAUCX1', 'MPREb_X1', 'VLPL1'])
-      expect(await runner.run({ type: 'pin-collection', browseId })).toEqual({ ok: true })
+      expect(
+        await runner.run({
+          type: 'pin-collection',
+          collection: { ...LIST(browseId), title: 'as listed' },
+        }),
+      ).toEqual({ ok: true })
+    // The library's own listing wins over the panel's.
     expect(state.pins()).toEqual([LIST('VLPL1'), LIST('MPLAUCX1'), LIST('MPREb_X1')])
     expect(await runner.run({ type: 'unpin-collection', browseId: 'VLPL1' })).toEqual({ ok: true })
     expect(state.pins()).toEqual([LIST('MPLAUCX1'), LIST('MPREb_X1')])
   })
 
-  it('refuses to pin what is not in the library, or past the cap', async () => {
+  it('pins what the library does not hold, as it was listed, but none past the cap (panels.md: Browse)', async () => {
     const { runner, state } = setup()
-    expect(await runner.run({ type: 'pin-collection', browseId: 'VLPLmissing' })).toEqual({
-      ok: false,
-      status: 404,
-      error: 'that is not in the library',
-    })
+    const artist = { ...LIST('UCX9'), title: 'Nightwish', subtitle: '5.5m monthly audience' }
+    expect(await runner.run({ type: 'pin-collection', collection: artist })).toEqual({ ok: true })
+    expect(state.pins()).toEqual([artist])
     state.setPins(Array.from({ length: MAX_PINS }, (_, index) => LIST(`VLPX${index}`)))
-    expect(await runner.run({ type: 'pin-collection', browseId: 'VLLM' })).toEqual({
+    expect(await runner.run({ type: 'pin-collection', collection: LIST('VLLM') })).toEqual({
       ok: false,
       status: 409,
       error: `at most ${MAX_PINS} can be pinned`,

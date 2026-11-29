@@ -70,6 +70,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   the selection is marked in whichever view or search group holds it.
 - Pinned: the pinned playlists, artists and albums as the same rows, in the order they were pinned.
   Pressing one opens it, like a library row (default); Play and the pin toggle are in its contents.
+  Anything Contents shows can be pinned, from the library or not: a search's album, an artist's page.
 - Playing: what plays now and next, starting at the current song; what has played drops off.
   The current song is marked (raised ground, accent title, playing glyph) and kept in view when it changes.
   Pressing a row plays it; each row has a remove button, shown on hover or focus.
@@ -163,9 +164,8 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
 - Every artist opens as their page: a name, a search result, a related artist (`UC…`), and an artist in the library
   (`MPLAUC…`, the same artist: `MPLA` and their `UC…` id). A library artist stays marked in Browse.
 - The header: their picture (round), their name, their monthly audience, Play, Mix (their songs' mix), and the pin
-  toggle when the library
-  holds the artist (the pin is the library's artist). Play plays the library's songs by them on Mine, else all their
-  songs (as above).
+  toggle: the pin is the library's artist when it holds them, else their page.
+  Play plays the library's songs by them on Mine, else all their songs (as above).
 - Below the header, a switch of three, in this order: Mine, All, About. It opens on Mine when the library holds
   anything of theirs, else on All (default).
 - Mine, what the library holds of theirs, in this order:

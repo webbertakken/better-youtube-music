@@ -14,8 +14,8 @@
     onPlay: () => void
     /** Starts YouTube Music's mix of it; null when it offers none. */
     onMix?: (() => void) | null
-    /** The pin toggle; null when it cannot be pinned (an artist's page). */
-    pin: { readonly pinned: boolean; readonly onToggle: () => void } | null
+    /** The pin toggle: anything Contents shows can be pinned. */
+    pin: { readonly pinned: boolean; readonly onToggle: () => void }
     /** Hides it from music; null when it cannot be hidden (an album, an artist). */
     hide?: { readonly hidden: boolean; readonly onToggle: () => void } | null
   }
@@ -42,18 +42,16 @@
           Mix
         </button>
       {/if}
-      {#if pin !== null}
-        <button
-          class="pin"
-          class:on={pin.pinned}
-          aria-pressed={pin.pinned}
-          aria-label={`Pin ${header.title}`}
-          onclick={pin.onToggle}
-        >
-          <Pin size={18} aria-hidden="true" />
-          {`${pin.pinned ? 'Pinned' : 'Pin'}`}
-        </button>
-      {/if}
+      <button
+        class="pin"
+        class:on={pin.pinned}
+        aria-pressed={pin.pinned}
+        aria-label={`Pin ${header.title}`}
+        onclick={pin.onToggle}
+      >
+        <Pin size={18} aria-hidden="true" />
+        {`${pin.pinned ? 'Pinned' : 'Pin'}`}
+      </button>
       {#if hide !== null}
         <button
           class="pin"

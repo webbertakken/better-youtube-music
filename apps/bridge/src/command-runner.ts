@@ -155,12 +155,10 @@ export const createCommandRunner = ({
         return playMix(command.browseId)
       case 'pin-collection': {
         const { playlists, artists, albums } = state.library()
-        const collection = [...playlists, ...artists, ...albums].find(
-          (each) => each.browseId === command.browseId,
+        const listed = [...playlists, ...artists, ...albums].find(
+          (each) => each.browseId === command.collection.browseId,
         )
-        if (collection === undefined)
-          return { ok: false, status: 404, error: 'that is not in the library' }
-        const pinned = pin(state.pins(), collection)
+        const pinned = pin(state.pins(), listed ?? command.collection)
         if (pinned === null)
           return { ok: false, status: 409, error: `at most ${MAX_PINS} can be pinned` }
         state.setPins(pinned)

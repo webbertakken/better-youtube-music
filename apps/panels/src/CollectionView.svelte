@@ -68,7 +68,11 @@
   pin={{
     pinned,
     onToggle: () =>
-      onCommand({ type: pinned ? 'unpin-collection' : 'pin-collection', browseId: selected.browseId }),
+      onCommand(
+        pinned
+          ? { type: 'unpin-collection', browseId: selected.browseId }
+          : { type: 'pin-collection', collection: { ...header, browseId: selected.browseId } },
+      ),
   }}
 />
 

@@ -43,7 +43,19 @@ describe('parseCommand', () => {
       type: 'remove-queue-item',
       index: 3,
     })
-    for (const type of ['play-collection', 'play-mix', 'pin-collection', 'unpin-collection']) {
+    const pinned = {
+      kind: 'artist',
+      browseId: 'UCX1',
+      title: 'Nightwish',
+      subtitle: '5.5m monthly audience',
+      links: [],
+      thumbnailUrl: 'https://lh3.googleusercontent.com/a',
+    }
+    expect(ok({ type: 'pin-collection', collection: { ...pinned, extra: 1 } })).toEqual({
+      type: 'pin-collection',
+      collection: pinned,
+    })
+    for (const type of ['play-collection', 'play-mix', 'unpin-collection']) {
       expect(ok({ type, browseId: 'MPREb_X0003' })).toEqual({ type, browseId: 'MPREb_X0003' })
     }
     expect(ok({ type: 'play-song', videoId: 'h5nDeMvPJZE' })).toEqual({
@@ -93,7 +105,33 @@ describe('parseCommand', () => {
       { type: 'play-collection', browseId: 'VL"); x' },
       'play-collection.browseId is not a collection',
     ],
-    [{ type: 'pin-collection' }, 'pin-collection.browseId is not a collection'],
+    [{ type: 'pin-collection' }, 'pin-collection.collection is not a collection'],
+    [
+      {
+        type: 'pin-collection',
+        collection: {
+          kind: 'album',
+          browseId: 'VLPL1',
+          title: 't',
+          subtitle: '',
+          thumbnailUrl: null,
+        },
+      },
+      'pin-collection.collection is not a collection',
+    ],
+    [
+      {
+        type: 'pin-collection',
+        collection: {
+          kind: 'playlist',
+          browseId: 'VLPL1',
+          title: 't',
+          subtitle: '',
+          thumbnailUrl: 'javascript:x',
+        },
+      },
+      'pin-collection.collection is not a collection',
+    ],
     [{ type: 'play-song', videoId: 'a b' }, 'play-song.videoId is not a video id'],
     [
       { type: 'play-track', browseId: 'FEmusic_home', videoId: 'v' },
@@ -208,7 +246,19 @@ describe('isWallCommand', () => {
     expect(isWallCommand({ type: 'play-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'play-mix', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'play-track', browseId: 'VLLM', videoId: 'v' })).toBe(true)
-    expect(isWallCommand({ type: 'pin-collection', browseId: 'VLLM' })).toBe(true)
+    expect(
+      isWallCommand({
+        type: 'pin-collection',
+        collection: {
+          kind: 'playlist',
+          browseId: 'VLLM',
+          title: '',
+          subtitle: '',
+          links: [],
+          thumbnailUrl: null,
+        },
+      }),
+    ).toBe(true)
     expect(isWallCommand({ type: 'unpin-collection', browseId: 'VLLM' })).toBe(true)
     expect(isWallCommand({ type: 'play-song', videoId: 'v' })).toBe(true)
     expect(isWallCommand({ type: 'set-settings', settings: defaultSettings([]) })).toBe(true)

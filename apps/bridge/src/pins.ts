@@ -8,10 +8,18 @@ export const MAX_PINS = 24
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
+/** Words longer than this are no title; a picture is an https url of sane length. */
+const MAX_TEXT = 300
+const MAX_URL = 2_048
+
+const isText = (value: unknown): boolean => typeof value === 'string' && value.length <= MAX_TEXT
+
+const isPicture = (value: unknown): boolean =>
+  value === null ||
+  (typeof value === 'string' && value.length <= MAX_URL && value.startsWith('https://'))
+
 const hasText = (value: Record<string, unknown>): boolean =>
-  typeof value['title'] === 'string' &&
-  typeof value['subtitle'] === 'string' &&
-  (value['thumbnailUrl'] === null || typeof value['thumbnailUrl'] === 'string')
+  isText(value['title']) && isText(value['subtitle']) && isPicture(value['thumbnailUrl'])
 
 const isNameLink = (value: unknown): value is NameLink =>
   isRecord(value) &&
@@ -25,8 +33,11 @@ const linksOf = (value: Record<string, unknown>): NameLink[] =>
     ? value['links'].filter(isNameLink).map(({ text, browseId }) => ({ text, browseId }))
     : []
 
-/** A pin as stored, or as the playlist-only format stored it (`playlistId`); anything else is null. */
-const toPin = (value: unknown): Collection | null => {
+/**
+ * A pin as stored or as a panel sends it, or as the playlist-only format stored it (`playlistId`); anything else is
+ * null, never trusted.
+ */
+export const toPin = (value: unknown): Collection | null => {
   if (!isRecord(value) || !hasText(value)) return null
   const { title, subtitle, thumbnailUrl } = value as Omit<Collection, 'kind' | 'browseId'>
   const links = linksOf(value)
