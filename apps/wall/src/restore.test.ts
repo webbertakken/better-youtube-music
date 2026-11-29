@@ -12,14 +12,12 @@ import {
   restore,
   roleStep,
   startPearStep,
-  streamOffStep,
 } from './restore.ts'
 import type { CommandResult, System } from './system.ts'
 
 const MONITORS = ' 1: +DP-2 2560/596x1440/335+0+0  DP-2'
 const PEAR_WINDOW =
   '0x01  0 com.github.th-ch.youtube-music.com.github.th-ch.youtube-music  host The Watcher'
-const SECRET = 'rtsps://192.168.1.1:7441/AbCdEf0123456789?enableSrtp'
 
 type Fake = { -readonly [K in keyof System]: System[K] } & {
   files: Map<string, string>
@@ -46,7 +44,6 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     repoRoot: '/repo',
     files: new Map([
       ['/home/w/.config/better-youtube-music/pear-client-id', 'better-youtube-music-id\n'],
-      ['/home/w/.secrets/unifi-protect-g4-pro-rtsps-url', SECRET],
       ['/repo/apps/panels/dist/index.html', '<html>'],
       ['/home/w/.local/bin/pear-desktop', 'bin'],
     ]),
@@ -62,8 +59,6 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
     failCommand: new Map(),
     slept: 0,
     onSpawn: (command, args) => {
-      if (command === 'mpv')
-        system.windows.push('0x0c  0 mpv.mpv  N/A Better YouTube Music · Stream')
       if (command === 'google-chrome') {
         const tile = String(args.at(-1)).split('#/')[1]
         system.windows.push(
@@ -115,10 +110,8 @@ const fake = (overrides: Partial<Fake> = {}): Fake => {
 }
 
 const TOP_LEFT = { x: 0, y: 0, width: 1280, height: 720 }
-const TOP_RIGHT = { x: 1280, y: 0, width: 1280, height: 720 }
 const BOTTOM_LEFT = { x: 0, y: 720, width: 1280, height: 720 }
 const SETTINGS_FILE = '/home/w/.config/better-youtube-music/settings.json'
-const STREAM_PLAYLIST = '/home/w/.config/better-youtube-music/stream.m3u'
 
 describe('ensureClientId', () => {
   it('keeps an existing id', async () => {
@@ -298,11 +291,16 @@ describe('findRoleWindow', () => {
   it('finds Pear by class and the rest by title', () => {
     const windows = [
       { id: '1', wmClass: 'com.github.th-ch.youtube-music.x', title: 'Song' },
-      { id: '2', wmClass: 'mpv.mpv', title: 'N/A Better YouTube Music · Stream' },
+      { id: '2', wmClass: 'mpv.mpv', title: 'A video' },
     ]
     expect(findRoleWindow(windows, 'player')?.id).toBe('1')
-    expect(findRoleWindow(windows, 'stream')?.id).toBe('2')
     expect(findRoleWindow(windows, 'panel')).toBeNull()
+    const panel = {
+      id: '3',
+      wmClass: 'better-youtube-music.Google-chrome',
+      title: 'Better YouTube Music · Queue',
+    }
+    expect(findRoleWindow([...windows, panel], 'panel')?.id).toBe('3')
   })
 })
 
@@ -381,46 +379,6 @@ describe('roleStep', () => {
     ])
   })
 
-  it('opens the Stream in mpv from a private playlist that holds the LAN stream', async () => {
-    const system = fake()
-    expect(await roleStep(system, 'stream', TOP_RIGHT)).toMatchObject({ ok: true })
-    expect(system.files.get(STREAM_PLAYLIST)).toBe('rtsp://192.168.1.1:7447/AbCdEf0123456789\n')
-    expect(system.modes.get(STREAM_PLAYLIST)).toBe(0o600)
-    const [command, ...args] = system.spawned[0] ?? []
-    expect(command).toBe('mpv')
-    expect(args).toContain('--geometry=1280x720+1280+0')
-    expect(args.join(' ')).not.toContain('AbCdEf')
-  })
-
-  it('probes the stream before opening a window, and says how to fix a refused one', async () => {
-    const system = fake()
-    system.failCommand.set('timeout', { code: 2, stdout: '', stderr: '' })
-    expect(await roleStep(system, 'stream', TOP_RIGHT)).toEqual({
-      step: 'stream',
-      ok: false,
-      detail: 'Protect refused the stream: enable RTSP (High) for the camera in Protect and save',
-    })
-    expect(system.spawned).toEqual([])
-    expect(system.runs.find((line) => line.startsWith('timeout'))).toBe(
-      'timeout 8 mpv --no-config --vo=null --ao=null --frames=1 --rtsp-transport=tcp --playlist=/home/w/.config/better-youtube-music/stream.m3u',
-    )
-  })
-
-  it('names what is missing for the Stream', async () => {
-    const none = fake()
-    none.files.delete('/home/w/.secrets/unifi-protect-g4-pro-rtsps-url')
-    expect(await roleStep(none, 'stream', TOP_RIGHT)).toMatchObject({
-      ok: false,
-      detail: '/home/w/.secrets/unifi-protect-g4-pro-rtsps-url is missing',
-    })
-    const wrong = fake()
-    wrong.files.set('/home/w/.secrets/unifi-protect-g4-pro-rtsps-url', 'https://x')
-    expect(await roleStep(wrong, 'stream', TOP_RIGHT)).toMatchObject({
-      ok: false,
-      detail: '/home/w/.secrets/unifi-protect-g4-pro-rtsps-url holds no Protect RTSPS url',
-    })
-  })
-
   it('fails when Pear has no window, or a launched window never appears', async () => {
     expect(await roleStep(fake({ windows: [] }), 'player', TOP_LEFT)).toMatchObject({
       ok: false,
@@ -449,7 +407,6 @@ describe('restore', () => {
       'layout ok',
       'player ok',
       'panel ok',
-      'stream ok',
       'restored',
     ])
   })
@@ -480,7 +437,7 @@ describe('restore', () => {
     expect(logs).not.toContain('panel ok')
   })
 
-  it('places the roles by the settings, and opens a turned-on Stream', async () => {
+  it('places the roles by the settings', async () => {
     const system = fake({ pearRunning: false })
     const settings = {
       ...defaultSettings([]),
@@ -490,7 +447,6 @@ describe('restore', () => {
         order: 'player-first' as const,
         place: 'left' as const,
       },
-      stream: true,
     }
     system.files.set(SETTINGS_FILE, settingsText(settings))
     const logs: string[] = []
@@ -499,16 +455,16 @@ describe('restore', () => {
     expect(system.runs).toEqual(
       expect.arrayContaining([
         'wmctrl -i -r 0x01 -e 0,1280,0,1280,720',
-        'wmctrl -i -r 0x0c -e 0,0,0,1280,720',
+        'wmctrl -i -r 0x05 -e 0,1280,720,1280,720',
       ]),
     )
   })
 })
 
 describe('restore, whole screen', () => {
-  it('stacks the Cinema Panel below the Player and the corner Stream above it', async () => {
+  it('stacks the Cinema Panel below the Player', async () => {
     const system = fake({ pearRunning: false })
-    const settings = { ...defaultSettings([]), mode: 'whole-screen' as const, stream: true }
+    const settings = { ...defaultSettings([]), mode: 'whole-screen' as const }
     system.files.set(SETTINGS_FILE, settingsText(settings))
     const logs: unknown[] = []
     expect(await restore(system, (event, fields) => logs.push([event, fields]))).toBe(true)
@@ -516,32 +472,27 @@ describe('restore, whole screen', () => {
       expect.arrayContaining([
         ['player ok', { detail: 'placed at 2560×1440+0+0' }],
         ['panel ok', { detail: 'placed at 2560×720+0+720, stacked below' }],
-        ['stream ok', { detail: 'placed at 640×360+1920+0, stacked above' }],
       ]),
     )
-  })
-})
-
-describe('streamOffStep', () => {
-  it('closes an open Stream window, and is done when there is none', async () => {
-    const system = fake()
-    system.windows.push('0x0c  0 mpv.mpv  N/A Better YouTube Music · Stream')
-    expect(await streamOffStep(system)).toEqual({ step: 'stream', ok: true, detail: 'closed' })
-    expect(system.runs).toContain('wmctrl -i -c 0x0c')
-    expect(await streamOffStep(fake())).toEqual({ step: 'stream', ok: true, detail: 'off' })
   })
 })
 
 describe('layoutStep', () => {
   it('arranges by the stored settings, logging each part that falls back', async () => {
     const system = fake()
-    system.files.set(SETTINGS_FILE, JSON.stringify({ mode: 'whole-screen', stream: 'yes' }))
+    system.files.set(
+      SETTINGS_FILE,
+      JSON.stringify({ mode: 'whole-screen', separateColumns: 'yes' }),
+    )
     const logs: unknown[] = []
     const { outcome, arrangement } = await layoutStep(system, (event, fields) =>
       logs.push([event, fields]),
     )
     expect(outcome).toEqual({ step: 'layout', ok: true, detail: 'whole-screen' })
     expect(arrangement?.player).toEqual({ x: 0, y: 0, width: 2560, height: 1440 })
-    expect(logs).toContainEqual(['settings.invalid', { part: 'stream', reason: 'not on or off' }])
+    expect(logs).toContainEqual([
+      'settings.invalid',
+      { part: 'separateColumns', reason: 'not on or off' },
+    ])
   })
 })

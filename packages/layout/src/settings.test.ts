@@ -17,7 +17,6 @@ const DEFAULTS: Settings = {
   halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first', place: 'left' },
   wholeScreen: { screen: 'DP-2', style: 'cinema' },
   multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
-  stream: false,
   separateColumns: true,
 }
 
@@ -52,11 +51,27 @@ describe('resolveSettings', () => {
       mode: 'multi-screen',
       halfScreen: { screen: 'DP-0', side: 'bottom', order: 'panel-first', place: 'left' },
       wholeScreen: { screen: 'HDMI-1', style: 'cinema' },
-      multiScreen: { roles: { 'DP-0': 'stream', 'DP-2': 'panel', 'HDMI-1': 'player' } },
-      stream: true,
+      multiScreen: { roles: { 'DP-2': 'panel', 'HDMI-1': 'player' } },
       separateColumns: false,
     }
     expect(resolveSettings(chosen, DESK)).toEqual({ settings: chosen, problems: [] })
+  })
+
+  it('reads a screen stored with the retired Stream role as off, and ignores the old Stream switch', () => {
+    const stored = {
+      ...DEFAULTS,
+      mode: 'multi-screen',
+      multiScreen: { roles: { 'DP-2': 'panel', 'HDMI-1': 'player', 'DP-0': 'stream' } },
+      stream: false,
+    }
+    expect(resolveSettings(stored, DESK)).toEqual({
+      settings: {
+        ...DEFAULTS,
+        mode: 'multi-screen',
+        multiScreen: { roles: { 'DP-2': 'panel', 'HDMI-1': 'player' } },
+      },
+      problems: [],
+    })
   })
 
   it('gives the defaults, without problems, when nothing is stored', () => {
@@ -77,7 +92,6 @@ describe('resolveSettings', () => {
         halfScreen: { screen: 'DP-4', side: 'left', order: 'player-first', place: 'left' },
         wholeScreen: { screen: 'DP-0', style: 'studio' },
         multiScreen: { roles: { 'DP-0': 'player' } },
-        stream: 'yes',
         separateColumns: false,
       },
       DESK,
@@ -88,7 +102,6 @@ describe('resolveSettings', () => {
       { part: 'halfScreen', reason: 'DP-4 is not connected' },
       { part: 'wholeScreen', reason: 'unknown style' },
       { part: 'multiScreen', reason: 'no screen is the Panel' },
-      { part: 'stream', reason: 'not on or off' },
     ])
   })
 

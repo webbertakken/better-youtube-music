@@ -152,8 +152,14 @@ describe('SettingsColumn', () => {
         onCommand: vi.fn(),
         onDone: vi.fn(),
       })
-      await view.rerender({ settings: { ...SETTINGS, mode, stream: true }, screens: resized })
-      expect(screen.getByRole('switch', { name: 'Stream' })).toHaveAttribute('aria-checked', 'true')
+      await view.rerender({
+        settings: { ...SETTINGS, mode, separateColumns: false },
+        screens: resized,
+      })
+      expect(screen.getByRole('switch', { name: 'Separate columns' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      )
     },
   )
 
@@ -191,13 +197,8 @@ describe('SettingsColumn', () => {
     expect(screen.getByText(/Multi-screen needs a second screen/u)).toBeInTheDocument()
   })
 
-  it('turns the Stream and the separate columns on and off, naming the Stream’s source file', async () => {
+  it('turns the separate columns on and off', async () => {
     const { sent } = setup()
-    const stream = screen.getByRole('switch', { name: 'Stream' })
-    expect(stream).toHaveAttribute('aria-checked', 'false')
-    expect(stream).toHaveAccessibleDescription(/~\/.secrets\/unifi-protect-g4-pro-rtsps-url/u)
-    await userEvent.click(stream)
-    expect(sent().stream).toBe(true)
     const columns = screen.getByRole('switch', { name: 'Separate columns' })
     expect(columns).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(columns)

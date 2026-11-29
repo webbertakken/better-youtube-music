@@ -29,7 +29,7 @@ describe('createPearWindow', () => {
   })
 
   it('says when Pear has no window', async () => {
-    const { run, runs } = desktop('0x08  0 mpv.mpv  host Better YouTube Music · Stream')
+    const { run, runs } = desktop('0x08  0 mpv.mpv  host A video')
     expect(await createPearWindow(run, 'host').showAt(AREA)).toBe(false)
     expect(runs).toEqual(['wmctrl -lx'])
   })

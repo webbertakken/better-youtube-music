@@ -71,9 +71,6 @@
   {#if preview !== null}
     <div class="preview" style={box(preview)} aria-hidden="true"></div>
   {/if}
-  {#if inUse && stand.stream !== null}
-    <div class="stream" style={box(stand.stream)} aria-hidden="true">Stream</div>
-  {/if}
 
   {#if inUse}
   <button
@@ -142,20 +139,9 @@
     pointer-events: none;
   }
 
-  .stream,
   .half {
     position: absolute;
     border-radius: 6px;
-  }
-
-  .stream {
-    display: grid;
-    place-items: center;
-    background: var(--surface-raised);
-    color: var(--ink-muted);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    pointer-events: none;
   }
 
   /* The half in use: the video and the panel where they stand; pressing it swaps them. */

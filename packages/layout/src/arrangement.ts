@@ -1,20 +1,15 @@
 import type { LayoutMode, Screen, Settings } from '@better-youtube-music/contracts'
 import type { Rect } from '@better-youtube-music/desktop'
 
-/** Where `restore` puts each role. `stream` is null while the Stream is off. */
+/** Where `restore` puts each role. */
 export type Arrangement = {
   readonly mode: LayoutMode
   readonly player: Rect
   readonly panel: Rect
-  readonly stream: Rect | null
-  /** The Stream is a corner picture: it stands above the Player rather than beside it. */
-  readonly streamOverPlayer: boolean
   /** Cinema: the Panel stands over the Player only when called. */
   readonly panelOnDemand: boolean
 }
 
-/** The corner picture is this share of the Player's width. */
-export const STREAM_CORNER_FRACTION = 1 / 4
 const WIDESCREEN = 9 / 16
 
 type Cell = { readonly column: 0 | 1; readonly row: 0 | 1 }
@@ -29,20 +24,11 @@ const HALF_SCREEN_CELLS: Readonly<Record<HalfScreen['side'], { first: Cell; seco
   bottom: { first: { column: 0, row: 1 }, second: { column: 1, row: 1 } },
 }
 
-const other = (index: 0 | 1): 0 | 1 => (index === 0 ? 1 : 0)
-
-/** Player, Panel and Stream quarters: the Stream takes the free half's quarter beside the Player. */
-const halfScreenCells = ({
-  side,
-  order,
-}: HalfScreen): { player: Cell; panel: Cell; stream: Cell } => {
+/** The Player's and the Panel's quarters of the half. */
+const halfScreenCells = ({ side, order }: HalfScreen): { player: Cell; panel: Cell } => {
   const { first, second } = HALF_SCREEN_CELLS[side]
   const [player, panel] = order === 'player-first' ? [first, second] : [second, first]
-  const stream =
-    side === 'left' || side === 'right'
-      ? { column: other(player.column), row: player.row }
-      : { column: player.column, row: other(player.row) }
-  return { player, panel, stream }
+  return { player, panel }
 }
 
 /** A quarter of the screen; the odd pixel goes to the right column and the bottom row. */
@@ -81,13 +67,6 @@ const bottomHalf = (screen: Rect): Rect => {
   return { ...screen, y: screen.y + topHeight, height: screen.height - topHeight }
 }
 
-/** A 16:9 picture in the Player's top-right corner, a quarter of its width: clear of the Cinema Panel below. */
-const corner = (player: Rect): Rect => {
-  const width = Math.round(player.width * STREAM_CORNER_FRACTION)
-  const height = Math.round(width * WIDESCREEN)
-  return { x: player.x + player.width - width, y: player.y, width, height }
-}
-
 const area = ({ x, y, width, height }: Screen): Rect => ({ x, y, width, height })
 
 const named = (screens: readonly Screen[], name: string | undefined): Rect | null => {
@@ -100,7 +79,7 @@ const screenWith = (settings: Settings, role: string): string | undefined =>
 
 /** Where each role stands for these settings on these screens; null when a named screen is not connected. */
 export const arrange = (settings: Settings, screens: readonly Screen[]): Arrangement | null => {
-  const { mode, stream } = settings
+  const { mode } = settings
   if (mode === 'half-screen') {
     const screen = named(screens, settings.halfScreen.screen)
     if (screen === null) return null
@@ -110,8 +89,6 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
       mode,
       player: quarter(halved, cells.player),
       panel: quarter(halved, cells.panel),
-      stream: stream ? quarter(halved, cells.stream) : null,
-      streamOverPlayer: false,
       panelOnDemand: false,
     }
   }
@@ -122,21 +99,11 @@ export const arrange = (settings: Settings, screens: readonly Screen[]): Arrange
       mode,
       player: screen,
       panel: bottomHalf(screen),
-      stream: stream ? corner(screen) : null,
-      streamOverPlayer: stream,
       panelOnDemand: true,
     }
   }
   const player = named(screens, screenWith(settings, 'player'))
   const panel = named(screens, screenWith(settings, 'panel'))
   if (player === null || panel === null) return null
-  const streamScreen = named(screens, screenWith(settings, 'stream'))
-  return {
-    mode,
-    player,
-    panel,
-    stream: stream ? (streamScreen ?? corner(player)) : null,
-    streamOverPlayer: stream && streamScreen === null,
-    panelOnDemand: false,
-  }
+  return { mode, player, panel, panelOnDemand: false }
 }

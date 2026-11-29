@@ -236,7 +236,7 @@ export type HalfScreenOrder = 'player-first' | 'panel-first'
 /** Studio comes later. */
 export type WholeScreenStyle = 'cinema'
 
-export type ScreenRole = 'player' | 'panel' | 'stream' | 'off'
+export type ScreenRole = 'player' | 'panel' | 'off'
 
 /** A connected monitor, as `xrandr --listmonitors` names it. */
 export type Screen = {
@@ -260,8 +260,6 @@ export type Settings = {
   readonly wholeScreen: { readonly screen: string; readonly style: WholeScreenStyle }
   /** Each screen's role, by screen name; a screen left out is Off. */
   readonly multiScreen: { readonly roles: Readonly<Record<string, ScreenRole>> }
-  /** Whether the Stream window shows. */
-  readonly stream: boolean
   /** Pinned and Playing as their own columns once the Panel is wide enough. */
   readonly separateColumns: boolean
 }
@@ -271,9 +269,6 @@ export const SEPARATE_COLUMNS_MIN_WIDTH = 2200
 
 /** Multi-screen gives the Player and the Panel a screen each. */
 export const MULTI_SCREEN_MIN = 2
-
-/** The Stream's source: a Protect RTSPS url in `~/.secrets/<this>`, mode 600; named, never shown. */
-export const STREAM_SECRET_NAME = 'unifi-protect-g4-pro-rtsps-url'
 
 /** An album as its YouTube Music page tells it. `kind`: "Album", "EP", "Single". */
 export type AlbumAbout = {

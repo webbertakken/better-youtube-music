@@ -4,10 +4,8 @@ import {
   BRIDGE_PORT,
   PANEL_WINDOW_TITLE,
   PEAR_DEVTOOLS_PORT,
-  STREAM_SECRET_NAME,
 } from '@better-youtube-music/contracts'
 import { PEAR_ORIGIN, configurePear } from '@better-youtube-music/pear'
-import { streamUrl } from './stream.ts'
 import {
   type Rect,
   type Stacking,
@@ -44,19 +42,11 @@ const PRIVATE_FILE = 0o600
 
 /** Pear takes a few seconds to load YouTube Music and start its API server. */
 export const PEAR_START_TIMEOUT_MS = 30_000
-/** A new Chrome or mpv window appears within a few seconds. */
+/** A new Chrome window appears within a few seconds. */
 export const WINDOW_TIMEOUT_MS = 15_000
 export const POLL_MS = 250
-/** Protect answers a live stream within a second or two; a dead one never does. */
-export const STREAM_PROBE_SECONDS = 8
-
-/** The windows `restore` places: Pear is the Player, the queue panel the Panel, mpv the Stream. */
-export type Role = 'player' | 'panel' | 'stream'
-
-const ROLE_TITLES: Readonly<Record<Exclude<Role, 'player'>, string>> = {
-  panel: PANEL_WINDOW_TITLE,
-  stream: 'Better YouTube Music · Stream',
-}
+/** The windows `restore` places: Pear is the Player, the queue panel the Panel. */
+export type Role = 'player' | 'panel'
 
 export const paths = (system: System) => {
   const config = join(system.home, '.config', 'better-youtube-music')
@@ -64,8 +54,6 @@ export const paths = (system: System) => {
     clientId: join(config, 'pear-client-id'),
     chromeProfile: join(config, 'chrome'),
     settings: join(config, 'settings.json'),
-    streamPlaylist: join(config, 'stream.m3u'),
-    streamSecret: join(system.home, '.secrets', STREAM_SECRET_NAME),
     pearConfig: join(system.home, '.config', 'YouTube Music', 'config.json'),
     pearBinary: join(system.home, '.local', 'bin', 'pear-desktop'),
     theme: join(system.repoRoot, 'assets', 'cinema.css'),
@@ -197,55 +185,12 @@ const windowsOf = (system: System): Promise<WindowInfo[]> =>
 
 export const findRoleWindow = (windows: readonly WindowInfo[], role: Role): WindowInfo | null =>
   windows.find((window) =>
-    role === 'player' ? isPearWindow(window) : window.title.endsWith(ROLE_TITLES[role]),
+    role === 'player' ? isPearWindow(window) : window.title.endsWith(PANEL_WINDOW_TITLE),
   ) ?? null
 
-const launchRole = async (
-  system: System,
-  role: Exclude<Role, 'player'>,
-  rect: Rect,
-): Promise<StepOutcome | null> => {
+/** Opens the Panel: the queue page in a Chrome app window of its own profile. */
+const launchPanel = (system: System, rect: Rect): void => {
   const files = paths(system)
-  if (role === 'stream') {
-    const secret = await system.readText(files.streamSecret)
-    if (secret === null) return failed('stream', `${files.streamSecret} is missing`)
-    const stream = streamUrl(secret)
-    if (stream === null) return failed('stream', `${files.streamSecret} holds no Protect RTSPS url`)
-    // A playlist file keeps the stream's alias out of the process list.
-    await system.writeText(files.streamPlaylist, `${stream}\n`, PRIVATE_FILE)
-    // mpv opens its window, then quits when the stream is refused: decode one frame first.
-    const probe = await system.run('timeout', [
-      String(STREAM_PROBE_SECONDS),
-      'mpv',
-      '--no-config',
-      '--vo=null',
-      '--ao=null',
-      '--frames=1',
-      '--rtsp-transport=tcp',
-      `--playlist=${files.streamPlaylist}`,
-    ])
-    if (probe.code !== 0) {
-      return failed(
-        'stream',
-        'Protect refused the stream: enable RTSP (High) for the camera in Protect and save',
-      )
-    }
-    system.spawnDetached('mpv', [
-      `--title=${ROLE_TITLES.stream}`,
-      '--no-border',
-      '--no-osc',
-      '--no-audio',
-      '--profile=low-latency',
-      '--untimed',
-      '--rtsp-transport=tcp',
-      '--force-window=immediate',
-      '--loop-playlist=inf',
-      '--keepaspect-window=no',
-      `--geometry=${rect.width}x${rect.height}+${rect.x}+${rect.y}`,
-      `--playlist=${files.streamPlaylist}`,
-    ])
-    return null
-  }
   system.spawnDetached('google-chrome', [
     `--user-data-dir=${files.chromeProfile}`,
     '--class=better-youtube-music',
@@ -255,7 +200,6 @@ const launchRole = async (
     `--window-size=${rect.width},${rect.height}`,
     `--app=${BRIDGE_URL}/#/queue`,
   ])
-  return null
 }
 
 const place = (system: System, window: WindowInfo, rect: Rect): Promise<void> =>
@@ -271,8 +215,7 @@ export const roleStep = async (
   let window = findRoleWindow(await windowsOf(system), role)
   if (window === null) {
     // Pear is started by its own step; its window maps a moment after its API answers.
-    const refused = role === 'player' ? null : await launchRole(system, role, rect)
-    if (refused !== null) return refused
+    if (role === 'panel') launchPanel(system, rect)
     const appeared = await waitFor(system, WINDOW_TIMEOUT_MS, async () => {
       window = findRoleWindow(await windowsOf(system), role)
       return window !== null
@@ -291,14 +234,6 @@ export const roleStep = async (
     ...(stacking === 'normal' ? [] : [`stacked ${stacking}`]),
   ]
   return ok(role, notes.join(', '))
-}
-
-/** A Stream that is off has no window: an open one is closed. */
-export const streamOffStep = async (system: System): Promise<StepOutcome> => {
-  const window = findRoleWindow(await windowsOf(system), 'stream')
-  if (window === null) return ok('stream', 'off')
-  await system.run('wmctrl', ['-i', '-c', window.id])
-  return ok('stream', 'closed')
 }
 
 /** The operator's settings against the connected screens; each part that falls back is logged. */
@@ -351,16 +286,6 @@ export const restore = async (system: System, log: Log): Promise<boolean> => {
         arrangement.panel,
         arrangement.panelOnDemand ? 'below' : 'normal',
       ),
-    )
-    record(
-      arrangement.stream === null
-        ? await streamOffStep(system)
-        : await roleStep(
-            system,
-            'stream',
-            arrangement.stream,
-            arrangement.streamOverPlayer ? 'above' : 'normal',
-          ),
     )
   }
 

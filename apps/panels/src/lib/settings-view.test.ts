@@ -7,19 +7,10 @@ const SETTINGS: Settings = {
   halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first', place: 'left' },
   wholeScreen: { screen: 'DP-2', style: 'cinema' },
   multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
-  stream: false,
   separateColumns: true,
 }
 
 describe('withRole', () => {
-  it('gives an Off screen a free role', () => {
-    expect(withRole(SETTINGS, 'DP-0', 'stream').multiScreen.roles).toEqual({
-      'DP-2': 'player',
-      'HDMI-1': 'panel',
-      'DP-0': 'stream',
-    })
-  })
-
   it('swaps with the screen that held the role', () => {
     expect(withRole(SETTINGS, 'HDMI-1', 'player').multiScreen.roles).toEqual({
       'DP-2': 'panel',
@@ -35,8 +26,8 @@ describe('withRole', () => {
   })
 
   it('turns a screen Off', () => {
-    const streaming = withRole(SETTINGS, 'DP-0', 'stream')
-    expect(withRole(streaming, 'DP-0', 'off').multiScreen.roles).toEqual(SETTINGS.multiScreen.roles)
+    expect(withRole(SETTINGS, 'HDMI-1', 'off').multiScreen.roles).toEqual({ 'DP-2': 'player' })
+    expect(withRole(SETTINGS, 'DP-0', 'off').multiScreen.roles).toEqual(SETTINGS.multiScreen.roles)
   })
 })
 
@@ -45,7 +36,7 @@ describe('roleOf and canTurnOff', () => {
     expect(roleOf(SETTINGS, 'DP-0')).toBe('off')
     expect(canTurnOff(SETTINGS, 'DP-2')).toBe(false)
     expect(canTurnOff(SETTINGS, 'HDMI-1')).toBe(false)
-    expect(canTurnOff(withRole(SETTINGS, 'DP-0', 'stream'), 'DP-0')).toBe(true)
+    expect(canTurnOff(SETTINGS, 'DP-0')).toBe(true)
   })
 })
 

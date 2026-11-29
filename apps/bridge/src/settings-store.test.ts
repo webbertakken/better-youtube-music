@@ -68,11 +68,11 @@ describe('createSettingsStore', () => {
     const broken = setup('{')
     await broken.store.load()
     expect(broken.logs).toContainEqual(['settings.invalid', { part: 'file', reason: 'not JSON' }])
-    const wrong = setup(JSON.stringify({ ...WHOLE, stream: 2 }))
+    const wrong = setup(JSON.stringify({ ...WHOLE, separateColumns: 2 }))
     await wrong.store.load()
     expect(wrong.logs).toContainEqual([
       'settings.invalid',
-      { part: 'stream', reason: 'not on or off' },
+      { part: 'separateColumns', reason: 'not on or off' },
     ])
   })
 

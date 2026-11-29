@@ -65,10 +65,9 @@ describe('HalfScreenMap', () => {
   })
 
   it('offers a screen the half is not on, without a filled half, and moves the half there', async () => {
-    const settings: Settings = { ...SETTINGS, stream: true }
+    const settings: Settings = SETTINGS
     const { onPick } = show(settings, DP_0)
     expect(screen.queryByRole('button', { name: 'Swap the video and the panel' })).toBeNull()
-    expect(screen.queryByText('Stream')).toBeNull()
     expect(screen.getAllByRole('button', { name: /of DP-0$/u })).toHaveLength(8)
     expect(part('Top half, centre, of DP-0')).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(part('Bottom half, right, of DP-0'))
@@ -80,14 +79,12 @@ describe('HalfScreenMap', () => {
     })
   })
 
-  it('shows a turned-on Stream beside the half in use', () => {
+  it('marks the half in use on a screen wider than 16:9', () => {
     const settings: Settings = {
       ...SETTINGS,
-      stream: true,
       halfScreen: { screen: 'DP-0', side: 'top', order: 'player-first', place: 'centre' },
     }
     show(settings, DP_0)
     expect(part('Top half, centre, of DP-0')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Stream')).toBeInTheDocument()
   })
 })

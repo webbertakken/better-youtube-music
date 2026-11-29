@@ -98,6 +98,5 @@ export const SETTINGS: Settings = {
   halfScreen: { screen: 'DP-2', side: 'left', order: 'player-first', place: 'left' },
   wholeScreen: { screen: 'DP-2', style: 'cinema' },
   multiScreen: { roles: { 'DP-2': 'player', 'HDMI-1': 'panel' } },
-  stream: false,
   separateColumns: true,
 }

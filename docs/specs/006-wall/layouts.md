@@ -8,9 +8,6 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 
 - **Player**: Pear, in cinema (its video edge to edge; its hover bar is the controls).
 - **Panel**: browsing and the queue (see panels.md); its columns follow the room it has.
-- **Stream**: an optional live video, such as a camera, played by mpv from a secret source file; title
-  `Better YouTube Music · Stream`. Off unless turned on (default).
-  Turning it off closes its window (default).
 
 ## Screens
 
@@ -30,8 +27,7 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 - Top or Bottom: the Player and the Panel side by side.
 - Order: the Player first (above, or on the left) (default), or the Panel first.
   A stored half screen without an order takes the Player first (default).
-- The other half is free for other windows. A turned-on Stream takes the free half's quarter beside the Player:
-  across from it for Left and Right, under or above it for Top and Bottom (default).
+- The other half is free for other windows.
 
 ## Whole screen
 
@@ -50,23 +46,19 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
   window again (default).
 - Outside Cinema the Panel always shows: `panel` is refused with that reason (default).
 - Studio (later): a large Player with the Panel's columns beside it.
-- A turned-on Stream stands as a corner picture over the Player, kept above it: top right, a quarter of its width,
-  16:9 (default). Top, not bottom, so the shown Panel never covers it.
 
 ## Multi-screen
 
-- Each connected screen takes one role: Player, Panel, Stream or Off.
+- Each connected screen takes one role: Player, Panel or Off.
+  A screen stored with the retired Stream role reads as Off.
 - Multi-screen needs two connected screens; with one, it is not offered, and a stored Multi-screen falls back
   to the default mode (default).
-- Exactly one screen is the Player and one the Panel (the Panel holds Settings, so it always has a place);
-  at most one is the Stream (default).
+- Exactly one screen is the Player and one the Panel (the Panel holds Settings, so it always has a place).
   Giving a screen a role another screen holds swaps their roles (default); the Player and the Panel screens offer
   no Off, so they move rather than vanish (default).
 - Stage (default preset): the Player fills one screen, the Panel fills another; the operator picks both screens.
   Until picked: the Player on `DP-2`, the Panel on the first other screen that is not the primary, else the
   primary (default).
-- A turned-on Stream with no screen of its own stands as a corner picture over the Player, as in Whole screen
-  (default).
 - A Panel with a whole screen splits Pinned and Playing into their own columns (see Columns).
 - Later roles, each after a prototype proves it: Visualiser (audio-reactive), Video mirror (the current video,
   muted, kept in time), Now playing (large artwork, title, lyrics).
@@ -84,4 +76,4 @@ the bridge keeps it in `~/.config/better-youtube-music/settings.json` and `resto
 - A change that names a screen that is not connected, or breaks a rule above, is refused with the reason.
 - A settings file that does not parse, or names a screen that is not connected, falls back to the defaults for that
   part, and the bridge logs `settings.invalid` with the part and the reason.
-  The parts: `file`, `mode`, `halfScreen`, `wholeScreen`, `multiScreen`, `stream`, `separateColumns`.
+  The parts: `file`, `mode`, `halfScreen`, `wholeScreen`, `multiScreen`, `separateColumns`.

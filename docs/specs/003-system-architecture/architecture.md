@@ -1,6 +1,6 @@
 # Architecture
 
-Five parts, each with one job: Pear, the bridge, the panels, the wall command and the Stream.
+Four parts, each with one job: Pear, the bridge, the panels and the wall command.
 
 ## Pear
 
@@ -162,13 +162,6 @@ The `better-youtube-music` CLI (`bin/better-youtube-music`, linked from `~/.loca
 [wall.md](../006-wall/wall.md).
 Windows are found, placed, stacked and focused through `@better-youtube-music/desktop` (`wmctrl`, `xprop`,
 `xdotool`); where each role goes is `@better-youtube-music/layout` (`arrange`).
-
-## Stream
-
-The optional Stream role (off by default): mpv plays the G4 Pro's stream from UniFi Protect.
-The secret is Protect's RTSPS url; the wall plays the same alias over plain RTSP on port 7447.
-Ubuntu's ffmpeg (gnutls) cannot finish Protect's RTSPS handshake, and the stream never leaves the LAN.
-The url goes to mpv through a mode-600 playlist file, so the alias never shows in the process list.
 
 ## Ports
 

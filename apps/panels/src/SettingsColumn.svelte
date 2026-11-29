@@ -8,7 +8,6 @@
     MULTI_SCREEN_MIN,
     type Screen,
     type ScreenRole,
-    STREAM_SECRET_NAME,
     SEPARATE_COLUMNS_MIN_WIDTH,
     type Settings,
   } from '@better-youtube-music/contracts'
@@ -48,11 +47,10 @@
     'whole-screen': 'The video fills one screen; this panel rises over it when called.',
     'multi-screen': 'Each screen takes one role.',
   }
-  const ROLES: readonly ScreenRole[] = ['player', 'panel', 'stream', 'off']
+  const ROLES: readonly ScreenRole[] = ['player', 'panel', 'off']
   const ROLE_LABELS: Readonly<Record<ScreenRole, string>> = {
     player: 'Player',
     panel: 'Panel',
-    stream: 'Stream',
     off: 'Off',
   }
 
@@ -138,15 +136,6 @@
             {/each}
           </ul>
         {/if}
-      </section>
-
-      <section aria-label="Stream">
-        <Toggle
-          label="Stream"
-          description={`Live video beside the music, from ~/.secrets/${STREAM_SECRET_NAME}.`}
-          checked={current.stream}
-          onToggle={(stream) => change({ ...current, stream })}
-        />
       </section>
 
       <section aria-label="Columns">

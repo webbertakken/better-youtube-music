@@ -6,7 +6,7 @@
 - The bridge runs in PM2 as `better-youtube-music-bridge`; restarting it is pre-approved.
 - Every workspace is gated at 100% coverage; `yarn coverage` runs both gates.
 - Quality gates are local (`.husky/pre-commit`); add no GitHub workflows.
-- Never print or log the camera url, the Pear client id or a token.
+- Never print or log the Pear client id or a token.
 
 <!-- skeleton:begin -->
 

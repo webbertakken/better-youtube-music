@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["apps/bridge/src", "apps/wall/src", "packages/*/src", "vitest.config.ts"]
+  "include": ["apps/bridge/src", "apps/wall/src", "packages/*/src", "scripts", "vitest.config.ts"]
 }

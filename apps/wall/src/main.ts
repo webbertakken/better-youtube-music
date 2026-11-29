@@ -10,7 +10,7 @@ import { restore } from './restore.ts'
 import type { System } from './system.ts'
 
 const USAGE = [
-  'better-youtube-music restore   Place the Player, the Panel and the Stream by the layout in Settings, starting what is missing.',
+  'better-youtube-music restore   Place the Player and the Panel by the layout in Settings, starting what is missing.',
   'better-youtube-music panel     In Cinema, show the Panel over the Player (with focus) or hide it again.',
 ].join('\n')
 

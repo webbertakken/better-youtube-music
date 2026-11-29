@@ -27,11 +27,12 @@ const SIDES: readonly HalfScreenSide[] = ['left', 'right', 'top', 'bottom']
 const ORDERS: readonly HalfScreenOrder[] = ['player-first', 'panel-first']
 const PLACES: readonly HalfScreenPlace[] = ['left', 'centre', 'right']
 const STYLES: readonly WholeScreenStyle[] = ['cinema']
-const ROLES: readonly ScreenRole[] = ['player', 'panel', 'stream', 'off']
-const ROLE_NAMES: Readonly<Record<'player' | 'panel' | 'stream', string>> = {
+const ROLES: readonly ScreenRole[] = ['player', 'panel', 'off']
+/** A role settings once held; a screen stored with it is Off. */
+const RETIRED_ROLE = 'stream'
+const ROLE_NAMES: Readonly<Record<'player' | 'panel', string>> = {
   player: 'the Player',
   panel: 'the Panel',
-  stream: 'the Stream',
 }
 
 /** DP-2 when connected, else the primary screen, else the first; DP-2 when none is connected. */
@@ -57,7 +58,6 @@ export const defaultSettings = (screens: readonly Screen[]): Settings => ({
   halfScreen: { screen: homeScreen(screens), side: 'left', order: 'player-first', place: 'left' },
   wholeScreen: { screen: homeScreen(screens), style: 'cinema' },
   multiScreen: { roles: stage(screens) },
-  stream: false,
   separateColumns: true,
 })
 
@@ -123,6 +123,7 @@ const readMultiScreen = (
   if (!isRecord(roles)) return refuse('roles is not an object')
   const kept: Record<string, ScreenRole> = {}
   for (const [name, role] of Object.entries(roles)) {
+    if (role === RETIRED_ROLE) continue
     if (!ROLES.includes(role as ScreenRole)) return refuse(`${name} has an unknown role`)
     if (!isConnected(screens, name)) return refuse(`${name} is not connected`)
     if (role !== 'off') kept[name] = role as ScreenRole
@@ -130,10 +131,10 @@ const readMultiScreen = (
   // With one screen there is no Multi-screen to complete: the mode falls back instead.
   if (screens.length < MULTI_SCREEN_MIN) return read({ roles: kept })
   const held = Object.values(kept)
-  for (const role of ['player', 'panel', 'stream'] as const) {
+  for (const role of ['player', 'panel'] as const) {
     const count = held.filter((each) => each === role).length
     if (count > 1) return refuse(`two screens are ${ROLE_NAMES[role]}`)
-    if (count === 0 && role !== 'stream') return refuse(`no screen is ${ROLE_NAMES[role]}`)
+    if (count === 0) return refuse(`no screen is ${ROLE_NAMES[role]}`)
   }
   return read({ roles: kept })
 }
@@ -168,7 +169,6 @@ export const resolveSettings = (value: unknown, screens: readonly Screen[]): Res
     halfScreen: take('halfScreen', readHalfScreen(value['halfScreen'], screens)),
     wholeScreen: take('wholeScreen', readWholeScreen(value['wholeScreen'], screens)),
     multiScreen: take('multiScreen', readMultiScreen(value['multiScreen'], screens)),
-    stream: take('stream', readSwitch(value['stream'])),
     separateColumns: take('separateColumns', readSwitch(value['separateColumns'])),
   }
   return { settings, problems }

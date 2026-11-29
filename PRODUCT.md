@@ -15,7 +15,7 @@ It is never on camera when he streams: viewers do not see it.
 ## Product Purpose
 
 Better YouTube Music turns screen space into a calm, glanceable wall for YouTube Music: the music video, a panel to
-browse, queue and read along, and, when wanted, a live stream.
+browse, queue and read along.
 It keeps all of YouTube Music (Premium, mixes, radio, the library) and changes only how it is shown.
 Success: the music never asks for attention while he codes, and anything he wants from it is one glance or one
 gesture away, without stealing focus from his work.
@@ -38,10 +38,10 @@ screen, a whole screen with the panel on demand, or several screens), restored w
 
 - Browse the library, pins, the queue and all of YouTube Music; play, queue and pin; read about the song playing;
   karaoke lyrics.
-- Layouts: Half screen, Whole screen (Cinema), Multi-screen (roles per screen); an optional Stream (a camera).
-- Everything listens on loopback; nothing about the account leaves the machine beyond YouTube Music itself.
-- Open decision: open-sourcing once polished, so other operators and machines become an audience later; until then
-  it runs on this desktop only, and the licence (now proprietary) is undecided.
+- Layouts: Half screen, Whole screen (Cinema), Multi-screen (roles per screen).
+- Everything listens on loopback; nothing about the account leaves the machine beyond YouTube Music itself, except what
+  is hidden, which syncs to the operator's own private GitHub gist.
+- Open source (MIT), public on GitHub: other operators and machines are an audience, so nothing assumes this desk.
 
 ## Brand Commitments
 

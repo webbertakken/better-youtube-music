@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --tsgo",
+    "typecheck": "node -e \"require('node:fs').rmSync('.svelte-check', { recursive: true, force: true })\" && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --tsgo",
     "test": "vitest run",
     "coverage": "vitest run --coverage"
   },

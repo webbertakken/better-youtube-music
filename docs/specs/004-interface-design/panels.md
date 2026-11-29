@@ -8,7 +8,7 @@ The video's own hover bar (Pear's player bar) is the controls; there is no contr
 
 Night console: warm graphite grounds, one magenta accent (takken.io's dark-theme pink, `#ff3882`), Inter for every
 word, tabular numerals for times.
-Dark because the wall sits beside the main screens in a dim room, framing a video and, when on, a night camera.
+Dark because the wall sits beside the main screens in a dim room, framing a video.
 Tokens live in `apps/panels/src/styles.css`; contrast on the ground (`#0e0d0c`) and the raised ground (`#24211e`):
 
 | Token         | Value     | On ground | On raised |
@@ -214,7 +214,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
   - The desk: every connected screen drawn as the screens are arranged (their positions, to scale), each named
     under it ("DP-0 · main"), in one map ("Screens") as wide as the column and at most 200 px high.
   - Half screen: the desk, on which one press picks a screen and a half on it:
-    - The half in use is drawn filled, the video and the panel (and a turned-on Stream) where they stand.
+    - The half in use is drawn filled, the video and the panel where they stand.
       Pressing it swaps the video and the panel ("Swap the video and the panel"; a Swap mark shows on it,
       its word left out when the half is too narrow for it).
     - Every other half is a part of its screen near its edge: Left, Right, Top and Bottom; on a screen wider than
@@ -225,8 +225,7 @@ The bridge looks at the library every poll (5 s) until it is read, so the column
     - Reduced motion: the outlines and fills change without transitions.
   - Whole screen: the desk, on which pressing a screen picks it ("Whole of DP-0", pressed when in use; the
     video fills it); then Cinema (Studio later).
-  - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Stream, Off).
-- Then Stream: on or off; its source is a secret file, named but never shown.
+  - Multi-screen: each connected screen by name and size, with its role (Player, Panel, Off).
 - Then Columns: "Separate columns" for Pinned and Playing when the Panel is wide.
 
 ## Shared states

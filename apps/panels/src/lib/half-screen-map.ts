@@ -127,20 +127,15 @@ export const percentRect = (rect: Rect, screen: Screen): MapRect => ({
 export type Standing = {
   readonly player: MapRect
   readonly panel: MapRect
-  readonly stream: MapRect | null
 }
 
-/** Where the video, the panel and a turned-on Stream stand for this half, as `restore` places them. */
+/** Where the video and the panel stand for this half, as `restore` places them. */
 export const standing = (settings: Settings, half: HalfScreen, screen: Screen): Standing => {
   const halfScreen = { ...half, screen: screen.name }
-  const { player, panel, stream } = arrange({ ...settings, mode: 'half-screen', halfScreen }, [
+  const { player, panel } = arrange({ ...settings, mode: 'half-screen', halfScreen }, [
     screen,
   ]) as Arrangement
-  return {
-    player: percentRect(player, screen),
-    panel: percentRect(panel, screen),
-    stream: stream === null ? null : percentRect(stream, screen),
-  }
+  return { player: percentRect(player, screen), panel: percentRect(panel, screen) }
 }
 
 /** The whole half: the video's and the panel's quarters together. */

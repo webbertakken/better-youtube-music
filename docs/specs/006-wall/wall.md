@@ -1,15 +1,14 @@
 # Wall
 
 The wall is the screen space Better YouTube Music takes, by the layout in Settings
-(see [layouts.md](layouts.md)): the Player, the Panel and, when turned on, the Stream.
+(see [layouts.md](layouts.md)): the Player and the Panel.
 By default it is half of the left screen (`DP-2`, 2560×1440): the Player above the Panel, each a 16:9 quarter
 (1280×720), and the other half free for other windows (Discord).
 
-| Role   | Window                              | Found by                                  |
-| ------ | ----------------------------------- | ----------------------------------------- |
-| Player | Pear, in cinema                     | WM class `com.github.th-ch.youtube-music` |
-| Panel  | Chrome app window on `#/queue`      | title `Better YouTube Music · Queue`      |
-| Stream | mpv, RTSP over the LAN, low latency | title `Better YouTube Music · Stream`     |
+| Role   | Window                         | Found by                                  |
+| ------ | ------------------------------ | ----------------------------------------- |
+| Player | Pear, in cinema                | WM class `com.github.th-ch.youtube-music` |
+| Panel  | Chrome app window on `#/queue` | title `Better YouTube Music · Queue`      |
 
 ## Restore
 
@@ -23,19 +22,13 @@ By default it is half of the left screen (`DP-2`, 2560×1440): the Player above 
 4. Read the settings and the connected screens, and arrange the roles (`layout`, with the mode).
    A setting part that does not hold falls back alone and is logged (`settings.invalid`).
 5. Open each missing window; wait up to 15 s for each, Pear's included.
-   The Stream opens only after one frame decodes (8 s at most): mpv would otherwise show a window and quit.
-   A Stream that is off has its window closed.
 6. Place every window: unmaximised, undecorated, exact geometry; then stack it.
    A minimised window is brought back: Cinnamon un-minimises only on activation, so it is activated and the focus
    goes straight back to the window that held it (step detail `unminimised`).
-   In Cinema the Panel is stacked below the Player and a corner Stream above it; otherwise every window is normal.
+   In Cinema the Panel is stacked below the Player; otherwise every window is normal.
 
 Each step logs `[wall] <step> <outcome>`; a failed step is logged and the others still run.
 The command exits non-zero when any step failed.
-
-The Stream's source is a secret in `~/.secrets/unifi-protect-g4-pro-rtsps-url`.
-Without it the Stream step fails with a message naming that file; the rest of the wall still restores.
-When Protect refuses the stream, the step says to enable RTSP (High) for the camera in Protect and save.
 
 ## Panel
 

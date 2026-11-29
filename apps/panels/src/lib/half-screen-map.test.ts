@@ -92,13 +92,11 @@ describe('zoneName', () => {
 })
 
 describe('standing and halfOf', () => {
-  it('places the video, the panel and a turned-on Stream as restore would, as shares of the map', () => {
-    const settings = { ...SETTINGS, stream: true }
-    const stand = standing(settings, settings.halfScreen, DP_2)
-    expect(stand.player).toEqual({ left: 0, top: 0, width: 50, height: 50 })
-    expect(stand.panel).toEqual({ left: 0, top: 50, width: 50, height: 50 })
-    expect(stand.stream).toEqual({ left: 50, top: 0, width: 50, height: 50 })
-    expect(standing(SETTINGS, SETTINGS.halfScreen, DP_2).stream).toBeNull()
+  it('places the video and the panel as restore would, as shares of the map', () => {
+    expect(standing(SETTINGS, SETTINGS.halfScreen, DP_2)).toEqual({
+      player: { left: 0, top: 0, width: 50, height: 50 },
+      panel: { left: 0, top: 50, width: 50, height: 50 },
+    })
   })
 
   it('outlines the whole half a part picks', () => {
