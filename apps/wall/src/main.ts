@@ -36,11 +36,12 @@ const run = (command: string, args: readonly string[], cwd?: string): ReturnType
 const log = (event: string, fields?: Readonly<Record<string, string | number | boolean>>) =>
   console.log(formatLogLine('wall', event, fields))
 
-const desktop = selectDesktop({
+const desktop = await selectDesktop({
   platform: process.platform,
   env: process.env,
   run,
   host: hostname(),
+  log,
 })
 
 const system: System = {

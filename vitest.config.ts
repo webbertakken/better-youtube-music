@@ -12,7 +12,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['apps/bridge/src/**/*.ts', 'apps/wall/src/**/*.ts', 'packages/*/src/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/main.ts', '**/fixtures/**'],
+      // The koffi binding runs only on Windows: the Windows end-to-end check proves it, like main.ts is proven live.
+      exclude: ['**/*.test.ts', '**/main.ts', '**/fixtures/**', '**/windows-user32.ts'],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
   },

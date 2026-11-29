@@ -23,7 +23,7 @@ export type Stacking = 'above' | 'below' | 'normal'
 export type Point = { readonly x: number; readonly y: number }
 
 export type ControlledDesktop = {
-  readonly name: 'x11'
+  readonly name: 'x11' | 'windows'
   readonly placement: Extract<Placement, 'automatic'>
   /** The connected screens, left to right as they stand (then top to bottom). */
   readonly listScreens: () => Promise<Screen[]>

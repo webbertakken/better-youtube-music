@@ -212,7 +212,17 @@ A platform either controls windows, or leaves them to the operator (`manual`):
   bridge, placing nothing; Cinema's Panel on demand is off: `panel` and `hide-panel` are refused (409, "Windows
   are placed by hand on this platform"), the Panel always shows; the sign-in leaves Pear's window where it is.
 - Adapters: `x11` (`wmctrl`, `xprop`, `xdotool`, `xrandr`) on Linux unless `XDG_SESSION_TYPE` is `wayland`;
-  `manual` everywhere else (default), until a platform has its own.
+  `windows` (user32 through `koffi`, in-process) on Windows; `manual` everywhere else (default).
+- `windows`: the process is per-monitor DPI aware, so every area is in physical pixels, as Settings draws them.
+  Screens are the monitors `EnumDisplayMonitors` lists, named by their device without its `\\.\` prefix
+  (`DISPLAY1`); the Player is the visible window of Pear's process (`YouTube Music.exe`), the Panel the visible
+  window with its title.
+  Placing restores a maximised window without activating it, drops its caption and sizing frame, and sets its
+  area exactly; unminimising shows it without activating it, so the focus never moves.
+  Above is topmost; below is not topmost and sent to the bottom; Windows keeps no lasting "below", so a window
+  reads back as above or normal (default).
+  Giving focus is `SetForegroundWindow`, which Windows allows only to the process with the last input: a refusal
+  is logged (`desktop.focus.refused`) and the window stays where it is.
 - The bridge and `restore` each log the adapter they took (`desktop.selected`, with `desktop`), and the bridge
   sends it on `/ws` (`placement`: `automatic` or `manual`) so Settings can say so.
 - `GET /api/health` answers how many Panels are connected (`panels`): how `restore` knows under `manual` that the

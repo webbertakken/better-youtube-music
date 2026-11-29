@@ -61,11 +61,12 @@ const run: Run = (command, args) =>
       resolve({ code: error === null ? 0 : 1, stdout, stderr })
     })
   })
-const desktop = selectDesktop({
+const desktop = await selectDesktop({
   platform: process.platform,
   env: process.env,
   run,
   host: hostname(),
+  log,
 })
 log('desktop.selected', { desktop: desktop.name })
 const client = createPearClient(clientId)
