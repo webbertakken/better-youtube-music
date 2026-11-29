@@ -137,6 +137,23 @@ export const startPearStep = async (system: System): Promise<StepOutcome> => {
 
 type Pm2Process = { name?: unknown; pm2_env?: { status?: unknown } }
 
+const parseArray = (line: string): Pm2Process[] | null => {
+  try {
+    const value: unknown = JSON.parse(line)
+    return Array.isArray(value) ? (value as Pm2Process[]) : null
+  } catch {
+    return null
+  }
+}
+
+/** `pm2 jlist`: one JSON line, after the banner a first call prints while it spawns the daemon. */
+export const parsePm2List = (stdout: string): Pm2Process[] | null =>
+  stdout
+    .split('\n')
+    .toReversed()
+    .map((line) => parseArray(line.trim()))
+    .find((list) => list !== null) ?? null
+
 export const ensureBridgeStep = async (system: System): Promise<StepOutcome> => {
   const { panelsIndex } = paths(system)
   if (!(await system.exists(panelsIndex))) {
@@ -145,12 +162,13 @@ export const ensureBridgeStep = async (system: System): Promise<StepOutcome> => 
       return failed('bridge', `building the panels failed: ${build.stderr.trim()}`)
   }
   const listing = await system.run('pm2', ['jlist'])
-  let processes: Pm2Process[] = []
-  try {
-    processes = JSON.parse(listing.stdout) as Pm2Process[]
-  } catch {
-    return failed('bridge', 'pm2 jlist did not answer JSON')
-  }
+  const processes = parsePm2List(listing.stdout)
+  // Never its stdout: the list carries every process's environment.
+  if (processes === null)
+    return failed(
+      'bridge',
+      `pm2 jlist did not answer JSON (exit ${listing.code}): ${listing.stderr.trim()}`,
+    )
   const status = processes.find((process) => process.name === BRIDGE_PROCESS)?.pm2_env?.status
   if (status === 'online') return ok('bridge', 'online')
   const args =

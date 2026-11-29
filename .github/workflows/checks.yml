@@ -63,6 +63,9 @@ jobs:
         run: node apps/wall/src/main.ts restore
       - name: Restore again, which changes nothing
         run: node apps/wall/src/main.ts restore
+      - name: Windows on the desktop
+        if: always()
+        run: node scripts/windows-desktop-e2e.ts --list
       - name: Bridge log
         if: always()
         shell: pwsh

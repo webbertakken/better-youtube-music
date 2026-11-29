@@ -1,7 +1,8 @@
 /**
  * The Windows desktop adapter, end to end, against real user32: Windows only (the CI's `windows-latest` job).
  *
- *   node scripts/windows-desktop-e2e.ts
+ *   node scripts/windows-desktop-e2e.ts          the checks
+ *   node scripts/windows-desktop-e2e.ts --list   every visible window: its title and its process, then exit
  *
  * Opens a Chrome app window titled like the Panel, then finds, places, stacks, minimises and restores it through
  * `createWindowsDesktop`, reading each result back from user32. Every check prints `ok` or `FAILED`; any failure
@@ -38,6 +39,18 @@ const desktop = createWindowsDesktop(win32, (event, fields) =>
   console.log(`[e2e] ${event} ${JSON.stringify(fields ?? {})}`),
 )
 
+/** Every visible top-level window, its title and its process. */
+const visibleWindows = () =>
+  win32
+    .topWindows()
+    .filter((hwnd) => win32.isVisible(hwnd))
+    .map((hwnd) => ({ hwnd, title: win32.title(hwnd), image: win32.processImage(hwnd) }))
+
+if (process.argv.includes('--list')) {
+  visibleWindows().forEach((window) => console.log(`[e2e] window ${JSON.stringify(window)}`))
+  process.exit(0)
+}
+
 const screens = await desktop.listScreens()
 check('screens', screens.length > 0, screens)
 
@@ -69,11 +82,7 @@ try {
   check('panel window found', id !== null, id)
   if (id === null) {
     // What the desktop holds instead: every visible top-level window, its title and its process.
-    const visible = win32
-      .topWindows()
-      .filter((hwnd) => win32.isVisible(hwnd))
-      .map((hwnd) => ({ hwnd, title: win32.title(hwnd), image: win32.processImage(hwnd) }))
-    console.log(`[e2e] visible windows ${JSON.stringify(visible)}`)
+    console.log(`[e2e] visible windows ${JSON.stringify(visibleWindows())}`)
     console.log(`[e2e] chrome ${chrome} exited ${String(browser.exitCode)}`)
     throw new Error('no window')
   }

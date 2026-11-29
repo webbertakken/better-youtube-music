@@ -258,6 +258,20 @@ describe('ensureBridgeStep', () => {
     expect(system.runs).toContain('pm2 save')
   })
 
+  it('reads the list after the banner a first pm2 call prints while it spawns its daemon', async () => {
+    const system = fake()
+    const run = system.run
+    system.run = async (command, args, cwd) =>
+      command === 'pm2' && args[0] === 'jlist'
+        ? {
+            code: 0,
+            stdout: `[PM2] Spawning PM2 daemon with pm2_home=C:\\pm2\n[PM2] PM2 Successfully daemonized\n${JSON.stringify(system.pm2)}\n`,
+            stderr: '',
+          }
+        : run(command, args, cwd)
+    expect(await ensureBridgeStep(system)).toMatchObject({ ok: true, detail: 'online' })
+  })
+
   it('restarts a stopped bridge', async () => {
     const system = fake({
       pm2: [{ name: BRIDGE_PROCESS, pm2_env: { status: 'stopped' } }, { name: 'other' }],
@@ -276,10 +290,14 @@ describe('ensureBridgeStep', () => {
     })
 
     const listing = fake()
-    listing.failCommand.set('pm2', { code: 1, stdout: 'not json', stderr: '' })
+    listing.failCommand.set('pm2', {
+      code: 1,
+      stdout: '{"error":"not a list"}\nnot json',
+      stderr: ' no daemon \n',
+    })
     expect(await ensureBridgeStep(listing)).toMatchObject({
       ok: false,
-      detail: 'pm2 jlist did not answer JSON',
+      detail: 'pm2 jlist did not answer JSON (exit 1): no daemon',
     })
 
     const start = fake({ pm2: [] })
