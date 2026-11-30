@@ -1,5 +1,5 @@
 [tools]
 node = "26"
 # Exact, and equal to `packageManager` in package.json.
-yarn = "4.18.1"
-"npm:pm2" = "7.0.1"
+yarn = "4.19.0"
+"npm:pm2" = "7.1.2"
