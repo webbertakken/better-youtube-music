@@ -1,6 +1,7 @@
 node_modules/
 .yarn/*
 !.yarn/releases
+!.yarn/patches
 dist/
 coverage/
 .svelte-check/
