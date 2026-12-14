@@ -134,7 +134,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.2.0"
-    svelte: "npm:5.60.2"
+    svelte: "npm:5.61.0"
     svelte-check: "npm:4.8.0"
     typescript: "npm:6.0.3"
     vite: "npm:8.4.2"
@@ -2371,9 +2371,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"svelte@npm:5.60.2":
-  version: 5.60.2
-  resolution: "svelte@npm:5.60.2"
+"svelte@npm:5.61.0":
+  version: 5.61.0
+  resolution: "svelte@npm:5.61.0"
   dependencies:
     "@jridgewell/remapping": "npm:^2.3.5"
     "@jridgewell/sourcemap-codec": "npm:^1.6.0"
@@ -2390,7 +2390,7 @@ __metadata:
     locate-character: "npm:^3.0.0"
     magic-string: "npm:^0.30.11"
     zimmerframe: "npm:^1.1.2"
-  checksum: 10/41d58adb96c13b6c33adb30ad933de74e18e4a23eef143659442924f50d24effabe837cda1696c2a1c89a98e762de1dcd64704f69d6a1808a20c65c25bb7bd8e
+  checksum: 10/2d8e1a0988c602c7f069f8fb33e1ac20a930766b25ce502c915f15c92bbad5b3a09882b2d66f0db3a7d9efec547eeb619762b37fda584cb7437f5b1d8952ee98
   languageName: node
   linkType: hard
 
