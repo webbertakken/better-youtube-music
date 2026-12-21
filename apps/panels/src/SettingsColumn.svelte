@@ -74,7 +74,7 @@
   {#if settings === null}
     <p class="note" role="status">Loading settings…</p>
   {:else}
-    {@const current = settings}
+    {const current = $derived(settings)}
     <div class="body">
       <section aria-labelledby="layout-heading">
         <h3 id="layout-heading">Layout</h3>
@@ -113,7 +113,7 @@
             <span>Where</span>
             <DeskMap {screens}>
               {#snippet screen(each)}
-                {@const inUse = current.wholeScreen.screen === each.name}
+                {const inUse = $derived(current.wholeScreen.screen === each.name)}
                 <button
                   class="whole"
                   aria-label={`Whole of ${each.name}`}

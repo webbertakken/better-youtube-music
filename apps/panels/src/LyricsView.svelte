@@ -92,7 +92,7 @@
     {:else}
       <ol class="karaoke" bind:this={list} onwheel={holdFollowing} ontouchmove={holdFollowing}>
         {#each lines as line, index (index)}
-          {@const state = lineStateAt(line, clockMs)}
+          {const state = $derived(lineStateAt(line, clockMs))}
           <li>
             <button
               class={`line ${state}`}

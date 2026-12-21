@@ -74,9 +74,7 @@
 
   {#if inUse}
   <button
-    class="half"
-    class:vertical
-    class:panel-first={half.order === 'panel-first'}
+    class={["half", { vertical, "panel-first": half.order === "panel-first" }]}
     style={box(halfOf(stand))}
     aria-label="Swap the video and the panel"
     onclick={() => onPick(swapped())}

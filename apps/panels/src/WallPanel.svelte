@@ -151,7 +151,7 @@
 
 <svelte:window bind:innerWidth={width} />
 
-<div class="columns" class:settings-open={settingsOpen} class:separate>
+<div class={["columns", { "settings-open": settingsOpen, separate }]}>
   {#if library.status === 'signed-out'}
     <div class="wide"><SignInPanel {onCommand} /></div>
   {:else}
