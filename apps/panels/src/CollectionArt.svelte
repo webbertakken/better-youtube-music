@@ -12,7 +12,7 @@
   const Icon = $derived(ICONS[collection.kind])
 </script>
 
-<span class="art" class:artist={collection.kind === 'artist'}>
+<span class={["art", { artist: collection.kind === 'artist' }]}>
   {#if collection.thumbnailUrl !== null}
     <img src={collection.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
   {:else}

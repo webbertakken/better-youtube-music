@@ -31,8 +31,7 @@
       {#each upcoming as item (`${item.index}:${item.videoId}`)}
         <li
           data-index={item.index}
-          class="press-row"
-          class:current={item.isCurrent}
+          class={["press-row", { current: item.isCurrent }]}
           aria-current={item.isCurrent ? 'true' : undefined}
         >
           <button

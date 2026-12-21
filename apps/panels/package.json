@@ -16,6 +16,7 @@
     "@lucide/svelte": "1.94.0"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "0.2.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",

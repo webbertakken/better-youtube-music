@@ -83,7 +83,7 @@
 {:else if result.value.tracks.length === 0}
   <p class="note" role="status">{`Nothing in ${selected.title} can be played.`}</p>
 {:else}
-  {@const visible = visibleTracks(result.value.tracks, hiddenIds())}
+  {const visible = $derived(visibleTracks(result.value.tracks, hiddenIds()))}
   <ol aria-label={`Songs in ${selected.title}`}>
     {#each visible.shown as track, position (`${position}:${track.videoId}`)}
       <TrackRow

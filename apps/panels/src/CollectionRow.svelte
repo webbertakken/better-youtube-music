@@ -8,7 +8,7 @@
   let { collection, selected, onSelect }: Props = $props()
 </script>
 
-<li class="press-row" class:selected>
+<li class={["press-row", { selected }]}>
   <button
     class="press"
     aria-label={`${collection.title}, ${collection.subtitle}`}

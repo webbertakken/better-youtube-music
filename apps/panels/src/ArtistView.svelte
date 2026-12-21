@@ -197,7 +197,7 @@
 {:else if !result.ok}
   <p class="note failure" role="status">{`${result.error}`}</p>
 {:else if view === 'all'}
-  {@const { songs, albums } = result.value}
+  {const { songs, albums } = $derived(result.value)}
   {#if songs.length + albums.length === 0}
     <p class="note" role="status">{`YouTube Music tells nothing about ${selected.title}.`}</p>
   {:else}
@@ -221,7 +221,7 @@
     </div>
   {/if}
 {:else}
-  {@const { about, related } = result.value}
+  {const { about, related } = $derived(result.value)}
   {#if about.description === null && related.length === 0}
     <p class="note" role="status">{`YouTube Music tells nothing about ${selected.title}.`}</p>
   {:else}
