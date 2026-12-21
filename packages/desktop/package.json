@@ -8,6 +8,6 @@
   "dependencies": {
     "@better-youtube-music/contracts": "workspace:*",
     "@better-youtube-music/log": "workspace:*",
-    "koffi": "3.5.0"
+    "koffi": "3.5.1"
   }
 }
