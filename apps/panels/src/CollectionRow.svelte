@@ -3,12 +3,16 @@
   import Byline from './Byline.svelte'
   import CollectionArt from './CollectionArt.svelte'
 
-  type Props = { collection: Collection; selected: boolean; onSelect: (collection: Collection) => void }
+  type Props = {
+    collection: Collection
+    selected: boolean
+    onSelect: (collection: Collection) => void
+  }
 
   let { collection, selected, onSelect }: Props = $props()
 </script>
 
-<li class={["press-row", { selected }]}>
+<li class={['press-row', { selected }]}>
   <button
     class="press"
     aria-label={`${collection.title}, ${collection.subtitle}`}

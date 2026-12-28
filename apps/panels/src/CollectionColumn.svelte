@@ -63,7 +63,14 @@
 
 <section class="collection" aria-labelledby="collection-heading">
   {#if selected === null}
-    <NowPlaying {song} {positionSeconds} {isPlaying} {onCommand} {showLyrics} load={loadNowPlaying} />
+    <NowPlaying
+      {song}
+      {positionSeconds}
+      {isPlaying}
+      {onCommand}
+      {showLyrics}
+      load={loadNowPlaying}
+    />
   {:else if selected.kind === 'artist'}
     {#key selected.browseId}
       <ArtistView

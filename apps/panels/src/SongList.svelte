@@ -24,12 +24,18 @@
 </script>
 
 <ol aria-label={label}>
-  {#each expanded ? visible.shown : visible.shown.slice(0, SHOWN) as track, position (`${position}:${track.videoId}`)}
+  {#each
+    expanded
+      ? visible.shown
+      : visible.shown.slice(0, SHOWN) as track, position (`${position}:${track.videoId}`)
+  }
     <TrackRow
       {track}
       position={position + 1}
       onPlay={() => onCommand({ type: 'play-track', browseId, videoId: track.videoId })}
-      onHide={() => onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })}
+      onHide={() =>
+        onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })
+      }
     />
   {/each}
 </ol>

@@ -15,7 +15,11 @@
 
 <div class="segmented" role="group" aria-label={label}>
   {#each options as option (option)}
-    <button aria-pressed={value === option} disabled={disabled(option)} onclick={() => onPick(option)}>
+    <button
+      aria-pressed={value === option}
+      disabled={disabled(option)}
+      onclick={() => onPick(option)}
+    >
       {`${labels[option]}`}
     </button>
   {/each}

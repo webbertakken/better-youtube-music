@@ -28,7 +28,6 @@
     loadLyrics = fetchLyrics,
   }: Props = $props()
 
-
   let loaded = $state<{ videoId: string; result: ApiResult<SongAbout> } | null>(null)
   const videoId = $derived(song?.videoId ?? null)
 
@@ -55,14 +54,18 @@
       ? null
       : about.album === null
         ? about.year
-        : [about.album.kind, about.album.title, about.year].filter((part) => part !== null && part !== '').join(' · '),
+        : [about.album.kind, about.album.title, about.year]
+            .filter((part) => part !== null && part !== '')
+            .join(' · '),
   )
   /** The album's title in its line opens the album (panels.md: Names). */
   const albumLinks = $derived(
     about?.album == null ? [] : [{ text: about.album.title, browseId: about.album.browseId }],
   )
   const videoLine = $derived(
-    about?.kind === 'video' ? ['Video', about.stats].filter((part) => part !== null).join(' · ') : null,
+    about?.kind === 'video'
+      ? ['Video', about.stats].filter((part) => part !== null).join(' · ')
+      : null,
   )
   const songStory = $derived(about?.story ?? null)
   /** The album's story stands in only when the song has none of its own. */
@@ -96,7 +99,13 @@
     </div>
 
     {#if showLyrics}
-      <LyricsView videoId={song.videoId} load={loadLyrics} {positionSeconds} {isPlaying} {onCommand} />
+      <LyricsView
+        videoId={song.videoId}
+        load={loadLyrics}
+        {positionSeconds}
+        {isPlaying}
+        {onCommand}
+      />
     {:else if result === null}
       <p class="note" role="status">{`Reading about ${song.title}…`}</p>
     {:else if !result.ok}
@@ -140,9 +149,6 @@
     overflow-y: auto;
     padding: var(--space-5);
   }
-
-
-
 
   .hero {
     display: flex;

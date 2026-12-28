@@ -62,7 +62,7 @@
     artist: 'Artists',
     album: 'Albums',
     pinned: 'Pinned',
-    'playing': 'Playing',
+    playing: 'Playing',
   }
 
   const SORT_LABELS: Readonly<Record<SortOrder, string>> = {
@@ -130,7 +130,13 @@
   <h2 id="browse-heading" class="visually-hidden">Browse</h2>
 
   <header>
-    <Segmented label="Show" options={views} labels={LABELS} value={searching ? null : view} onPick={show} />
+    <Segmented
+      label="Show"
+      options={views}
+      labels={LABELS}
+      value={searching ? null : view}
+      onPick={show}
+    />
     <div class="aside">
       {#if !searching && count > 0}
         <span class="count numeric" aria-label={countLabel}>{countText}</span>
@@ -263,8 +269,6 @@
     gap: var(--space-3);
   }
 
-
-
   .count,
   .note {
     color: var(--ink-muted);
@@ -274,18 +278,6 @@
     margin: 0;
     padding: var(--space-3) var(--space-5);
   }
-
-
-
-
-
-
-
-
-
-
-
-
 
   option {
     background: var(--surface-raised);

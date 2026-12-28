@@ -19,7 +19,9 @@
   <div class="banner" role="status">
     <span>{message}</span>
     {#if link !== 'connecting'}
-      <span class="fix">Start it with <code>better-youtube-music restore</code> or the Wall key.</span>
+      <span class="fix">
+        Start it with <code>better-youtube-music restore</code> or the Wall key.
+      </span>
     {/if}
   </div>
 {/if}

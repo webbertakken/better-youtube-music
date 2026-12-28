@@ -16,7 +16,11 @@
 </script>
 
 <li class="press-row">
-  <button class="press" aria-label={`Play ${track.title} by ${track.subtitle}`} onclick={onPlay}></button>
+  <button
+    class="press"
+    aria-label={`Play ${track.title} by ${track.subtitle}`}
+    onclick={onPlay}
+  ></button>
   {#if track.thumbnailUrl !== null}
     <span class="thumb">
       <img src={track.thumbnailUrl} alt="" loading="lazy" referrerpolicy="no-referrer" />
@@ -98,8 +102,6 @@
   .duration {
     flex: none;
   }
-
-
 
   /* As the queue's remove button: shown on hover or focus. */
   .hide {

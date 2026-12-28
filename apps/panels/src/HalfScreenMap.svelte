@@ -32,7 +32,9 @@
   /** The part pointed at or focused: its half is outlined before it is picked. */
   let previewing = $state<MapZone | null>(null)
   const preview = $derived(
-    previewing === null ? null : halfOf(standing(settings, picked(half, previewing, screen), screen)),
+    previewing === null
+      ? null
+      : halfOf(standing(settings, picked(half, previewing, screen), screen)),
   )
 
   const box = ({ left, top, width, height }: MapRect): string =>
@@ -48,9 +50,16 @@
 </script>
 
 <div class="spots">
-  <svg viewBox={`0 0 ${screen.width} ${screen.height}`} preserveAspectRatio="none" aria-hidden="true">
+  <svg
+    viewBox={`0 0 ${screen.width} ${screen.height}`}
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
     {#each zones as zone (zone.label)}
-      <polygon points={zone.points.map((point) => point.join(',')).join(' ')} vector-effect="non-scaling-stroke" />
+      <polygon
+        points={zone.points.map((point) => point.join(',')).join(' ')}
+        vector-effect="non-scaling-stroke"
+      />
     {/each}
   </svg>
 
@@ -73,23 +82,23 @@
   {/if}
 
   {#if inUse}
-  <button
-    class={["half", { vertical, "panel-first": half.order === "panel-first" }]}
-    style={box(halfOf(stand))}
-    aria-label="Swap the video and the panel"
-    onclick={() => onPick(swapped())}
-  >
-    <span class="pane video">Video</span>
-    <span class="pane">Panel</span>
-    <span class="swap">
-      {#if vertical}
-        <ArrowDownUp size={14} aria-hidden="true" />
-      {:else}
-        <ArrowLeftRight size={14} aria-hidden="true" />
-      {/if}
-      <span class="word">Swap</span>
-    </span>
-  </button>
+    <button
+      class={['half', { vertical, 'panel-first': half.order === 'panel-first' }]}
+      style={box(halfOf(stand))}
+      aria-label="Swap the video and the panel"
+      onclick={() => onPick(swapped())}
+    >
+      <span class="pane video">Video</span>
+      <span class="pane">Panel</span>
+      <span class="swap">
+        {#if vertical}
+          <ArrowDownUp size={14} aria-hidden="true" />
+        {:else}
+          <ArrowLeftRight size={14} aria-hidden="true" />
+        {/if}
+        <span class="word">Swap</span>
+      </span>
+    </button>
   {/if}
 </div>
 

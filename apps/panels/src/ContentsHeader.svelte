@@ -24,7 +24,9 @@
 </script>
 
 <header>
-  <span class={["art", { round: header.kind === 'artist' }]}><CollectionArt collection={header} size={40} /></span>
+  <span class={['art', { round: header.kind === 'artist' }]}>
+    <CollectionArt collection={header} size={40} />
+  </span>
   <div class="about">
     <h2 id="collection-heading">{`${header.title}`}</h2>
     <p class="subtitle"><Byline text={header.subtitle} links={header.links} /></p>
@@ -43,7 +45,7 @@
         </button>
       {/if}
       <button
-        class={["pin", { on: pin.pinned }]}
+        class={['pin', { on: pin.pinned }]}
         aria-pressed={pin.pinned}
         aria-label={`Pin ${header.title}`}
         onclick={pin.onToggle}
@@ -53,7 +55,7 @@
       </button>
       {#if hide !== null}
         <button
-          class={["pin", { on: hide.hidden }]}
+          class={['pin', { on: hide.hidden }]}
           aria-pressed={hide.hidden}
           aria-label={`Hide ${header.title}`}
           onclick={hide.onToggle}

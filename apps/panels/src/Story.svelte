@@ -20,7 +20,12 @@
     {/if}
   </div>
   {#if preview !== null}
-    <button class="more" aria-expanded={open} aria-controls="{id}-text" onclick={() => (open = !open)}>
+    <button
+      class="more"
+      aria-expanded={open}
+      aria-controls="{id}-text"
+      onclick={() => (open = !open)}
+    >
       {open ? 'Show less' : 'Read more'}
     </button>
   {/if}

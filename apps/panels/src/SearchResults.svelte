@@ -1,11 +1,22 @@
 <script lang="ts">
   import EyeOff from '@lucide/svelte/icons/eye-off'
   import ListEnd from '@lucide/svelte/icons/list-end'
-  import type { Collection, Command, Library, Queue, SearchResults } from '@better-youtube-music/contracts'
+  import type {
+    Collection,
+    Command,
+    Library,
+    Queue,
+    SearchResults,
+  } from '@better-youtube-music/contracts'
   import Byline from './Byline.svelte'
   import CollectionRow from './CollectionRow.svelte'
   import type { ApiResult } from './lib/bridge-api.ts'
-  import { type SortOrder, filterCollections, matchesQuery, sortCollections } from './lib/library-view.ts'
+  import {
+    type SortOrder,
+    filterCollections,
+    matchesQuery,
+    sortCollections,
+  } from './lib/library-view.ts'
   import { upcomingItems } from './lib/queue-view.ts'
   import { hiddenIdsHere } from './lib/hidden-context.ts'
 
@@ -21,7 +32,8 @@
     search: (query: string) => Promise<ApiResult<SearchResults>>
   }
 
-  let { query, order, library, pins, queue, selected, onSelect, onCommand, search }: Props = $props()
+  let { query, order, library, pins, queue, selected, onSelect, onCommand, search }: Props =
+    $props()
 
   /** Typing settles before YouTube Music is asked; one or two letters find too much to be useful. */
   const SEARCH_DELAY_MS = 300
@@ -29,7 +41,10 @@
 
   const term = $derived(query.trim())
   const saved = $derived([
-    { label: 'Playlists', items: sortCollections(filterCollections(library.playlists, term), order) },
+    {
+      label: 'Playlists',
+      items: sortCollections(filterCollections(library.playlists, term), order),
+    },
     { label: 'Artists', items: sortCollections(filterCollections(library.artists, term), order) },
     { label: 'Albums', items: sortCollections(filterCollections(library.albums, term), order) },
     { label: 'Pinned', items: filterCollections(pins, term) },
@@ -37,7 +52,9 @@
   const queued = $derived(
     upcomingItems(queue).filter((item) => matchesQuery(`${item.title} ${item.artist}`, term)),
   )
-  const nothingSaved = $derived(queued.length === 0 && saved.every((group) => group.items.length === 0))
+  const nothingSaved = $derived(
+    queued.length === 0 && saved.every((group) => group.items.length === 0),
+  )
 
   let found = $state<{ term: string; result: ApiResult<SearchResults> } | null>(null)
 
@@ -148,18 +165,20 @@
             </span>
             <span class="text">
               <span class="title">{`${track.title}`}</span>
-              <span class="subtitle"
-                ><Byline
+              <span class="subtitle">
+                <Byline
                   text={track.kind === 'video' ? `Video • ${track.artist}` : track.artist}
                   links={track.links}
-                /></span
-              >
+                />
+              </span>
             </span>
             <span class="duration numeric">{track.durationText ?? ''}</span>
             <button
               class="next"
               aria-label={`Play ${track.title} next`}
-              onclick={() => onCommand({ type: 'enqueue', videoId: track.videoId, position: 'next' })}
+              onclick={() =>
+                onCommand({ type: 'enqueue', videoId: track.videoId, position: 'next' })
+              }
             >
               <ListEnd size={18} aria-hidden="true" />
             </button>
@@ -167,7 +186,13 @@
               class="next hide"
               aria-label={`Hide ${track.title}`}
               onclick={() =>
-                onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })}
+                onCommand({
+                  type: 'hide-item',
+                  kind: 'video',
+                  id: track.videoId,
+                  title: track.title,
+                })
+              }
             >
               <EyeOff size={18} aria-hidden="true" />
             </button>

@@ -31,9 +31,19 @@
     onDone: () => void
   }
 
-  let { settings, screens, hidden = NOTHING_HIDDEN, placement = 'automatic', onCommand, onDone }: Props = $props()
+  let {
+    settings,
+    screens,
+    hidden = NOTHING_HIDDEN,
+    placement = 'automatic',
+    onCommand,
+    onDone,
+  }: Props = $props()
 
-  const KIND_LABELS: Readonly<Record<HiddenKind, string>> = { playlist: 'Playlist', video: 'Song or video' }
+  const KIND_LABELS: Readonly<Record<HiddenKind, string>> = {
+    playlist: 'Playlist',
+    video: 'Song or video',
+  }
   const hiddenItems = $derived([
     ...hidden.playlists.map((item) => ({ ...item, kind: 'playlist' as const })),
     ...hidden.videos.map((item) => ({ ...item, kind: 'video' as const })),
@@ -79,69 +89,80 @@
       <section aria-labelledby="layout-heading">
         <h3 id="layout-heading">Layout</h3>
         {#if placement === 'manual'}
-          <p class="hint">Windows are placed by hand on this platform: move the video and the panel where you like.</p>
+          <p class="hint">
+            Windows are placed by hand on this platform: move the video and the panel where you
+            like.
+          </p>
         {:else}
-        <Segmented
-          label="Layout"
-          options={MODES}
-          labels={MODE_LABELS}
-          value={current.mode}
-          disabled={(mode) => mode === 'multi-screen' && !multiScreenPossible}
-          onPick={(mode) => change({ ...current, mode })}
-        />
-        <p class="hint">
-          {`${MODE_TEXT[current.mode]}`}
-          {#if !multiScreenPossible}Multi-screen needs a second screen.{/if}
-        </p>
+          <Segmented
+            label="Layout"
+            options={MODES}
+            labels={MODE_LABELS}
+            value={current.mode}
+            disabled={(mode) => mode === 'multi-screen' && !multiScreenPossible}
+            onPick={(mode) => change({ ...current, mode })}
+          />
+          <p class="hint">
+            {`${MODE_TEXT[current.mode]}`}
+            {#if !multiScreenPossible}Multi-screen needs a second screen.{/if}
+          </p>
 
-        {#if current.mode === 'half-screen'}
-          <div class="field stacked">
-            <span>Where</span>
-            <DeskMap {screens}>
-              {#snippet screen(each)}
-                <HalfScreenMap
-                  settings={current}
-                  screen={each}
-                  onPick={(half) => change({ ...current, halfScreen: half })}
-                />
-              {/snippet}
-            </DeskMap>
-            <p class="hint">Pick a half near its edge on any screen; press the half in use to swap the video and the panel.</p>
-          </div>
-        {:else if current.mode === 'whole-screen'}
-          <div class="field stacked">
-            <span>Where</span>
-            <DeskMap {screens}>
-              {#snippet screen(each)}
-                {const inUse = $derived(current.wholeScreen.screen === each.name)}
-                <button
-                  class="whole"
-                  aria-label={`Whole of ${each.name}`}
-                  aria-pressed={inUse}
-                  onclick={() => change({ ...current, wholeScreen: { ...current.wholeScreen, screen: each.name } })}
-                >
-                  {#if inUse}Video{/if}
-                </button>
-              {/snippet}
-            </DeskMap>
-          </div>
-        {:else}
-          <ul class="screens" aria-label="Screens">
-            {#each screens as screen (screen.name)}
-              <li class="field">
-                <span>{`${screenLabel(screen)}`}</span>
-                <Segmented
-                  label={`Role of ${screen.name}`}
-                  options={ROLES}
-                  labels={ROLE_LABELS}
-                  value={roleOf(current, screen.name)}
-                  disabled={(role) => role === 'off' && !canTurnOff(current, screen.name)}
-                  onPick={(role) => change(withRole(current, screen.name, role))}
-                />
-              </li>
-            {/each}
-          </ul>
-        {/if}
+          {#if current.mode === 'half-screen'}
+            <div class="field stacked">
+              <span>Where</span>
+              <DeskMap {screens}>
+                {#snippet screen(each)}
+                  <HalfScreenMap
+                    settings={current}
+                    screen={each}
+                    onPick={(half) => change({ ...current, halfScreen: half })}
+                  />
+                {/snippet}
+              </DeskMap>
+              <p class="hint">
+                Pick a half near its edge on any screen; press the half in use to swap the video and
+                the panel.
+              </p>
+            </div>
+          {:else if current.mode === 'whole-screen'}
+            <div class="field stacked">
+              <span>Where</span>
+              <DeskMap {screens}>
+                {#snippet screen(each)}
+                  {const inUse = $derived(current.wholeScreen.screen === each.name)}
+                  <button
+                    class="whole"
+                    aria-label={`Whole of ${each.name}`}
+                    aria-pressed={inUse}
+                    onclick={() =>
+                      change({
+                        ...current,
+                        wholeScreen: { ...current.wholeScreen, screen: each.name },
+                      })
+                    }
+                  >
+                    {#if inUse}Video{/if}
+                  </button>
+                {/snippet}
+              </DeskMap>
+            </div>
+          {:else}
+            <ul class="screens" aria-label="Screens">
+              {#each screens as screen (screen.name)}
+                <li class="field">
+                  <span>{`${screenLabel(screen)}`}</span>
+                  <Segmented
+                    label={`Role of ${screen.name}`}
+                    options={ROLES}
+                    labels={ROLE_LABELS}
+                    value={roleOf(current, screen.name)}
+                    disabled={(role) => role === 'off' && !canTurnOff(current, screen.name)}
+                    onPick={(role) => change(withRole(current, screen.name, role))}
+                  />
+                </li>
+              {/each}
+            </ul>
+          {/if}
         {/if}
       </section>
 
@@ -158,7 +179,9 @@
         <h3 id="hidden-heading">Hidden</h3>
         <p class="hint" role="status">{`${syncText(hidden)}`}</p>
         {#if hiddenItems.length === 0}
-          <p class="hint">Nothing is hidden. Hide a playlist from its header, or a song from its row.</p>
+          <p class="hint">
+            Nothing is hidden. Hide a playlist from its header, or a song from its row.
+          </p>
         {:else}
           <ul class="hidden-items" aria-label="Hidden">
             {#each hiddenItems as item (`${item.kind}:${item.id}`)}
@@ -294,9 +317,6 @@
     font-weight: 550;
     font-variant-numeric: tabular-nums;
   }
-
-
-
 
   .hidden-items {
     display: flex;

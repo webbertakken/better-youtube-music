@@ -135,7 +135,13 @@
   }
   /** The header line closes the pick, else the lyrics; with neither there is nothing to close. */
   const closeLabel = $derived(
-    settingsOpen ? null : selected !== null ? `Close ${selected.title}` : lyricsShown ? 'Close lyrics' : null,
+    settingsOpen
+      ? null
+      : selected !== null
+        ? `Close ${selected.title}`
+        : lyricsShown
+          ? 'Close lyrics'
+          : null,
   )
   const close = (): void => {
     if (selected === null) lyricsShown = false
@@ -151,7 +157,7 @@
 
 <svelte:window bind:innerWidth={width} />
 
-<div class={["columns", { "settings-open": settingsOpen, separate }]}>
+<div class={['columns', { 'settings-open': settingsOpen, separate }]}>
   {#if library.status === 'signed-out'}
     <div class="wide"><SignInPanel {onCommand} /></div>
   {:else}
@@ -175,35 +181,48 @@
         onCloseResults={() => (resultsOpen = false)}
         {settingsOpen}
         onSettings={() => (settingsOpen = !settingsOpen)}
-        lyricsShown={player.song === null ? null : lyricsShown && selected === null && !settingsOpen}
+        lyricsShown={
+          player.song === null ? null : lyricsShown && selected === null && !settingsOpen
+        }
         onLyrics={toggleLyrics}
         {closeLabel}
         onClose={close}
       />
       <div class="body">
-    {#if settingsOpen}
-      <SettingsColumn {settings} {screens} {hidden} {placement} {onCommand} onDone={() => (settingsOpen = false)} />
-    {:else}
-      <CollectionColumn
-        {selected}
-        {pinned}
-        {library}
-        {pins}
-        song={player.song}
-        positionSeconds={player.positionSeconds}
-        isPlaying={player.isPlaying}
-        onCommand={send}
-        onSelect={pick}
-        showLyrics={lyricsShown}
-        load={loadCollection}
-        {loadArtist}
-      />
-    {/if}
+        {#if settingsOpen}
+          <SettingsColumn
+            {settings}
+            {screens}
+            {hidden}
+            {placement}
+            {onCommand}
+            onDone={() => (settingsOpen = false)}
+          />
+        {:else}
+          <CollectionColumn
+            {selected}
+            {pinned}
+            {library}
+            {pins}
+            song={player.song}
+            positionSeconds={player.positionSeconds}
+            isPlaying={player.isPlaying}
+            onCommand={send}
+            onSelect={pick}
+            showLyrics={lyricsShown}
+            load={loadCollection}
+            {loadArtist}
+          />
+        {/if}
       </div>
     </div>
     {#if separate}
       <SideColumn title="Pinned" count={pins.length} countLabel={`${pins.length} pinned`}>
-        <PinnedList {pins} selected={selectedId} onSelect={(collection) => (selected = collection)} />
+        <PinnedList
+          {pins}
+          selected={selectedId}
+          onSelect={(collection) => (selected = collection)}
+        />
       </SideColumn>
       <SideColumn title="Playing" count={upcoming} countLabel={`${upcoming} songs playing`}>
         <PlayingList {queue} onCommand={send} />

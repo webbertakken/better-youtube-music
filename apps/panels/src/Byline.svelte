@@ -14,11 +14,17 @@
 </script>
 
 {#each segments as segment, index (index)}
-  {#if segment.browseId === null}{`${segment.text}`}{:else}<button
+  {#if segment.browseId === null}
+    {`${segment.text}`}
+  {:else}
+    <button
       class="name"
       aria-label={`Open ${segment.text}`}
-      onclick={() => press(segment.text, segment.browseId as string)}>{`${segment.text}`}</button
-    >{/if}
+      onclick={() => press(segment.text, segment.browseId as string)}
+    >
+      {`${segment.text}`}
+    </button>
+  {/if}
 {/each}
 
 <style>
