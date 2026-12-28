@@ -24,23 +24,25 @@
 
 <!-- Every connected screen, as the screens are arranged: one press on any of them picks a spot there. -->
 {#if desk.places.length > 0}
-<div
-  class="desk-map"
-  role="group"
-  aria-label="Screens"
-  style={`width: min(100%, ${(DESK_MAX_HEIGHT_PX * desk.width) / desk.height}px)`}
->
-  <div class="desk" style={`aspect-ratio: ${desk.width} / ${desk.height}`}>
-    {#each desk.places as place (place.screen.name)}
-      <div class="screen" style={box(place.box)}>{@render content(place.screen)}</div>
-    {/each}
+  <div
+    class="desk-map"
+    role="group"
+    aria-label="Screens"
+    style={`width: min(100%, ${(DESK_MAX_HEIGHT_PX * desk.width) / desk.height}px)`}
+  >
+    <div class="desk" style={`aspect-ratio: ${desk.width} / ${desk.height}`}>
+      {#each desk.places as place (place.screen.name)}
+        <div class="screen" style={box(place.box)}>{@render content(place.screen)}</div>
+      {/each}
+    </div>
+    <div class="names" aria-hidden="true">
+      {#each desk.places as place (place.screen.name)}
+        <span style={`left: ${place.box.left}%; width: ${place.box.width}%`}>
+          {`${screenName(place.screen)}`}
+        </span>
+      {/each}
+    </div>
   </div>
-  <div class="names" aria-hidden="true">
-    {#each desk.places as place (place.screen.name)}
-      <span style={`left: ${place.box.left}%; width: ${place.box.width}%`}>{`${screenName(place.screen)}`}</span>
-    {/each}
-  </div>
-</div>
 {/if}
 
 <style>

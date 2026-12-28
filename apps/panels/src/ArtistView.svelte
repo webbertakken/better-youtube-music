@@ -103,7 +103,9 @@
 
   const result = $derived(loaded?.browseId === pageId ? loaded.result : null)
   const page = $derived(result?.ok ? result.value : null)
-  const mineSongs = $derived(mineLoaded !== null && mineLoaded.browseId === mineArtistId ? mineLoaded.result : null)
+  const mineSongs = $derived(
+    mineLoaded !== null && mineLoaded.browseId === mineArtistId ? mineLoaded.result : null,
+  )
 
   /** The pick as it was listed, until their page tells their picture and audience. */
   const header = $derived<CollectionHeader>({
@@ -140,7 +142,13 @@
 />
 
 <div class="switch">
-  <Segmented label={`About ${selected.title}`} options={VIEWS} labels={LABELS} value={view} onPick={(next) => (picked = next)} />
+  <Segmented
+    label={`About ${selected.title}`}
+    options={VIEWS}
+    labels={LABELS}
+    value={view}
+    onPick={(next) => (picked = next)}
+  />
 </div>
 
 {#if view === 'mine'}
@@ -215,7 +223,12 @@
       {#if songs.length > 0}
         <section aria-labelledby="artist-songs">
           <h3 id="artist-songs">Top songs</h3>
-          <SongList label={`Top songs of ${selected.title}`} {songs} browseId={pageId} {onCommand} />
+          <SongList
+            label={`Top songs of ${selected.title}`}
+            {songs}
+            browseId={pageId}
+            {onCommand}
+          />
         </section>
       {/if}
     </div>

@@ -61,9 +61,11 @@
   {header}
   {summary}
   onPlay={() => onCommand({ type: 'play-collection', browseId: selected.browseId })}
-  onMix={contents?.hasMix === true
-    ? () => onCommand({ type: 'play-mix', browseId: selected.browseId })
-    : null}
+  onMix={
+    contents?.hasMix === true
+      ? () => onCommand({ type: 'play-mix', browseId: selected.browseId })
+      : null
+  }
   {hide}
   pin={{
     pinned,
@@ -89,9 +91,12 @@
       <TrackRow
         {track}
         position={position + 1}
-        onPlay={() => onCommand({ type: 'play-track', browseId: selected.browseId, videoId: track.videoId })}
+        onPlay={() =>
+          onCommand({ type: 'play-track', browseId: selected.browseId, videoId: track.videoId })
+        }
         onHide={() =>
-          onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })}
+          onCommand({ type: 'hide-item', kind: 'video', id: track.videoId, title: track.title })
+        }
       />
     {/each}
     {#if visible.hidden > 0}

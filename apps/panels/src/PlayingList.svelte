@@ -22,16 +22,16 @@
   })
 </script>
 
-  {#if upcoming.length === 0 && queue.autoplay.length === 0}
-    <p class="empty">The queue is empty. Play something to fill it.</p>
-  {/if}
-  {#if upcoming.length > 0 || queue.autoplay.length > 0 || queue.autoplayEnabled !== null}
-    <div class="scroller">
+{#if upcoming.length === 0 && queue.autoplay.length === 0}
+  <p class="empty">The queue is empty. Play something to fill it.</p>
+{/if}
+{#if upcoming.length > 0 || queue.autoplay.length > 0 || queue.autoplayEnabled !== null}
+  <div class="scroller">
     <ol bind:this={list}>
       {#each upcoming as item (`${item.index}:${item.videoId}`)}
         <li
           data-index={item.index}
-          class={["press-row", { current: item.isCurrent }]}
+          class={['press-row', { current: item.isCurrent }]}
           aria-current={item.isCurrent ? 'true' : undefined}
         >
           <button
@@ -67,9 +67,11 @@
       <div class="autoplay-switch">
         <Toggle
           label="Autoplay"
-          description={queue.autoplayEnabled
-            ? 'Similar songs play once the queue ends.'
-            : 'Off: playback stops when the queue ends.'}
+          description={
+            queue.autoplayEnabled
+              ? 'Similar songs play once the queue ends.'
+              : 'Off: playback stops when the queue ends.'
+          }
           checked={queue.autoplayEnabled}
           onToggle={(enabled) => onCommand({ type: 'set-autoplay', enabled })}
         />
@@ -97,8 +99,8 @@
         {/each}
       </ol>
     {/if}
-    </div>
-  {/if}
+  </div>
+{/if}
 
 <style>
   .empty {

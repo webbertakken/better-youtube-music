@@ -103,9 +103,12 @@
             >
               {#if state === 'current' && !reduced}
                 {#each wordsOf(line) as word, at (at)}
-                  <span class="word" style={`--fill: ${Math.round(wordFill(word, clockMs) * 1000) / 10}%`}
-                    >{`${word.text}`}</span
+                  <span
+                    class="word"
+                    style={`--fill: ${Math.round(wordFill(word, clockMs) * 1000) / 10}%`}
                   >
+                    {`${word.text}`}
+                  </span>
                 {/each}
               {:else}
                 {`${line.text}`}

@@ -66,7 +66,13 @@
     <MicVocal size={18} aria-hidden="true" />
     Lyrics
   </button>
-  <button class="round cog" aria-label="Settings" aria-expanded={settingsOpen} bind:this={cog} onclick={onSettings}>
+  <button
+    class="round cog"
+    aria-label="Settings"
+    aria-expanded={settingsOpen}
+    bind:this={cog}
+    onclick={onSettings}
+  >
     <Cog size={20} aria-hidden="true" />
   </button>
   <!-- The close button's place is kept while there is nothing to close: nothing in the line shifts. -->
