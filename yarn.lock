@@ -124,7 +124,7 @@ __metadata:
   dependencies:
     "@better-youtube-music/contracts": "workspace:*"
     "@better-youtube-music/layout": "workspace:*"
-    "@fontsource-variable/inter": "npm:5.3.2"
+    "@fontsource-variable/inter": "npm:6.0.0"
     "@lucide/svelte": "npm:1.96.0"
     "@sveltejs/ts-content-mapper": "npm:0.2.2"
     "@sveltejs/vite-plugin-svelte": "npm:7.4.0"
@@ -184,10 +184,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource-variable/inter@npm:5.3.2":
-  version: 5.3.2
-  resolution: "@fontsource-variable/inter@npm:5.3.2"
-  checksum: 10/af9665a0fa2f0058803610f0122ca932d1a523eed58673939839f0904e6c21182665984d8b59dd92fbf89d5e8fa839cb202c930d1cc855e017089bd42fe7d626
+"@fontsource-variable/inter@npm:6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/inter@npm:6.0.0"
+  checksum: 10/05661ce0cef19fdd2d2559bc154ea56638bee4e0cbf30ecae6817ec87a6fea4358a1915a264b56f07833ffa6c019b23c58680268b14cacb26d97747c51ef8b00
   languageName: node
   linkType: hard
 
